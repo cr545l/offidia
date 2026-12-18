@@ -10,7 +10,7 @@
 //   부팅할 때 한 번 정하므로 모듈 최상위의 표·상수도 tt()로 만들 수 있다. 바꾸면 저장을 마친 뒤 다시 연다.
 // - 번역하지 않는 한글(입력을 알아듣는 패턴, 검색 키워드 등)은 그 줄 끝에 // i18n-ignore 를 단다.
 const UI_LANG_KEY = 'offidia:lang'
-const UI_LANGS = { ko: '한국어', en: 'English', zh: '简体中文', ja: '日本語' } // i18n-ignore — 언어 이름은 늘 그 언어로 적는다
+const UI_LANGS = { ko: '한국어', en: 'English', es: 'Español', fr: 'Français', zh: '简体中文', ja: '日本語' } // i18n-ignore — 언어 이름은 늘 그 언어로 적는다
 const I18N = {}
 const UI_LANG = (() => {
   let saved = null
@@ -23,11 +23,17 @@ const UI_LANG = (() => {
 })()
 // 숫자 표기 · 글자 정렬 · 복수형: 늘 화면 언어의 기본 로캘이다. 지역을 따르게 하면 안 된다 — 화면에 보인 숫자를 다시 읽는 곳이
 // 있어서(데이터베이스 칸 복사 → 붙여넣기, CSV, 차트) 소수점이 쉼표인 지역(en-ZA 1 234,5 · en-CH 1'234.5)에서 값이 바뀐다.
-const UI_LOCALE = { ko: 'ko-KR', en: 'en-US', zh: 'zh-CN', ja: 'ja-JP' }[UI_LANG]
+const UI_LOCALE = { ko: 'ko-KR', en: 'en-US', es: 'es-419', fr: 'fr-CA', zh: 'zh-CN', ja: 'ja-JP' }[UI_LANG]
 // 날짜 · 시각 표기의 지역(UI_DATE_LOCALE): 고른 값 → 브라우저 언어 목록에서 화면 언어와 같은 언어의 지역(en-AU 등) → 시스템 로캘 → UI_LOCALE.
 // 영어 화면이 늘 en-US(12/15/2026)로 보이던 것을 고친다. 고른 지역은 화면 언어가 같을 때만 쓴다.
 const UI_REGION_KEY = 'offidia:region'
-const UI_REGIONS = { ko: ['ko-KR'], en: ['en-US', 'en-GB', 'en-AU', 'en-NZ', 'en-IE', 'en-CA', 'en-IN', 'en-ZA'], zh: ['zh-CN', 'zh-SG', 'zh-TW', 'zh-HK'], ja: ['ja-JP'] }
+const UI_REGIONS = { 
+  ko: ['ko-KR'], 
+  en: ['en-US', 'en-GB', 'en-AU', 'en-NZ', 'en-IE', 'en-CA', 'en-IN', 'en-ZA'], 
+  es: ['es-419', 'es-CL', 'es-MX', 'es-ES', 'es-US', 'es-CA'],
+  fr: ['fr-CA', 'fr-FR', 'fr-BE', 'fr-CH'],
+  zh: ['zh-CN', 'zh-SG', 'zh-TW', 'zh-HK'], ja: ['ja-JP'] 
+}
 const uiLocaleOk = (l) => { try { return typeof l === 'string' && /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(l) && Intl.DateTimeFormat.supportedLocalesOf([l]).length > 0 } catch { return false } }
 const uiLocaleBase = (l) => String(l || '').split('-')[0].toLowerCase()
 const UI_REGION_AUTO = (() => {
@@ -100,6 +106,8 @@ const fmtHM = (hh, mm) => (UI_LANG === 'ko' ? `${hh < 12 ? '오전' : '오후'} 
 const UI_DOW = {
   ko: { short: ['일', '월', '화', '수', '목', '금', '토'], long: ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'] }, // i18n-ignore
   en: { short: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], long: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] },
+  es: { short: ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'], long: ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'] },
+  fr: { short: ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'], long: ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'] },
   zh: { short: ['周日', '周一', '周二', '周三', '周四', '周五', '周六'], long: ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'] },
   ja: { short: ['日', '月', '火', '水', '木', '金', '土'], long: ['日曜日', '月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日'] },
 }
