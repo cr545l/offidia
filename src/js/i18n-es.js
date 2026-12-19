@@ -1492,6 +1492,10 @@ I18N.es = {
 
   // db-render.js
   '데이터베이스 이름': 'Nombre de la base de datos',
+  '더 불러오기': 'Cargar más',
+  '처음 불러오기': 'Límite de carga',
+  '처음 불러오기에서 보기': 'Límite de carga',
+  '{n} 페이지': { one: '{n} página', other: '{n} páginas' },
   '보기 추가': 'Añadir vista',
   '필터': 'Filtrar',
   '전체 페이지로 열기': 'Abrir como página completa',
@@ -2610,7 +2614,6 @@ I18N.es = {
   '사용자 이름 (선택)': 'Nombre de usuario (opcional)',
   '비밀번호 (선택)': 'Contraseña (opcional)',
   '다른 출처에 연결하려면 서버에서 CORS를 허용해야 합니다. 로그인 정보는 이 연결에만 사용합니다.': 'El servidor debe permitir CORS para conexiones de origen cruzado. Las credenciales se usan solo para esta conexión.',
-  'WebDAV 주소로 연결': 'Conectar mediante URL de WebDAV',
   '연결': 'Conectar',
   '사용자 정보나 앵커가 없는 HTTPS 문서 주소를 입력하세요.': 'Introduce una URL de documento HTTPS sin credenciales de usuario ni fragmento.',
   'WebDAV 사용자 이름과 비밀번호를 확인하세요.': 'Revisa el nombre de usuario y la contraseña de WebDAV.',
@@ -2723,7 +2726,6 @@ I18N.es = {
   '저장할 곳': 'Guardar en',
   '편집 내용이 클라우드의 HTML 파일에 바로 저장되고, 다른 기기에서 열어 둔 화면에도 몇 초 안에 반영됩니다. 서버나 동기화 프로그램은 쓰지 않습니다.': 'Los cambios se guardan directamente en un archivo HTML en la nube y aparecen en segundos en otros dispositivos que lo tengan abierto. No interviene ningún servidor ni app de sincronización.',
   '로그인 정보와 앱 키는 이 브라우저에만 저장되고 HTML 파일 · 내보내기에는 들어가지 않습니다. 로컬 파일로 열면 같은 브라우저로 연 다른 HTML 파일도 이 저장소를 함께 쓰므로, 권한은 offidia 파일로만 좁혀 받습니다.': "Los datos de inicio de sesión y las claves de la app se guardan solo en este navegador, nunca en el archivo HTML ni en las exportaciones. Los archivos HTML locales abiertos en el mismo navegador comparten este almacenamiento, así que el acceso se limita a los propios archivos de offidia.",
-  '클라우드에 실시간 저장': 'Guardar en la nube en tiempo real',
   '{service} 앱 키를 넣어야 연결할 수 있습니다': 'Introduce la clave de la app de {service} para conectar',
   '이 HTML 파일에는 저장되지 않습니다': 'No se guarda en este archivo HTML',
   '연결한 뒤의 편집 내용은 클라우드의 파일에만 저장되고, 지금 연 이 HTML 파일은 연결하기 전 내용 그대로 남습니다. 이 브라우저에서 이 파일을 다시 열면 클라우드에 다시 연결해 최신 내용을 볼 수 있습니다.': 'Una vez conectado, los cambios se guardan solo en el archivo de la nube. El archivo HTML que abriste conserva el contenido de antes de conectar. Vuelve a abrir este archivo en este navegador para reconectarte a la nube y ver el contenido más reciente.',
@@ -2954,7 +2956,6 @@ I18N.es = {
   'Markdown · 노션(zip · API) · Word · Evernote · offidia 문서': 'Markdown · Notion (zip · API) · Word · Evernote · documento de offidia',
   '클라우드 / 파일 / WebDAV에 연결…': 'Conectar a la nube / archivo / WebDAV…',
   '실시간 저장': 'Guarda en tiempo real',
-  '클라우드 / 파일에 연결…': 'Conectar a la nube / archivo…',
 
   // settings.js
   '이 브라우저': 'Este navegador',

@@ -24,6 +24,7 @@
 .dbpop .pname,.dbpop .vname,.dbpop .oq,.dbpop .pq,.dbpop .dq{width:100%;margin-bottom:4px}
 .dbpop .row{display:flex;align-items:center;gap:6px;padding:3px 0}
 .dbpop .row .lb{width:72px;flex:none;color:var(--muted)}
+.dbpop .vpop .row .lb{width:88px} /* 보기 설정: "처음 불러오기"가 한 줄에 */
 .dbpop .row select{flex:1}
 .dbpop .acts{display:flex;flex-direction:column;border-top:1px solid var(--line);margin-top:6px;padding-top:4px}
 .dbpop .pb{border:0;background:none;text-align:left;padding:5px 6px;border-radius:5px;cursor:pointer;font-size:14px}

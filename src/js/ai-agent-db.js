@@ -81,9 +81,9 @@ function aiFilterInfo(dbp, list) {
     return { property: p ? p.name : n.prop, operator: n.op, ...(value !== '' && value != null ? { value } : null) }
   })
 }
-// 보기의 세부 설정(앱이 저장하는 모양 그대로): 열 너비 · 열 순서 · 계산 · 그룹 방식 · 하위 그룹 · 페이지 열기 방식 · 카드 · 차트 · 폼 · 타임라인 …
+// 보기의 세부 설정(앱이 저장하는 모양 그대로): 열 너비 · 열 순서 · 계산 · 그룹 방식 · 하위 그룹 · 페이지 열기 방식 · 카드 · 차트 · 폼 · 타임라인 · 불러오기 제한 …
 // 속성은 모델과 이름으로 주고받는다(aiMapViewProps가 이름 ↔ id를 바꾼다)
-const AI_VIEW_SETTINGS = ['widths', 'order', 'calc', 'colCalc', 'groupCfg', 'subGroup', 'subGroupCfg', 'open', 'card', 'cover', 'feed', 'chart', 'form', 'timeline', 'sub']
+const AI_VIEW_SETTINGS = ['widths', 'order', 'calc', 'colCalc', 'groupCfg', 'subGroup', 'subGroupCfg', 'open', 'card', 'cover', 'feed', 'chart', 'form', 'timeline', 'sub', 'limit']
 function aiMapViewProps(st, f) {
   const o = cloneJson(st)
   const keys = (x) => (isObj(x) ? Object.fromEntries(Object.entries(x).map(([k, v]) => [f(k), v])) : x)
@@ -668,7 +668,9 @@ const AI_VIEW_ITEM = { type: 'object', properties: {
     + 'widths {Property: px}; order [Property…] (column order); calc {Property: count_all|count_values|unique|empty|not_empty|percent_empty|percent_not_empty|sum|average|median|min|max|range|earliest|latest|date_range|checked|unchecked|percent_checked|percent_unchecked} (footer); '
     + 'groupCfg {by: relative|day|week|month|year|group|alpha, step, sort: asc|desc, hideEmpty, collapsed, hidden}; subGroup Property; subGroupCfg; open center|full (how rows open); card small|large and cover none|FilesProperty (gallery); feed {body: false}; '
     + 'chart {kind: bar|hbar|line|donut, x: Property, xUnit: day|week|month|year, y: count|NumberProperty, agg: sum|avg|min|max, group: Property, sort: default|value_desc|value_asc|name_asc|name_desc, omitEmpty, legend, values, grid, height: small|medium|large}; '
-    + 'form {title, desc, fields: [{property, label?, desc?, required?}]}; timeline {unit: day|week|month|quarter|year, end: DateProperty, table: bool, cols: [Property…], deps: false}; sub parents|flat (sub-items display).' } } }
+    + 'form {title, desc, fields: [{property, label?, desc?, required?}]}; timeline {unit: day|week|month|quarter|year, end: DateProperty, table: bool, cols: [Property…], deps: false}; sub parents|flat (sub-items display); '
+    + 'limit 10|25|50|100 (load limit of a database placed in a page — table, board, list, gallery, feed, timeline: rows drawn before a "Load more" button, per group or board column; '
+    + 'unset means 50, board 25, feed 10; a database opened as a full page always shows every row).' } } }
 
 aiAddTools([
   {

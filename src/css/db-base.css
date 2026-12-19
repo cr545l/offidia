@@ -44,6 +44,17 @@
 .db-count{font-size:12px;color:var(--faint);padding:6px 8px}
 .db-add-row{color:var(--faint);padding:6px 8px;cursor:pointer;border-radius:4px;user-select:none}
 .db-add-row:hover{background:var(--hover);color:var(--muted)}
+/* 처음 불러오기의 "↓ 더 불러오기 ···"(db-render.js loadMoreRow) */
+.db-load-row{display:flex;align-items:center;gap:2px;width:fit-content}
+.db-load-more{display:flex;align-items:center;border:0;background:none;font:inherit;font-size:14px;color:var(--faint);padding:6px 8px;cursor:pointer;border-radius:4px;user-select:none}
+.db-load-more:hover{background:var(--hover);color:var(--muted)}
+.db-load-pick{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:0;background:none;color:var(--faint);border-radius:4px;cursor:pointer}
+.db-load-pick:hover{background:var(--hover);color:var(--muted)}
+.db-load-pick .icn{width:16px;height:16px}
+.db-gallery>.db-load-row{grid-column:1/-1}
+.tl-more .tl-side{align-items:center;padding:0 2px}
+.tl-more .tl-side.bare{border-right:0;background:none}
+@media print{.db-load-row{display:none!important}}
 .db-missing{color:var(--faint);background:var(--callout);border-radius:6px;padding:12px}
 .db a{color:inherit;text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:2px}
 .db .db-full{text-decoration:none}

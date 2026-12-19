@@ -23,7 +23,7 @@
 .db-lane>.db-gh{padding-left:0}
 .db-table .db-gh{padding-left:26px}
 .db-table .db-grp.sub>.db-gh{padding-left:44px}
-.db-table .db-grp .db-add-row{margin-left:26px;position:sticky;left:26px;width:fit-content}
+.db-table .db-grp :is(.db-add-row,.db-load-row){margin-left:26px;position:sticky;left:26px;width:fit-content}
 .db-list .db-grp.sub,.db-gallery-g .db-grp.sub{padding-left:18px}
 .db-list .db-grp.sub>.db-gh,.db-gallery-g .db-grp.sub>.db-gh{padding-left:0}
 .db-gh .tg,.db-gh .ga{border:0;background:none;color:var(--faint);border-radius:4px;cursor:pointer;width:22px;height:22px;padding:0;font-size:12px;flex:none}

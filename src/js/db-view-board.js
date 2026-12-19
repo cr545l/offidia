@@ -12,7 +12,9 @@ function boardView(dbp, view, rows, edit) {
   const colHead = (c) => h('div', { class: 'db-col-h' }, groupLabel(gp, c, true), h('span', { class: 'cnt' }, groupCalcText(dbp, view, c.rows)))
   const colEl = (c, rs, lane) => {
     const col = h('div', { class: 'db-col', dataset: lane ? { col: c.key, sub: lane.key } : { col: c.key } }, !lane && colHead(c))
-    for (const r of rs) col.append(card(dbp, view, r, shown, edit, 'db-card'))
+    const cut = loadCutRows(dbp.id, view, 'b\u0001' + c.key + (lane ? '|' + lane.key : ''), rs) // 불러오기 제한: 열(· 줄)마다
+    for (const r of cut.items) col.append(card(dbp, view, r, shown, edit, 'db-card'))
+    if (cut.more) col.append(cut.more)
     if (edit) col.append(h('div', { class: 'db-add-row', onclick: () => addRow(dbp.id, view.id, { preset: groupPreset(dbp, view, c.key, lane ? lane.key : undefined), edit: true }) }, ico(tt('+ 새로 만들기'))))
     return col
   }

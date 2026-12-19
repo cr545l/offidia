@@ -31,6 +31,10 @@ const ROLLUP_CALCS = { show: tt('원본 표시'), show_unique: tt('고유한 값
 const typeIcon = (t) => svgIcon((DB_TYPES[t] || {}).icon || 'text')
 const VIEW_TYPES = { table: { label: tt('표'), icon: 'table' }, board: { label: tt('보드'), icon: 'square-kanban' }, list: { label: tt('목록'), icon: 'list' },
   gallery: { label: tt('갤러리'), icon: 'layout-grid' }, calendar: { label: tt('캘린더'), icon: 'calendar-days' } }
+// 처음 불러오기(노션의 Load limit): 페이지 안에 넣은 데이터베이스(인라인 · 링크된 보기)는 처음에 이만큼만 그리고 "더 불러오기"로 더 — db-render.js loadCut.
+// 전체 페이지로 열면 모두 그린다(노션과 같다). view.limit = 10 | 25 | 50 | 100(고르면 레이아웃을 바꿔도 그대로), 없으면 레이아웃마다 노션의 기본값.
+const LOAD_LIMITS = [10, 25, 50, 100]
+const LOAD_DEFAULT = { table: 50, list: 50, gallery: 50, timeline: 50, board: 25, feed: 10 } // 보드는 열마다, 그룹은 그룹마다 센다
 const NUM_FORMATS = { number: tt('숫자'), comma: tt('쉼표 숫자'), percent: tt('퍼센트'), won: tt('원 (₩)'), dollar: tt('달러 ($)') }
 const OPT_COLORS = ['default', ...COLOR_NAMES]
 const optColorLabel = (c) => (c === 'default' ? tt('기본') : COLOR_LABEL[c] || c)
@@ -98,6 +102,7 @@ function normalizeDb(raw) {
     if (v.cover === 'none' || ids.has(v.cover)) out.cover = v.cover; else delete out.cover // 갤러리: 카드 미리보기(없음 | 파일 속성. 기본은 페이지 커버·내용)
     if (v.card === 'small' || v.card === 'large') out.card = v.card; else delete out.card // 갤러리: 카드 크기(기본 보통)
     if (isObj(v.feed) && v.feed.body === false) out.feed = { body: false }; else delete out.feed // 피드: 본문 숨기기
+    if (LOAD_LIMITS.includes(Number(v.limit))) out.limit = Number(v.limit); else delete out.limit // 처음 불러오기(없으면 레이아웃의 기본값)
     return out
   })
   for (const v of views) normViewGroupCalc(v, props)

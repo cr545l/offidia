@@ -249,11 +249,13 @@ function cselPasteEvent(e) {
   const text = e.clipboardData.getData('text/plain')
   if (text) cselPaste(text, r)
 }
-/** 붙여넣기: 값 하나면 고른 칸 전부에, 여러 칸이면 고른 범위의 왼쪽 위부터 채운다(보이는 행·열까지만). */
+/** 붙여넣기: 값 하나면 고른 칸 전부에, 여러 칸이면 고른 범위의 왼쪽 위부터 채운다(보이는 열, 표의 행까지만).
+ *  불러오기 제한으로 아래 행이 가려져 있으면 붙일 줄 수만큼 먼저 불러온다(가려진 행을 건너뛰고 다음 그룹에 붙지 않게). */
 function cselPaste(text, r) {
   const dbId = CSEL.db, key = cselKey()
   const lines = text.replace(/\r\n?/g, '\n').replace(/\n$/, '').split('\n').map((l) => l.split('\t'))
   const one = lines.length === 1 && lines[0].length === 1
+  if (!one) r = cselLoadFor(r, lines.length) || r
   const nr = one ? r.trs.length : Math.min(lines.length, r.allTrs.length - r.r0)
   const nc = one ? r.props.length : Math.min(Math.max(...lines.map((l) => l.length)), r.allProps.length - r.c0)
   const rows = r.allTrs.slice(r.r0, r.r0 + nr).map((tr) => tr.dataset.row), props = r.allProps.slice(r.c0, r.c0 + nc)
@@ -270,4 +272,16 @@ function cselPaste(text, r) {
     })
   })
   cselSet(key, { row: rows[0], prop: props[0] }, { row: rows[rows.length - 1], prop: props[props.length - 1] })
+}
+/** count줄을 붙일 자리 사이에 "더 불러오기"(db-render.js loadMoreRow)가 있으면 — 그룹 끝에서 가려진 행을 건너뛰거나 표 끝에서 잘리지 않게 —
+ *  그 단추들을 count개만큼 넓혀 다시 그린다. 돌려줌: 새 본문의 범위(넓힐 것이 없으면 null) */
+function cselLoadFor(r, count) {
+  const F = Node.DOCUMENT_POSITION_FOLLOWING, start = r.allTrs[r.r0], over = r.r0 + count > r.allTrs.length
+  const end = r.allTrs[Math.min(r.r0 + count, r.allTrs.length) - 1]
+  const hit = Array.from(r.body.querySelectorAll('.db-load-more'))
+    .filter((b) => b._load && start.compareDocumentPosition(b) & F && (over || !(end.compareDocumentPosition(b) & F)))
+  if (!hit.length) return null
+  for (const b of hit) DB_LOAD.set(b._load.key, b._load.n + count)
+  refreshDb(CSEL.db, true)
+  return cselRange()
 }

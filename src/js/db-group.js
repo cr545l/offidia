@@ -192,20 +192,26 @@ function groupHead(dbp, view, p, g, sub, foldKey, edit, folded, gkey, skey) {
  *  mk(row) → 행 요소. o.foot(rows) → 그룹 끝에 붙일 요소(표의 계산 줄). o.drag: 행 요소를 끌어 다른 그룹으로. o.itemsClass: 행 묶음의 class(갤러리 격자). */
 function groupedBody(dbp, view, rows, edit, body, mk, o = {}) {
   const gp = GROUP_VIEWS.has(view.type) ? propById(dbp, view.group) : null
-  if (!gp) { for (const s of subSeq(dbp, view, rows, true, { add: edit })) body.append(subEl(dbp, view, s, mk, edit)); return false }
+  if (!gp) {
+    const cut = loadCutSeq(dbp.id, view, '', subSeq(dbp, view, rows, true, { add: edit })) // 불러오기 제한(db-render.js)
+    for (const s of cut.items) body.append(subEl(dbp, view, s, mk, edit))
+    if (cut.more) body.append(cut.more)
+    return false
+  }
   const sp = propById(dbp, view.subGroup)
   body.classList.add('grouped')
   if (o.itemsClass) body.classList.replace(o.itemsClass, o.itemsClass + '-g')
   body.addEventListener('click', (e) => { if (Date.now() - DBG.dragAt < 80) { e.stopPropagation(); e.preventDefault() } }, true) // 끈 직후의 클릭(페이지 열기)을 막는다
   const fill = (el, rs, gkey, skey) => {
     const items = h('div', { class: 'db-gitems' + (o.itemsClass ? ' ' + o.itemsClass : '') })
-    for (const s of subSeq(dbp, view, rs, false, { add: edit })) {
+    const cut = loadCutSeq(dbp.id, view, 'g\u0001' + gkey + (skey === undefined ? '' : '|' + skey), subSeq(dbp, view, rs, false, { add: edit })) // 그룹마다 따로
+    for (const s of cut.items) {
       const r = s.r, it = subEl(dbp, view, s, mk, edit)
       if (edit && o.drag && r) it.addEventListener('pointerdown', (e) => onGroupDrag(e, dbp.id, view.id, r.id, it))
       items.append(it)
     }
     el.classList.add('leaf')
-    el.append(items, (rs.length && o.foot && o.foot(rs)) || '')
+    el.append(items, cut.more || '', (rs.length && o.foot && o.foot(rs)) || '')
     if (edit) el.append(h('div', { class: 'db-add-row', onclick: () => addRow(dbp.id, view.id, { preset: groupPreset(dbp, view, gkey, skey), edit: true }) }, ico(tt('+ 새로 만들기'))))
   }
   for (const g of buildGroups(gp, view.groupCfg || {}, rows)) {

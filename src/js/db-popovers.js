@@ -901,9 +901,16 @@ function openSortPop(dbId, viewId, anchor) {
   }, { cls: 'wide' })
 }
 
+/** 레이아웃 › 처음 불러오기(노션의 Load limit): 10 · 25 · 50 · 100. 고르지 않았으면 레이아웃의 기본값(db-core.js LOAD_DEFAULT)이 골라져 보인다 */
+function loadLimitRow(dbId, viewId) {
+  return h('label', { class: 'row' }, h('span', { class: 'lb' }, tt('처음 불러오기')),
+    popSel(LOAD_LIMITS.map((n) => [String(n), String(n)]), String(viewLoadLimit(viewOf(dbId, viewId))),
+      (c) => { loadReset(dbId, viewId); popCommit(() => { const v = viewOf(dbId, viewId); if (v && LOAD_LIMITS.includes(Number(c))) v.limit = Number(c) }) }))
+}
 /** 보기 설정: 이름·레이아웃·그룹/날짜 기준·속성 표시·복제·삭제·CSV */
 function openViewSettings(dbId, viewId, anchor, initialSection = '') {
   const edit = S.mode === 'edit' && !viewLocked(dbId, viewId), at = anchor.getBoundingClientRect()
+  const inlineDb = !!(anchor.closest && anchor.closest('.db.inline')) // 페이지 안에 넣은 데이터베이스에서 열었다
   const origin = { getBoundingClientRect: () => at }
   const labels = { layout: tt('레이아웃'), visibility: tt('속성 표시'), properties: tt('속성 편집') }
   let section = edit ? initialSection : ''
@@ -942,6 +949,7 @@ function openViewSettings(dbId, viewId, anchor, initialSection = '') {
         const ds = dbp.db.props.filter((p) => p.type === 'date')
         box.append(h('label', { class: 'row' }, h('span', { class: 'lb' }, tt('날짜 기준')), popSel(ds.map((p) => [p.id, p.name]), view.date, (d) => popCommit(() => { viewOf(dbId, viewId).date = d }))))
       }
+      if (inlineDb && LOAD_DEFAULT[view.type]) box.append(loadLimitRow(dbId, viewId)) // 노션처럼 페이지 안에 넣은 데이터베이스에서만(전체 페이지는 모두 그린다)
       box.append(openModeRow(dbId, viewId))
       viewSettingsExtra(box, dbId, viewId)
       return box

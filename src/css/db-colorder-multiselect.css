@@ -23,8 +23,8 @@
 @media (hover:none){.db-more{display:grid}}
 .db-table.selable .db-gh{padding-left:48px}
 .db-table.selable .db-grp.sub>.db-gh{padding-left:66px}
-.db-table.selable .db-grp .db-add-row{margin-left:48px;left:48px}
-@media (min-width:761px){.db-table.selable{margin-left:-48px}.db-table.selable>.db-add-row,.db-table.selable>.db-count,.db-table.selable>.db-empty{margin-left:48px}}
+.db-table.selable .db-grp :is(.db-add-row,.db-load-row){margin-left:48px;left:48px}
+@media (min-width:761px){.db-table.selable{margin-left:-48px}.db-table.selable>.db-add-row,.db-table.selable>.db-load-row,.db-table.selable>.db-count,.db-table.selable>.db-empty{margin-left:48px}}
 .db-selbar-slot{position:relative;padding:4px 0 8px}
 .db-selbar{display:flex;align-items:center;gap:2px;width:fit-content;max-width:100%;flex-wrap:wrap;background:var(--bg);box-shadow:var(--shadow);border-radius:8px;padding:4px 6px;font-size:14px;white-space:nowrap}
 .db-selbar[hidden]{display:none}
