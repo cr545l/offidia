@@ -118,6 +118,11 @@ const PICK = () => {
   await press('취소')
   await page.waitForFunction(() => !document.querySelector('.modal-back'))
   eq('cancel: still view mode, nothing imported, no permission asked', [await state(), (await titles()).length], [{ mode: 'view', connected: false, perm: [], modal: false }, n0])
+  // Ctrl+Alt+E(이슈 #24)도 편집 단추와 같다: 쓰기 권한이 없으면 같은 연결 안내를 띄우고, 취소하면 보기 모드 그대로
+  await page.keyboard.press('Control+Alt+KeyE'); await title('이 파일에 실시간 저장')
+  await press('취소')
+  await page.waitForFunction(() => !document.querySelector('.modal-back'))
+  eq('Ctrl+Alt+E: the connect guide like the Edit button; cancel stays in view mode', await state(), { mode: 'view', connected: false, perm: [], modal: false })
 
   // ---- 3. 보통 HTML: 가져오기를 권한다 ----
   await page.click('.mode-btn'); await title('이 파일에 실시간 저장')

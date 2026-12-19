@@ -24,6 +24,7 @@ function globalShortcut(e) {
   if (shift && c === 'KeyU') return hit(goParent, true)
   if ((shift || alt) && c === 'KeyL') return hit(toggleTheme) // Ctrl+Alt+L: Edge가 Ctrl+Shift+L(붙여넣고 검색)을 가져갈 때
   if (shift && c === 'Slash') return hit(openShortcutHelp, true)
+  if (alt && c === 'KeyE') return hit(() => { if (!e.repeat) toggleEditMode() }) // 편집 ↔ 보기. 누른 채로 되풀이되는 키는 무시한다
   if (plain && c === 'Comma') return hit(() => openSettings(), true) // 노션 데스크톱 앱과 같은 키
   if (alt && c === 'KeyT') return hit(toggleAllToggles, true)
   if (alt && X_SHORTCUT[c]) return hit(X_SHORTCUT[c], true) // 버전 기록 · 지금 버전 저장
@@ -43,8 +44,16 @@ function globalShortcut(e) {
   }
   return false
 }
+/** Ctrl+Alt+E: 상단 "✏️ 편집" / "완료" 단추와 같다(보기 → 편집은 연결 · 권한도 묻고, 편집 → 보기는 남은 변경을 저장한다).
+ *  단추를 누를 때처럼 포커스를 먼저 놓는다: 조합 중인 글자가 확정되고, 열린 칸 · 문서 이름 바꾸기가 blur로 마무리된다. */
+function toggleEditMode() {
+  const a = document.activeElement
+  if (a && a !== document.body) a.blur()
+  return S.mode === 'edit' ? exitEdit() : enterEdit()
+}
 const SHORTCUTS = [
   [tt('이동 · 보기'), [
+    [tt('편집 모드 켜기/끄기'), 'Ctrl+Alt+E'],
     [tt('페이지 검색'), tt('Ctrl+P · Ctrl+K(고른 글자가 없을 때)')], [tt('뒤로 / 앞으로'), 'Ctrl+[ / Ctrl+]'], [tt('상위 페이지로'), 'Ctrl+Shift+U'],
     [tt('사이드바 열기/닫기'), 'Ctrl+\\'], [tt('다크 모드 전환'), 'Ctrl+Shift+L · Ctrl+Alt+L'], [tt('모든 토글 펼치기/접기'), 'Ctrl+Alt+T'],
     [tt('새 페이지'), 'Ctrl+Alt+N'], [tt('새 창에서 열기'), 'Ctrl+Alt+Shift+N'],

@@ -258,7 +258,7 @@ function renderAll() {
   else ui.wsName.textContent = S.doc.title
   renderWsIcon()
   ui.modeBtn.textContent = S.mode === 'edit' ? tt('완료') : tt('✏️ 편집')
-  ui.modeBtn.title = S.mode === 'edit' ? tt('보기 모드로 (편집 내용은 이미 저장 중)') : tt('편집 모드 — 이 파일에 실시간 저장')
+  ui.modeBtn.title = (S.mode === 'edit' ? tt('보기 모드로 (편집 내용은 이미 저장 중)') : tt('편집 모드 — 이 파일에 실시간 저장')) + ' · ' + shortcutLabel('Ctrl+Alt+E')
   ui.discardBtn.hidden = !S.carried
   ui.discardBtn.title = S.carried ? tt('{from}에서 이어 온 문서입니다. 버리고 이 HTML 파일의 문서로 돌아갑니다', { from: S.carried.from }) : ''
   noteVisit()

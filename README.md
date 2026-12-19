@@ -238,6 +238,7 @@ Press **Ctrl+Shift+/** in the app for the full list, or see Settings › **Keybo
 
 | Action | Shortcut |
 | --- | --- |
+| Switch between view and edit mode | Ctrl+Alt+E |
 | Search pages | Ctrl+P |
 | Back / forward | Ctrl+[ / Ctrl+] |
 | Go to the parent page | Ctrl+Shift+U |
