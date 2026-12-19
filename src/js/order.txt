@@ -97,6 +97,7 @@ db-subitems-deps.js
 db-popovers.js
 db-formula-editor.js
 db-row-layout.js
+db-layout-editor.js
 db-rows.js
 db-drag.js
 db-csv.js

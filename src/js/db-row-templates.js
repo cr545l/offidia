@@ -102,7 +102,7 @@ function templateBanner(p, dbp) {
 }
 /** 빈 행 페이지의 본문 자리: 템플릿 고르기 */
 function appendTemplateHint(p, dbp, edit) {
-  if (!edit || p.tpl || !rowBodyEmpty(p)) return
+  if (!edit || p.tpl || !rowBodyEmpty(p) || rowLayout(dbp).tpl === false) return // 레이아웃의 "데이터베이스 템플릿"을 끄면 보이지 않는다
   const list = dbTemplates(dbp)
   if (!list.length) return
   ui.page.append(h('div', { class: 'db-tpl-hint' }, h('div', { class: 'faint' }, tt('빈 페이지입니다. 그대로 입력하거나 템플릿을 고르세요.')),

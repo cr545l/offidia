@@ -269,5 +269,6 @@ function renderAll() {
   updateDocTitle()
   moAfterRender() // 움직임: 페이지 들어오기, 사이드바 표시 이동, 단추 이름
   aiChatSync() // AI 채팅: 오른쪽 아래 단추, 열린 창의 맥락 칩
+  if (LAY) layRender() // 레이아웃 편집기가 열려 있으면(실행 취소 · 속성을 바꾼 뒤) 그 화면도
 }
 

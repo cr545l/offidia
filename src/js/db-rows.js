@@ -19,7 +19,7 @@ function addRow(dbId, viewId, { preset = {}, soft = null, edit = false, open = f
   Object.assign(row.props, preset)
   if (soft) for (const [k, v] of Object.entries(soft)) if (row.props[k] == null) row.props[k] = v
   if (DBUI.query.get(dbId)) { DBUI.query.delete(dbId) }
-  dbCommit(() => { insertRowPage(dbId, row); autoOnAdd(dbId, row) })
+  dbCommit(() => { insertRowPage(dbId, row); layTabLink(dbId, viewId, row); autoOnAdd(dbId, row) }) // 레이아웃 탭의 보기에서 만들면 그 행과 잇는다
   // 표는 새 행의 제목 칸을, 칸이 없는 보기(보드·갤러리·목록)는 새 행 페이지를 연다
   if (open || (edit && !startCellEdit(dbId, row.id, 'title'))) openRow(row.id, { dbId, viewId, focusTitle: true })
   return row

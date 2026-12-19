@@ -400,6 +400,7 @@ function pageLookItems(anchor) {
     !p.db && !p.locked && tog(tt('전체 너비'), '↔', 'fullWidth'),
     tog(p.db ? tt('데이터베이스 잠금') : tt('페이지 잠금'), p.locked ? '🔒' : '🔓', 'locked', p.db ? tt('보기와 속성 구조를 바꾸지 못하게') : tt('실수로 고치지 못하게')),
     !p.db && !p.locked && { label: tt('페이지 사용자 지정'), icon: '⚙', hint: tt('백링크 · 페이지 댓글'), action: () => openPageCustomize(anchor) },
+    p.db && !p.locked && { label: tt('레이아웃 사용자 지정'), icon: 'layout-template', hint: tt('이 데이터베이스의 모든 페이지 모습'), action: () => openRowLayout(p.id) },
   ].filter(Boolean)
 }
 /** 페이지 사용자 지정: 백링크(접어 두기·펼쳐 두기·숨기기), 페이지 맨 위 댓글(보이기·숨기기) */

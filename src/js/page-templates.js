@@ -52,6 +52,7 @@ function clonePageTree(pages, rootId, rootAs = null) {
     // 관계형: 함께 복제된 DB끼리는 사본끼리 잇고, 묶음 밖의 DB와는 한쪽 방향으로 남긴다(밖의 짝 속성은 사본을 모른다)
     if (isObj(c.db) && Array.isArray(c.db.props)) for (const x of c.db.props) if (x.type === 'relation') { if (pmap.has(x.db)) x.db = pmap.get(x.db); else delete x.pair }
     if (isObj(c.db)) c.db.props = btnRemapProps(c.db.props, ref) // 버튼 단계: 함께 찍어 낸 DB · 페이지는 사본으로
+    if (isObj(c.db) && isObj(c.db.layout)) c.db.layout = rowLayoutRemapped(c.db.layout, ref) // 레이아웃 탭: 함께 찍어 낸 DB는 사본으로
     if (isObj(c.props)) for (const [k, v] of Object.entries(c.props)) c.props[k] = Array.isArray(v) ? v.map(ref) : ref(v)
     c.blocks = (c.blocks || []).map(block)
     cmStripPage(c)
