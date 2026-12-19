@@ -98,6 +98,10 @@ const DOC = { format: 'offidia/notes', version: 1, docId: 'rl', title: 'X', home
     // ---- 3. 설정 팝오버: 이름 숨기기 · 아이콘 · 섹션 추가/옮기기 · 순서
     await page.click('.db-layout-btn'); await w(250)
     ok(await ev(() => !!document.querySelector('.dbpop.row-layout-pop .rlay')), 'layout popover opens from the row page')
+    // 속성 줄의 이름(PR #25): .dbpop의 max-width가 창 폭을 막고 이름 칸 기준이 0이라 선택 상자 옆에서 이름이 0px이던 문제
+    const rlNames = await ev(() => ({ w: document.querySelector('.dbpop.row-layout-pop').offsetWidth,
+      pn: [...document.querySelectorAll('.rlay .rl-prop .pn')].map((x) => [x.textContent, x.clientWidth, x.scrollWidth]) }))
+    ok(rlNames.w > 340 && rlNames.pn.length > 1 && rlNames.pn.every(([, cw, sw]) => cw > 0 && sw <= cw), 'layout popover: wider than .dbpop cap, property names not clipped', rlNames)
     const tog = async (label) => { await ev((l) => { const c = [...document.querySelectorAll('.rlay label.ptog')].find((x) => x.textContent.includes(l)).querySelector('input'); c.click() }, label); await w(200) }
     await tog('속성 이름 보이기')
     await tog('속성 아이콘 보이기')
