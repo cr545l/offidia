@@ -14,7 +14,7 @@ function feedView(dbp, view, rows, edit) {
     const props = shown.filter((p) => !isEmptyVal(r, p))
     const card = h('div', { class: 'db-fcard', dataset: { row: r.id }, onclick: (e) => rowClick(e, r.id, e.currentTarget) },
       h('div', { class: 'fd-head' }, h('span', { class: 'fd-ic' }, pageIcon(r)),
-        h('span', { class: 'fd-t' }, r.title || h('span', { class: 'faint' }, tt('제목 없음')))),
+        h('span', { class: 'fd-t' }, titleView(r) || h('span', { class: 'faint' }, tt('제목 없음')))),
       props.length ? h('div', { class: 'fd-props' }, props.map((p) => h('span', { class: 'fd-p t-' + p.type, title: p.name },
         h('span', { class: 'fd-pn' }, p.name), h('span', { class: 'fd-pv' }, renderValue(r, p))))) : null)
     const fb = showBody ? feedBody(r) : null

@@ -436,7 +436,8 @@ function onPageClick(e) {
   const a =e.target.closest && e.target.closest('a[href]')
   if (a && !a.classList.contains('plink') && a.closest('.txt')) {
     const href = a.getAttribute('href') || ''
-    if (S.mode === 'edit' && !(e.ctrlKey || e.metaKey) && !a.hasAttribute('data-page')) return
+    // 편집 중인 글 안의 링크는 캐럿을 놓는다(Ctrl+클릭으로 연다). 고칠 수 없는 글(표 칸의 서식 제목 · 잠긴 페이지)의 링크는 연다
+    if (S.mode === 'edit' && !(e.ctrlKey || e.metaKey) && !a.hasAttribute('data-page') && a.isContentEditable) return
     e.preventDefault()
     if (href.startsWith('#')) location.hash = href
     else window.open(href, '_blank', 'noopener')

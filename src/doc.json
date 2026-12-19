@@ -35,7 +35,7 @@
       {"id":"b-help006","type":"page","page":"p-help-db"},
       {"id":"b-help007","type":"page","page":"p-help-keys"},
       {"id":"b-dm-s01","type":"page","page":"p-dm-proj"},
-      {"id":"b-dm-s02","type":"callout","html":"이 문서는 데모입니다. \u003ca href=\"#p/p-dm-proj\" data-page=\"p-dm-proj\">데모: 웹사이트 리뉴얼\u003c/a>에는 데이터베이스의 모든 속성 유형과 보기가, \u003ca href=\"#p/p-help-page\" data-page=\"p-help-page\">페이지 기능\u003c/a> 아래에는 커버 · 글꼴 · 잠금 · 댓글 · 버전 기록 예시가 들어 있습니다. 사이드바의 \u003cb>템플릿\u003c/b>과 \u003cb>휴지통\u003c/b>에도 예시가 하나씩 있어요.","icon":"🧭","color":"blue_bg"}
+      {"id":"b-dm-s02","type":"callout","html":"이 문서는 데모입니다. \u003ca href=\"#p/p-dm-proj\" data-page=\"p-dm-proj\">데모: 웹사이트 리뉴얼\u003c/a>에는 데이터베이스의 모든 속성 유형과 보기가, \u003ca href=\"#p/p-help-page\" data-page=\"p-help-page\">페이지 기능\u003c/a> 아래에는 커버 · 글꼴 · 잠금 · 제목 서식 · 댓글 · 버전 기록 예시가 들어 있습니다. 사이드바의 \u003cb>템플릿\u003c/b>과 \u003cb>휴지통\u003c/b>에도 예시가 하나씩 있어요.","icon":"🧭","color":"blue_bg"}
     ]},
     {"id":"p-demo","title":"블록 둘러보기","icon":"🧩","parent":"p-start","created":"2026-12-11T04:33:06.478Z","updated":"2026-12-12T00:00:00.000Z", "blocks": [
       {"id":"b-9zxto3ih","type":"p","html":"\u003cb>굵게\u003c/b>, \u003ci>기울임\u003c/i>, \u003cu>밑줄\u003c/u>, \u003cs>취소선\u003c/s>, \u003ccode>코드\u003c/code>, \u003cmark>형광펜\u003c/mark>, \u003ca href=\"https://example.com\">링크\u003c/a>."},
@@ -167,7 +167,7 @@
     {"id":"p-dm-t7","title":"콘텐츠 이전","icon":"📝","parent":"p-dm-tasks","created":"2026-12-04T09:00:00.000Z","props":{"c-dm-st":"o-dm-todo","c-dm-pri":"o-dm-mid","c-dm-area":["o-dm-content"],"c-dm-date":"2027-01-04/2027-01-15","c-dm-who":["p-dm-pp3"],"c-dm-est":24,"c-dm-cost":900000,"c-dm-prog":0,"c-dm-file":[{"name":"작업 요약.csv","src":"asset:file-csv","type":"text/csv","size":220}],"c-dm-mail":"content@example.com","c-dm-id":7,"c-dm-blockedby":["p-dm-t5"],"c-dm-blocking":["p-dm-t8"]},"updated":"2026-12-11T17:00:00.000Z", "blocks": [
       {"id":"b-dm-t7a","type":"p","html":"예전 사이트의 글 120개를 새 구조로 옮긴다. 선행 작업(프런트엔드 구현)이 끝나야 시작할 수 있다."}
     ]},
-    {"id":"p-dm-t8","title":"공개 전 점검","icon":"🚀","parent":"p-dm-tasks","created":"2026-12-04T09:00:00.000Z","props":{"c-dm-st":"o-dm-todo","c-dm-pri":"o-dm-hi","c-dm-area":["o-dm-ops","o-dm-dev"],"c-dm-date":"2027-01-18/2027-01-22","c-dm-who":["p-dm-pp2","p-dm-pp3"],"c-dm-est":8,"c-dm-prog":0,"c-dm-tel":"02-123-4567","c-dm-id":8,"c-dm-blockedby":["p-dm-t7"]},"updated":"2026-12-11T17:00:00.000Z", "blocks": [
+    {"id":"p-dm-t8","title":"공개 전 점검 — 킥오프 회의록 결정 3","titleHtml":"공개 전 점검 — \u003ca href=\"#p/p-dm-kickoff\" data-page=\"p-dm-kickoff\">킥오프 회의록\u003c/a> 결정 3","icon":"🚀","parent":"p-dm-tasks","created":"2026-12-04T09:00:00.000Z","props":{"c-dm-st":"o-dm-todo","c-dm-pri":"o-dm-hi","c-dm-area":["o-dm-ops","o-dm-dev"],"c-dm-date":"2027-01-18/2027-01-22","c-dm-who":["p-dm-pp2","p-dm-pp3"],"c-dm-est":8,"c-dm-prog":0,"c-dm-tel":"02-123-4567","c-dm-id":8,"c-dm-blockedby":["p-dm-t7"]},"updated":"2026-12-11T17:00:00.000Z", "blocks": [
       {"id":"b-dm-t8a","type":"todo","html":"링크 깨짐 검사"},
       {"id":"b-dm-t8b","type":"todo","html":"속도 측정"},
       {"id":"b-dm-t8c","type":"todo","html":"공개 공지 준비"}
@@ -207,6 +207,11 @@
       {"id":"b-help051","type":"bullet","html":"⋯ 메뉴 맨 아래에 단어 수 · 글자 수 · 예상 읽기 시간이 나옵니다."},
       {"id":"b-dm-h02","type":"page","page":"p-look-wide"},
       {"id":"b-dm-h03","type":"page","page":"p-look-locked"},
+      {"id":"b-help-t01","type":"h2","html":"제목 서식 · 멘션"},
+      {"id":"b-help-t02","type":"bullet","html":"페이지 제목에서도 글자를 고르면 서식 도구가 나옵니다. \u003ccode>Ctrl+B\u003c/code> · \u003ccode>Ctrl+E\u003c/code> · \u003ccode>Ctrl+K\u003c/code>(링크), \u003ccode>**굵게**\u003c/code> · \u003ccode>`코드`\u003c/code> · \u003ccode>$$수식$$\u003c/code> 도 본문처럼 됩니다."},
+      {"id":"b-help-t03","type":"bullet","html":"\u003ccode>[[\u003c/code> 또는 \u003ccode>@\u003c/code> 로 제목에 페이지 · 날짜 · 사람을 멘션합니다. 멘션한 페이지의 이름이 바뀌면 제목도 따라 바뀌고, 사이드바 · 검색 · 정렬에는 서식을 뺀 글자로 나옵니다."},
+      {"id":"b-help-t04","type":"bullet","html":"데이터베이스 행의 제목도 표 · 보드 · 캘린더 · 타임라인에 서식째 보입니다. 서식이 있는 제목 칸을 고치면 행이 열리고, 그 제목에서 고칩니다. 예시는 \u003ca href=\"#p/p-dm-tasks\" data-page=\"p-dm-tasks\">작업\u003c/a>의 \u003cb>공개 전 점검\u003c/b> 행입니다."},
+      {"id":"b-dm-h08","type":"page","page":"p-look-title"},
       {"id":"b-help052","type":"h2","html":"댓글"},
       {"id":"b-help053","type":"bullet","html":"글자를 고른 뒤 서식 도구의 💬, 블록에서는 \u003ccode>Ctrl+Shift+M\u003c/code> 또는 블록 메뉴의 \u003cb>댓글\u003c/b>, 페이지 전체에는 제목 위 \u003cb>댓글 추가\u003c/b>"},
       {"id":"b-help054","type":"bullet","html":"답글을 달고 \u003cb>해결\u003c/b> 로 닫습니다. \u003cb>⋯ → 댓글 보기\u003c/b> 에서 열린 댓글과 해결된 댓글을 모아 봅니다."},
@@ -254,6 +259,10 @@
     {"id":"p-look-locked","title":"잠긴 페이지","icon":"🔒","parent":"p-help-page","created":"2026-12-12T00:00:00.000Z","locked":true, "blocks": [
       {"id":"b-dm-k01","type":"callout","html":"이 페이지는 잠겨 있습니다. 편집 모드에서도 글을 고칠 수 없고, 위쪽의 \u003cb>🔒 잠김\u003c/b>을 누르면 풀립니다.","icon":"🔒","color":"gray_bg"},
       {"id":"b-dm-k02","type":"p","html":"회사 규정처럼 실수로 바뀌면 안 되는 문서를 잠가 두세요."}
+    ]},
+    {"id":"p-look-title","title":"킥오프 회의록 다시 보기 — 금요일까지","titleHtml":"\u003ca href=\"#p/p-dm-kickoff\" data-page=\"p-dm-kickoff\">킥오프 회의록\u003c/a> 다시 보기 — \u003cspan data-color=\"red\">금요일\u003c/span>까지","icon":"📌","parent":"p-help-page","created":"2026-12-12T00:00:00.000Z", "blocks": [
+      {"id":"b-dm-t01","type":"callout","html":"이 페이지의 제목에는 \u003cb>페이지 멘션\u003c/b>과 \u003cb>글자 색\u003c/b>이 들어 있습니다. 제목 안의 \u003cb>킥오프 회의록\u003c/b>을 누르면 그 페이지로 갑니다.","icon":"💡","color":"gray_bg"},
+      {"id":"b-dm-t02","type":"p","html":"편집 모드에서 제목의 글자를 골라 서식 도구를 쓰거나, 제목 끝에 \u003ccode>@오늘\u003c/code> 을 쳐 날짜를 넣어 보세요. \u003ca href=\"#p/p-dm-kickoff\" data-page=\"p-dm-kickoff\">킥오프 회의록\u003c/a>의 이름을 바꾸면 이 제목도 따라 바뀝니다."}
     ]},
     {"id":"p-help-db","title":"데이터베이스","icon":"🗂️","parent":"p-start","created":"2026-12-12T00:00:00.000Z", "blocks": [
       {"id":"b-help078","type":"p","html":"데이터베이스는 페이지들을 표로 모은 것입니다. 행 하나하나가 페이지이고, 같은 내용을 여러 \u003cb>보기\u003c/b>로 볼 수 있습니다. \u003ccode>/표 보기\u003c/code> \u003ccode>/보드 보기\u003c/code> 처럼 슬래시 메뉴의 \u003cb>데이터베이스\u003c/b> 묶음에서 만듭니다."},

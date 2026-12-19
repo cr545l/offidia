@@ -130,7 +130,8 @@ function aiDuplicate(src, subpages) {
     if (subpages) for (const k of childPages(p.id)) if (!k.tpl && !idMap.has(k.id)) walk(k, c.id)
     return c
   }
-  const copy = walk(src, src.parent, { title: tt('{name} (사본)', { name: src.title || tt('제목 없음') }) })
+  const copy = walk(src, src.parent)
+  setTitleInto(copy, src, tt('{name} (사본)', { name: '\u0001' })) // 서식 제목은 서식째(page-title.js)
   for (const c of out) for (const b of c.blocks) if (b.type === 'page' && idMap.has(b.page)) b.page = idMap.get(b.page)
   const d = pageDescendants(src.id), last = d.length ? d[d.length - 1] : src
   S.doc.pages.splice(S.doc.pages.indexOf(last) + 1, 0, ...out)

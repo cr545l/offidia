@@ -15,7 +15,13 @@ function readCodeText(el) {
 /** 편집 영역의 DOM을 모델로. 입력 이벤트 없이 DOM을 바꾼 뒤(서식 적용 등)에도 부른다. */
 function syncEditable(el) {
   const key = el.dataset.edit
-  if (key === 'title') { curPage().title = el.textContent.replace(/\n/g, ' '); renderTree(); renderCrumbs(); updateDocTitle(); return }
+  if (key === 'title') {
+    const p = curPage()
+    if (el.contentEditable === 'plaintext-only') p.title = el.textContent.replace(/\n/g, ' ') // 데이터베이스 페이지
+    else { if (el.innerHTML === '<br>') el.innerHTML = ''; setTitleHtml(p, el.innerHTML) } // 서식 · 멘션(page-title.js)
+    refreshRichTitles() // 이 페이지를 제목에서 멘션한 페이지들의 제목도(사이드바를 그리기 전에)
+    renderTree(); renderCrumbs(); updateDocTitle(); return
+  }
   const [id, part] = key.split(':')
   const b = blockById(id)
   if (!b) return
@@ -42,6 +48,7 @@ function onInput(e) {
   if (emojiCtx && updateEmojiMenu(e.isComposing)) return
   if (e.isComposing) return
   dropZwsp()
+  if (el.dataset.edit === 'title') { titleInput(e, el); return }
   const b = blockById(el.dataset.edit)
   if (!b) { // 블록 안의 편집 영역(표의 칸)과 캡션: 입력 중 인라인 서식(`코드` **굵게** $$수식$$ …)만
     if (!(el.dataset.edit.includes(':c:') || el.dataset.edit.endsWith(':caption')) || e.inputType !== 'insertText') return
@@ -69,6 +76,18 @@ function onInput(e) {
     const off = caretOffset(el), text = el.textContent
     if (e.data === '[' && text.slice(off - 2, off) === '[[') openLinkMenu(el, b.id, off - 2, '[[')
     else if (e.data === '@' && (off === 1 || /\s/.test(text[off - 2] || ''))) openLinkMenu(el, b.id, off - 1, '@')
+  }
+}
+
+/** 제목에 치는 중: 인라인 서식(`코드` **굵게** $$수식$$ …) · [[ / @ 멘션. 자동 바꿈(-> →) · :이모지:는 제목에서 하지 않는다(예전과 같게).
+ *  데이터베이스 페이지의 제목은 글자만 */
+function titleInput(e, el) {
+  if (e.inputType !== 'insertText' || el.contentEditable !== 'true') return
+  if (/^[`*~$]$/.test(e.data || '')) { inlineShortcut(el); return }
+  if (e.data === '[' || e.data === '@') {
+    const off = caretOffset(el), text = el.textContent
+    if (e.data === '[' && text.slice(off - 2, off) === '[[') openLinkMenu(el, 'title', off - 2, '[[')
+    else if (e.data === '@' && (off === 1 || /\s/.test(text[off - 2] || ''))) openLinkMenu(el, 'title', off - 1, '@')
   }
 }
 

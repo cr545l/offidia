@@ -121,7 +121,7 @@ function personLinkItems(q, ctx) {
 }
 function pickPerson(ctx, id) {
   const el = ctx.el
-  if (!blockById(ctx.id) || !document.contains(el)) return
+  if (!editTargetOk(ctx.id) || !document.contains(el)) return
   const end = Math.max(caretOffset(el), ctx.start + ctx.len)
   domEdit(el, () => {
     const r = rangeOf(el, ctx.start, end)

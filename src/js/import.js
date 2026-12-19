@@ -385,6 +385,7 @@ function importMergeDoc(doc, parent) {
     if (Array.isArray(p.comments)) q.comments = p.comments.map((t) => (t.block && bmap.has(t.block) ? { ...t, block: bmap.get(t.block) } : t))
     const owner = dbOf.get(p.parent)
     remapPersonRefs(q, umap, owner ? owner.db.props.filter((x) => x.type === 'person').map((x) => x.id) : null)
+    mapTitleHtml(q, fix) // 제목 안 멘션(page-title.js)
     q.blocks = p.blocks.map(block)
     return q
   })

@@ -163,7 +163,8 @@ function renderDbChips(dbp, view, edit) {
 }
 
 /** 속성 값 하나를 그린다(읽기용) */
-function renderValue(row, p) {
+/** opt.links: 제목의 멘션 · 링크를 누를 수 있게(기본). 카드처럼 전체가 눌리거나 끌리는 곳은 false(page-title.js titleView) */
+function renderValue(row, p, opt) {
   const v = propVal(row, p)
   switch (effType(p)) {
     case 'relation': return h('span', { class: 'pills' }, relRows(row, p).map((r) => h('a', { class: 'db-rel', href: '#p/' + r.id, title: tt('이 행 열기'), onclick: (e) => relChipClick(e, r.id) }, pageIcon(r), ' ', r.title || tt('제목 없음'))))
@@ -175,7 +176,7 @@ function renderValue(row, p) {
       if (p.type === 'rollup') { const el = rollupPills(row, p); if (el) return el }
       if (p.type === 'formula') { const el = fxNode(formulaRaw(row, p)); if (el) return el } // 페이지 · 사람 · 꾸민 글자
       return valText(row, p)
-    case 'title': return h('span', { class: 'tv' }, row.icon ? [iconNode(row.icon), ' '] : '', row.title || '', hierMarks(row))
+    case 'title': return h('span', { class: 'tv' }, row.icon ? [iconNode(row.icon), ' '] : '', titleView(row, opt), hierMarks(row)) // 서식 제목(page-title.js)
     case 'select': case 'status': { const o = optOf(p, v); return o ? pill(o, p.type === 'status') : '' }
     case 'multi_select': return h('span', { class: 'pills' }, (Array.isArray(v) ? v : []).map((id) => optOf(p, id)).filter(Boolean).map((o) => pill(o)))
     case 'checkbox': { const c = h('input', { type: 'checkbox', tabindex: '-1', 'aria-label': p.name, onclick: (e) => e.preventDefault() }); c.checked = !!v; return c }

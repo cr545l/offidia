@@ -42,7 +42,8 @@ function duplicatePage(id) {
     return c
   }
   const idMap = new Map() // 원본 id → 사본 id (데이터베이스의 관계형·ID 속성 뒤처리에 쓴다)
-  const copy = clone(src, src.parent, { title: tt('{name} (사본)', { name: src.title || tt('제목 없음') }) })
+  const copy = clone(src, src.parent)
+  setTitleInto(copy, src, tt('{name} (사본)', { name: '\u0001' })) // 서식 제목은 서식째(page-title.js)
   const extra = []
   const copyRows = (from, to) => { for (const r of dbRows(from)) extra.push(clone(r, to.id)) }
   if (src.db) copyRows(src, copy)

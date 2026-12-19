@@ -184,7 +184,9 @@ function renderTrashView(p) {
     edit && h('button', { class: 'danger', onclick: async () => { if (await confirmPurge([entry])) purgeTrash([entry.id]) } }, tt('영구 삭제')),
     h('button', { onclick: openTrash }, tt('휴지통'))))
   if (p.icon) ui.page.append(h('div', { class: 'page-icon' }, iconNode(p.icon)))
-  ui.page.append(h('h1', { class: 'page-title', 'data-ph': tt('제목 없음') }, p.title))
+  const t = h('h1', { class: 'page-title txt', 'data-ph': tt('제목 없음') })
+  fillTitle(t, p, false) // 서식 제목(page-title.js)
+  ui.page.append(t)
   if (p.db) {
     const rows = entry.pages.filter((q) => q.parent === p.id && !q.tpl)
     ui.page.append(h('div', { class: 'db-missing' }, ...withIcon('database', tt('데이터베이스 — 행 {n}개가 함께 휴지통에 있습니다. 복원하면 다시 보기로 보입니다.', { n: rows.length }))),

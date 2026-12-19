@@ -1,5 +1,6 @@
 /* ---- 페이지 멘션 ---- */
 .txt a.mention{font-weight:500;text-decoration-color:var(--line);border-radius:3px;cursor:pointer}
+.page-title a.mention,.page-title span.pmention{font-weight:inherit} /* 제목 안 멘션은 제목의 굵기 그대로(노션처럼) */
 .txt a.mention::before{content:attr(data-icon);margin-right:3px;font-weight:400;text-decoration:none;display:inline-block}
 .txt a.mention:hover{background:var(--hover)}
 .editing .txt a.mention{cursor:pointer}

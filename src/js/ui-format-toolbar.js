@@ -46,7 +46,7 @@ function updateFmt() {
   if (S.mode !== 'edit' || !sel.rangeCount || sel.isCollapsed) return hideFmt()
   if (pageLocked()) return hideFmt()
   const el = selectionEditable()
-  if (!el || el.dataset.edit === 'title' || el.contentEditable === 'plaintext-only') return hideFmt()
+  if (!el || el.contentEditable === 'plaintext-only') return hideFmt() // 데이터베이스 페이지의 제목 · 코드처럼 글자만 받는 곳
   const rect = sel.getRangeAt(0).getBoundingClientRect()
   if (!rect.width && !rect.height) return hideFmt()
   if (!fmtEl) {
@@ -62,13 +62,16 @@ function updateFmt() {
   }
   const cmd = (label, title, style, on, run) => h('button', { title, style, class: on ? 'on' : null, onmousedown: (e) => e.preventDefault(), onclick: (e) => run(e.currentTarget) }, face(label))
   const exec = (c) => () => { document.execCommand(c); updateFmt() }
+  // 페이지 제목은 글꼴이 이미 굵어서 execCommand('bold')가 굵게를 풀어 버린다: <b>로 감싸고 푼다(page-title.js)
+  const inTitle = el.dataset.edit === 'title'
   const b = blockById(el.dataset.edit.split(':')[0])
   const turnable = !!b && !el.dataset.edit.includes(':') && isRich(b.type)
   const kind = turnable && SLASH_ITEMS.find((it) => it.t === b.type)
   fmtEl.replaceChildren(...[
     turnable && cmd((kind ? kind.label : tt('텍스트')) + ' ▾', tt('블록 전환 (Ctrl+Alt+0~8)'), 'font-size:13px;color:var(--muted)', false, (btn) => openTurnMenu(b.id, btn)),
     turnable && h('span', { class: 'sep' }),
-    cmd('B', tt('굵게 (Ctrl+B)'), 'font-weight:700', document.queryCommandState('bold'), exec('bold')),
+    inTitle ? cmd('B', tt('굵게 (Ctrl+B)'), 'font-weight:700', !!insideTag('b'), () => toggleInline('b'))
+      : cmd('B', tt('굵게 (Ctrl+B)'), 'font-weight:700', document.queryCommandState('bold'), exec('bold')),
     cmd('I', tt('기울임 (Ctrl+I)'), 'font-style:italic;font-family:Georgia,serif', document.queryCommandState('italic'), exec('italic')),
     cmd('U', tt('밑줄 (Ctrl+U)'), 'text-decoration:underline', document.queryCommandState('underline'), exec('underline')),
     cmd('S', tt('취소선 (Ctrl+Shift+S)'), 'text-decoration:line-through', document.queryCommandState('strikeThrough'), exec('strikeThrough')),

@@ -6,7 +6,7 @@
 // - 'id::원문': 같은 원문을 그 id(블록 · 속성 · 보기 …) 안에서만 다르게 옮긴다.
 // - assets: 글자가 든 그림 · 파일(svg · csv)의 영어판 data URL. 에셋 원본을 고치면 여기도 다시 만든다.
 DEMO_I18N.en = {
-  src: '144969:1ipvaxbjh16',
+  src: '146659:1n0zo52sz7y',
   t: {
     // 문서
     'offidia 데모': 'offidia demo',
@@ -34,7 +34,7 @@ DEMO_I18N.en = {
     '파일에 직접 쓰는 API(File System Access)가 없어서 <code>Ctrl+S</code> 로 새 파일을 내려받습니다. 저장 전 변경은 이 브라우저에 임시로 보관됩니다.': 'They lack the API for writing files directly (File System Access), so <code>Ctrl+S</code> downloads a new file. Unsaved changes are kept temporarily in this browser.',
     '더 알아보기': 'Learn more',
     '아래 페이지에 기능별 안내와 예시가 있습니다. 편집 모드에서 직접 고쳐 보세요. 잘못 지워도 휴지통과 버전 기록에서 되살릴 수 있습니다.': 'The pages below have guides and examples for each feature. Try editing them in edit mode — if you delete something by mistake, you can bring it back from the trash or version history.',
-    '이 문서는 데모입니다. <a href="#p/p-dm-proj" data-page="p-dm-proj">데모: 웹사이트 리뉴얼</a>에는 데이터베이스의 모든 속성 유형과 보기가, <a href="#p/p-help-page" data-page="p-help-page">페이지 기능</a> 아래에는 커버 · 글꼴 · 잠금 · 댓글 · 버전 기록 예시가 들어 있습니다. 사이드바의 <b>템플릿</b>과 <b>휴지통</b>에도 예시가 하나씩 있어요.': 'This document is a demo. <a href="#p/p-dm-proj" data-page="p-dm-proj">Demo: Website redesign</a> has every database property type and view, and <a href="#p/p-help-page" data-page="p-help-page">Page features</a> has examples of covers · fonts · locking · comments · version history. <b>Templates</b> and <b>Trash</b> in the sidebar each hold an example too.',
+    '이 문서는 데모입니다. <a href="#p/p-dm-proj" data-page="p-dm-proj">데모: 웹사이트 리뉴얼</a>에는 데이터베이스의 모든 속성 유형과 보기가, <a href="#p/p-help-page" data-page="p-help-page">페이지 기능</a> 아래에는 커버 · 글꼴 · 잠금 · 제목 서식 · 댓글 · 버전 기록 예시가 들어 있습니다. 사이드바의 <b>템플릿</b>과 <b>휴지통</b>에도 예시가 하나씩 있어요.': 'This document is a demo. <a href="#p/p-dm-proj" data-page="p-dm-proj">Demo: Website redesign</a> has every database property type and view, and <a href="#p/p-help-page" data-page="p-help-page">Page features</a> has examples of covers · fonts · locking · title formatting · comments · version history. <b>Templates</b> and <b>Trash</b> in the sidebar each hold an example too.',
 
     // p-demo 블록 둘러보기
     '블록 둘러보기': 'Block tour',
@@ -235,8 +235,9 @@ DEMO_I18N.en = {
     '콘텐츠 이전': 'Content migration',
     '예전 사이트의 글 120개를 새 구조로 옮긴다. 선행 작업(프런트엔드 구현)이 끝나야 시작할 수 있다.': 'Move the old site’s 120 posts into the new structure. Can start only after the blocking task (Front-end build) is done.',
 
-    // p-dm-t8 공개 전 점검
-    '공개 전 점검': 'Pre-launch QA',
+    // p-dm-t8 공개 전 점검 — 킥오프 회의록 결정 3
+    '공개 전 점검 — 킥오프 회의록 결정 3': 'Pre-launch QA — Kickoff meeting notes, decision 3',
+    '공개 전 점검 — <a href="#p/p-dm-kickoff" data-page="p-dm-kickoff">킥오프 회의록</a> 결정 3': 'Pre-launch QA — <a href="#p/p-dm-kickoff" data-page="p-dm-kickoff">Kickoff meeting notes</a>, decision 3',
     '링크 깨짐 검사': 'Check for broken links',
     '속도 측정': 'Measure speed',
     '공개 공지 준비': 'Prepare the launch announcement',
@@ -298,6 +299,10 @@ DEMO_I18N.en = {
     '<b>⋯ → 스타일</b>: 기본 · 세리프 · 고정폭 글꼴, <b>작은 텍스트</b>, <b>전체 너비</b>.': '<b>⋯ → Style</b>: default · serif · mono fonts, <b>Small text</b>, <b>Full width</b>.',
     '<b>페이지 잠금</b>: 실수로 고치지 못하게 막습니다. 위쪽의 🔒 잠김 을 누르면 풀립니다. 데이터베이스를 잠그면 보기와 속성 구조만 잠기고 행은 고칠 수 있습니다.': '<b>Lock page</b>: prevents accidental edits. Click 🔒 Locked at the top to unlock. Locking a database locks only its views and property structure; rows can still be edited.',
     '⋯ 메뉴 맨 아래에 단어 수 · 글자 수 · 예상 읽기 시간이 나옵니다.': 'The bottom of the ⋯ menu shows the word count · character count · reading time.',
+    '제목 서식 · 멘션': 'Title formatting · mentions',
+    '페이지 제목에서도 글자를 고르면 서식 도구가 나옵니다. <code>Ctrl+B</code> · <code>Ctrl+E</code> · <code>Ctrl+K</code>(링크), <code>**굵게**</code> · <code>`코드`</code> · <code>$$수식$$</code> 도 본문처럼 됩니다.': 'Select text in a page title and the formatting toolbar appears there too. <code>Ctrl+B</code> · <code>Ctrl+E</code> · <code>Ctrl+K</code> (link) and <code>**bold**</code> · <code>`code`</code> · <code>$$math$$</code> work just like in the body.',
+    '<code>[[</code> 또는 <code>@</code> 로 제목에 페이지 · 날짜 · 사람을 멘션합니다. 멘션한 페이지의 이름이 바뀌면 제목도 따라 바뀌고, 사이드바 · 검색 · 정렬에는 서식을 뺀 글자로 나옵니다.': 'Type <code>[[</code> or <code>@</code> to mention a page · date · person in the title. When a mentioned page is renamed, the title follows; the sidebar · search · sorting use the title as plain text.',
+    '데이터베이스 행의 제목도 표 · 보드 · 캘린더 · 타임라인에 서식째 보입니다. 서식이 있는 제목 칸을 고치면 행이 열리고, 그 제목에서 고칩니다. 예시는 <a href="#p/p-dm-tasks" data-page="p-dm-tasks">작업</a>의 <b>공개 전 점검</b> 행입니다.': 'Database row titles keep their formatting in table · board · calendar · timeline views too. Editing a formatted title cell opens the row, and you edit it in the row’s title. See the <b>Pre-launch QA</b> row in <a href="#p/p-dm-tasks" data-page="p-dm-tasks">Tasks</a>.',
     '댓글': 'Comment',
     'b-help052::댓글': 'Comments',
     '글자를 고른 뒤 서식 도구의 💬, 블록에서는 <code>Ctrl+Shift+M</code> 또는 블록 메뉴의 <b>댓글</b>, 페이지 전체에는 제목 위 <b>댓글 추가</b>': 'For text, select it and click 💬 in the formatting toolbar; for a block, <code>Ctrl+Shift+M</code> or <b>Comment</b> in the block menu; for the whole page, <b>Add comment</b> above the title',
@@ -360,6 +365,12 @@ DEMO_I18N.en = {
     '잠긴 페이지': 'Locked page',
     '이 페이지는 잠겨 있습니다. 편집 모드에서도 글을 고칠 수 없고, 위쪽의 <b>🔒 잠김</b>을 누르면 풀립니다.': 'This page is locked. Its text can’t be edited even in edit mode; click <b>🔒 Locked</b> at the top to unlock it.',
     '회사 규정처럼 실수로 바뀌면 안 되는 문서를 잠가 두세요.': 'Lock documents that must not change by accident, like company policies.',
+
+    // p-look-title 킥오프 회의록 다시 보기 — 금요일까지
+    '킥오프 회의록 다시 보기 — 금요일까지': 'Revisit Kickoff meeting notes — by Friday',
+    '<a href="#p/p-dm-kickoff" data-page="p-dm-kickoff">킥오프 회의록</a> 다시 보기 — <span data-color="red">금요일</span>까지': 'Revisit <a href="#p/p-dm-kickoff" data-page="p-dm-kickoff">Kickoff meeting notes</a> — by <span data-color="red">Friday</span>',
+    '이 페이지의 제목에는 <b>페이지 멘션</b>과 <b>글자 색</b>이 들어 있습니다. 제목 안의 <b>킥오프 회의록</b>을 누르면 그 페이지로 갑니다.': 'This page’s title contains a <b>page mention</b> and <b>colored text</b>. Click <b>Kickoff meeting notes</b> in the title to go to that page.',
+    '편집 모드에서 제목의 글자를 골라 서식 도구를 쓰거나, 제목 끝에 <code>@오늘</code> 을 쳐 날짜를 넣어 보세요. <a href="#p/p-dm-kickoff" data-page="p-dm-kickoff">킥오프 회의록</a>의 이름을 바꾸면 이 제목도 따라 바뀝니다.': 'In edit mode, select text in the title to use the formatting toolbar, or type <code>@today</code> at the end of the title to add a date. Rename <a href="#p/p-dm-kickoff" data-page="p-dm-kickoff">Kickoff meeting notes</a> and this title follows.',
 
     // p-help-db 데이터베이스
     '데이터베이스': 'Databases',

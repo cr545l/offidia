@@ -67,8 +67,8 @@ function addLinkedPage(np) {
   lsSet(expandKey(), [...S.expanded])
 }
 function pickLink(ctx, pageId, newTitle = '') {
-  const el = ctx.el, b = blockById(ctx.id)
-  if (!b || !document.contains(el)) return
+  const el = ctx.el, b = ctx.id === 'title' ? null : blockById(ctx.id)
+  if (!editTargetOk(ctx.id) || !document.contains(el)) return
   const end = Math.max(caretOffset(el), ctx.start + ctx.len)
   const np = pageId ? null : newPage(newTitle, S.pageId)
   const id = pageId || np.id

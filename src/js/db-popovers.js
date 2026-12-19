@@ -110,6 +110,12 @@ function editCell(dbId, rowId, propId, cell, { rows = null } = {}) {
   if (c.p.type === 'checkbox') { dbCommit(() => { const x = ctx(); if (x) setPropVal(x.row, x.p, !propVal(x.row, x.p)) }); return }
   const textOf = (row) => String(c.p.type === 'number' ? (propVal(row, c.p) ?? '') : str(propVal(row, c.p)))
   const bulk = rows && rows.length > 1 ? rows : null
+  // 서식 · 멘션이 있는 제목(page-title.js)은 칸의 글자 입력으로 고치면 서식이 사라진다: 행을 열어 제목에서 고친다
+  if (c.p.type === 'title' && !bulk && richTitle(c.row)) {
+    const root = cell.closest('.db')
+    openRow(rowId, { dbId: root ? root.dataset.db : dbId, viewId: root ? root.dataset.view || '' : '', focusTitle: true })
+    return
+  }
   // 여러 칸: 값이 모두 같으면 그 값, 다르면 빈칸에서 시작한다
   const old = bulk && bulk.some((id) => { const r = pageById(id); return r && textOf(r) !== textOf(c.row) }) ? '' : textOf(c.row)
   const input = h('input', { type: 'text', class: 'db-cell-input', value: old, spellcheck: 'false', inputmode: c.p.type === 'number' ? 'decimal' : null,

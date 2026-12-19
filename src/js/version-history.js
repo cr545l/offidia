@@ -12,7 +12,7 @@ const HIST_SIZE = new WeakMap() // 스냅샷은 고치지 않고 새로 만들�
 const snapSize = (s) => { let n = HIST_SIZE.get(s); if (n == null) { n = JSON.stringify(s).length; HIST_SIZE.set(s, n) } return n }
 const HIST_KINDS = { auto: tt('자동 저장'), manual: tt('직접 저장'), restore: tt('복원 전') } // 키(kind)만 문서에 저장되고 값은 화면 글
 const H = { open: null, dirty: new Map() } // open: 지금 연 페이지의 { id, key, at, used } · dirty: 페이지 id → 타이머
-const histKey = (p) => JSON.stringify([p.title || '', p.icon || '', p.blocks || [], p.props || null])
+const histKey = (p) => JSON.stringify([p.title || '', p.icon || '', p.blocks || [], p.props || null, richTitle(p) || null]) // 제목 서식만 바뀌어도 새 버전
 const histOf = (pageId) => historyOf().filter((s) => s.page === pageId)
 const histPage = (id) => { const p = pageById(id); return p && !p.db && !tplEditIds().has(p.id) ? p : null } // DB 페이지와 템플릿 편집용 페이지는 기록하지 않는다
 const histBytes = () => { const all = histForSave(S.doc); return all.length ? new Blob([JSON.stringify(all)]).size : 0 }
@@ -64,6 +64,7 @@ function pushSnapshot(pageId, kind, state, at = nowIso()) {
   }
   const snap = { id: uid('h'), page: pageId, at, kind, title: state.title || '', icon: state.icon || '', blocks: cloneJson(state.blocks || []) }
   if (state.props) snap.props = cloneJson(state.props)
+  if (richTitle(state)) snap.titleHtml = richTitle(state) // 제목의 서식(page-title.js)
   setExtra('history', thinHistory([...historyOf(), snap], pageId))
   return snap
 }
@@ -144,6 +145,7 @@ function restoreVersion(snapId) {
   }
   commit(() => {
     p.title = s.title
+    if (richTitle(s)) p.titleHtml = richTitle(s); else delete p.titleHtml
     p.icon = s.icon
     p.blocks = holder.blocks
     if (s.props && isRowPage(p)) restoreRowProps(p, cloneJson(s.props))
@@ -227,7 +229,7 @@ function openHistory(pageId = S.pageId) {
       h('span', { class: 'd-add' }, tt('지금은 없음 {n}', { n: count('add') })), h('span', { class: 'd-del' }, tt('이 버전엔 없음 {n}', { n: count('del') })), h('span', { class: 'd-chg' }, tt('내용 다름 {n}', { n: count('chg') })),
       h('em', null, count('add') + count('del') + count('chg') || titleChanged ? tt('— 이 버전과 지금이 다른 블록입니다(복원하면 초록은 되살아나고 빨강은 사라집니다)') : tt('— 지금과 같은 내용입니다'))))
     view.append(h('div', { class: 'hist-prev' },
-      h('h1', { class: titleChanged ? 'd-chg' : null, title: titleChanged ? tt('지금 제목: {title}', { title: (iconText(p.icon) ? iconText(p.icon) + ' ' : '') + titleOf(p) }) : null }, state.icon ? [iconNode(state.icon), ' '] : null, state.title || tt('제목 없음')),
+      h('h1', { class: titleChanged ? 'd-chg' : null, title: titleChanged ? tt('지금 제목: {title}', { title: (iconText(p.icon) ? iconText(p.icon) + ' ' : '') + titleOf(p) }) : null }, state.icon ? [iconNode(state.icon), ' '] : null, titleView(state) || tt('제목 없음')),
       roBlocks(rows.map((r) => r.b), (el, b) => { const d = marks.get(b); if (d) { el.classList.add('d-' + d); el.title = DIFF_LABEL[d] } })))
     const all = histForSave(S.doc)
     foot.textContent = ''

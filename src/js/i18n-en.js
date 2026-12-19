@@ -106,6 +106,9 @@ I18N.en = {
   '저장': 'Save',
   '구성원 {n}명의 이름을 바꿨습니다': { one: 'Renamed {n} member', other: 'Renamed {n} members' },
 
+  // page-title.js
+  '제목 없음': 'Untitled',
+
   // view-shell.js
   "'/'를 입력해 명령어 사용": "Type '/' for commands",
   '제목 1': 'Heading 1',
@@ -129,7 +132,6 @@ I18N.en = {
   '더 보기': 'More',
   '새 채팅': 'New chat',
   '새 데이터베이스': 'New database',
-  '제목 없음': 'Untitled',
   '사이드바 너비': 'Sidebar width',
   '끌어서 너비 조절\n클릭해서 접기': 'Drag to resize\nClick to collapse',
   '문서 아이콘 바꾸기': 'Change workspace icon',
@@ -2608,10 +2610,10 @@ I18N.en = {
   '지금 버전 {current}': 'Current version {current}',
   '마지막 확인 {time}': 'Last checked {time}',
   'GitHub에서 릴리즈 보기': 'View releases on GitHub',
-  '시작할 때 새 버전 확인': 'Check for new versions on startup',
-  '업데이트': 'Update',
   'GitHub에서 받지 못할 때는 릴리즈 페이지에서 offidia.html을 내려받아 직접 고를 수 있습니다.': 'If it can’t be fetched from GitHub, download offidia.html from the releases page and choose it yourself.',
   '새 버전 파일 직접 고르기…': 'Choose a new-version file…',
+  '시작할 때 새 버전 확인': 'Check for new versions on startup',
+  '업데이트': 'Update',
   'offidia 파일이 아닙니다': 'Not an offidia file',
   '이 파일의 앱 버전을 알 수 없습니다(업데이트 기능이 없던 옛 파일?)': 'Can’t tell this file’s app version (an old file from before updates?)',
   '받은 파일의 버전({got})이 릴리즈({want})와 다릅니다': 'The downloaded file’s version ({got}) doesn’t match the release ({want})',
