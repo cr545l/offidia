@@ -25,12 +25,13 @@ function renderDb(dbp, opts = {}) {
     } else head.append(h('span', { class: 'db-title' }, dbp.title || tt('제목 없음')))
     root.append(head)
   }
-  root.append(renderDbBar(dbp, view, edit, opts.lk, opts.inline), renderDbChips(dbp, view, edit), renderDbBody(dbp, view, edit))
+  root.append(renderDbBar(dbp, view, edit, opts.lk, opts.inline), renderDbChips(dbp, view, edit), renderDbBody(dbp, view, edit, opts))
   adoptSelBar(root) // 고른 행이 있으면 작업 막대 자리도 바로(db-multiselect.js)
   return root
 }
-function renderDbBody(dbp, view, edit) {
-  const rows = viewRows(dbp, view, DBUI.query.get(dbp.id) || '')
+/** opts: renderDb의 opts(데이터베이스 레이아웃의 탭이면 지금 행과 이어진 행만 — layTabRows) */
+function renderDbBody(dbp, view, edit, opts = null) {
+  const rows = layTabRows(viewRows(dbp, view, DBUI.query.get(dbp.id) || ''), opts)
   return keepBodyScroll(decorateDbBody(VIEW_RENDER[view.type](dbp, view, rows, edit), dbp, view, edit), view.id)
 }
 /** 가로로 스크롤되는 본문(표·보드)은 다시 그려도 보던 가로 위치를 지킨다(오른쪽 끝 칸을 고칠 때마다 왼쪽으로 튀지 않게). 화면 상태라 문서에 넣지 않는다. */
@@ -49,7 +50,7 @@ function refreshDb(dbId, bodyOnly = false) {
     moDbRefresh(el, () => {
       if (bodyOnly) {
         const body = el.querySelector(':scope > .db-body')
-        if (body) body.replaceWith(renderDbBody(dbp, activeView(dbp, (el._opts || {}).lk), S.mode === 'edit'))
+        if (body) body.replaceWith(renderDbBody(dbp, activeView(dbp, (el._opts || {}).lk), S.mode === 'edit', el._opts))
         return el
       }
       const next = renderDb(dbp, el._opts || {})

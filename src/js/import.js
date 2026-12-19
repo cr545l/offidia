@@ -380,6 +380,7 @@ function importMergeDoc(doc, parent) {
     if (isObj(q.db) && map.has(q.db.defaultTemplate)) q.db = { ...q.db, defaultTemplate: map.get(q.db.defaultTemplate) } // 기본 행 템플릿
     if (isObj(q.db) && Array.isArray(q.db.props) && q.db.props.some((x) => x.type === 'relation' && map.has(x.db))) q.db = { ...q.db, props: q.db.props.map((x) => (x.type === 'relation' && map.has(x.db) ? { ...x, db: map.get(x.db) } : x)) } // 관계형의 대상 DB
     if (isObj(q.db) && map.size && Array.isArray(q.db.props)) q.db = { ...q.db, props: btnRemapProps(q.db.props, (id) => map.get(id) || id) } // 버튼 단계가 가리키는 DB · 페이지 · 행
+    if (isObj(q.db) && map.size && isObj(q.db.layout)) q.db = { ...q.db, layout: rowLayoutRemapped(q.db.layout, (id) => map.get(id) || id) } // 레이아웃 탭이 보여 주는 DB
     if (isObj(q.db) && Array.isArray(q.db.views) && map.size) q.db = { ...q.db, views: q.db.views.map(subOpenFix) } // 하위 항목의 펼침 상태(subitems·deps 설정은 속성 id라 그대로 맞는다)
     if (isObj(p.props)) q.props = rowProps(p)
     if (Array.isArray(p.comments)) q.comments = p.comments.map((t) => (t.block && bmap.has(t.block) ? { ...t, block: bmap.get(t.block) } : t))

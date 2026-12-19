@@ -162,6 +162,7 @@ function dbFixCopies(idMap) {
       if (idMap.has(p.db)) p.db = idMap.get(p.db); else delete p.pair
     }
     c.db.props = btnRemapProps(c.db.props, (id) => idMap.get(id) || id) // 버튼 단계: 함께 복제된 DB · 행은 사본으로
+    if (isObj(c.db.layout)) c.db.layout = rowLayoutRemapped(c.db.layout, (id) => idMap.get(id) || id) // 레이아웃 탭: 함께 복제된 DB는 사본으로
   }
   for (const c of copies) {
     const d = dbPageOf(c.parent)

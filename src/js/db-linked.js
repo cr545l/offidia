@@ -3,6 +3,7 @@
 // 속성 구조와 행은 원본과 함께 쓰고, 보기 묶음(보기 종류·필터·정렬·숨김·열 너비·순서)만 이 블록의 것이다.
 // 보기마다 원본이 다를 수 있다: 보기의 db가 그 탭의 원본(노션의 "여러 데이터베이스를 탭으로 보여 주는 링크된 보기"). 없으면 블록의 db.
 // 보기 id는 같은 원본 안에서 유일해야 한다(viewOf가 원본 + id로 찾는다) — 블록을 복제하면 linkedFix가 새 id를 준다.
+// 데이터베이스 레이아웃의 탭(db.layout.tabs — db-row-layout.js)도 같은 모양 { id, db, views }이라 여기 함수들이 함께 찾는다.
 /** 링크된 보기 블록 b의 보기 v가 보여 주는 원본 DB id */
 const viewSrc = (b, v) => (isObj(v) && str(v.db)) || b.db
 /** database 블록이 지금 보여 주는 DB 페이지: 링크된 보기면 지금 탭의 원본(없으면 블록의 원본 → 남아 있는 아무 탭의 원본) */
@@ -14,11 +15,12 @@ function blockDb(b) {
 function linkedBlock(lk) {
   if (!lk) return null
   for (const p of S.doc.pages) for (const b of p.blocks) if (b.id === lk) return b.type === 'database' && Array.isArray(b.views) ? b : null
-  return null
+  return layTabById(lk) // 데이터베이스 레이아웃의 탭
 }
 function linkedBlocksOf(dbId) {
   const out = []
   for (const p of S.doc.pages) for (const b of p.blocks) if (b.type === 'database' && Array.isArray(b.views) && (b.db === dbId || b.views.some((v) => viewSrc(b, v) === dbId))) out.push(b)
+  for (const t of layTabsAll(true)) if (t.db === dbId || t.views.some((v) => viewSrc(t, v) === dbId)) out.push(t)
   return out
 }
 /** 링크된 블록 b에서 dbId를 보여 주는 보기들 */
@@ -62,8 +64,14 @@ function linkedFix(doc) {
   let changed = false
   const pages = new Map(doc.pages.map((p) => [p.id, p])), byDb = new Map()
   const base = (id) => str(id).split('@')[0] // 동기화 사본의 블록 id는 '원본id@머리id'
-  for (const p of doc.pages) for (const b of p.blocks || []) {
-    if (b.type !== 'database' || !Array.isArray(b.views)) continue
+  const tabs = layTabsIn(doc), tids = new Set()
+  for (const t of tabs) { // 레이아웃 탭 id는 문서 안에서 하나뿐이어야 한다(linkedBlock이 id로 찾는다 — DB를 복제하면 겹친다)
+    if (tids.has(t.id)) { let n = 1; while (tids.has(`${t.id}~${n}`)) n++; t.id = `${t.id}~${n}`; changed = true }
+    tids.add(t.id)
+  }
+  const holders = []
+  for (const p of doc.pages) for (const b of p.blocks || []) if (b.type === 'database' && Array.isArray(b.views)) holders.push(b)
+  for (const b of [...holders, ...tabs]) {
     if (!b.views.length) { const d = pages.get(b.db); if (!d || !d.db) continue; b.views.push(makeView('table', d.db.props, 'v0')); changed = true }
     for (const v of b.views) {
       const d = pages.get(viewSrc(b, v)) // 보기 id는 원본마다 따로 센다(탭마다 원본이 다를 수 있다)
@@ -134,6 +142,7 @@ function normalizeDbExtras(doc, byId) {
       b.views = normLinkedViews(b, (id) => { const d = byId.get(id) || trashedIn(doc, id); return d && d.db ? d.db.props : [] }) // 원본이 휴지통에 있어도 보기 설정을 잃지 않게
     }
   }
+  for (const t of layTabsIn(doc)) t.views = normLinkedViews(t, (id) => { const d = byId.get(id) || trashedIn(doc, id); return d && d.db ? d.db.props : [] }) // 데이터베이스 레이아웃의 탭
   for (const p of doc.pages) {
     if (!p.db || !('defaultTemplate' in p.db)) continue
     const t = byId.get(p.db.defaultTemplate)

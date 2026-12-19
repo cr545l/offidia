@@ -507,7 +507,7 @@ function openPropMenu(dbId, propId, anchor, viewId) {
           })))
       }
     }
-    if (!viewId && p.type !== 'title') { // 행 페이지에서 연 메뉴: 페이지 레이아웃(고정 · 숨기기)
+    if (!viewId && p.type !== 'title' && !(LAY && LAY.dbId === dbId)) { // 행 페이지에서 연 메뉴: 페이지 레이아웃(고정 · 숨기기). 레이아웃 편집기 안에서는 편집기가 맡는다
       acts.append(h('label', { class: 'row rl-vis' }, h('span', { class: 'lb' }, tt('페이지에서')),
         popSel([...ROW_VIS, ['pin', tt('제목 아래 고정')]], rowPropVis(dbp, propId), (v) => popCommit(() => rowLayoutSetVis(dbPageOf(dbId), propId, v)))),
       popBtn(tt('▦ 레이아웃 사용자 지정…'), () => openRowLayout(dbId)))

@@ -215,9 +215,10 @@ function cmThreadEl(pageId, t, edit, { quote = true } = {}) {
 
 // 페이지 토론: 제목 아래. 열린 스레드는 늘 보이고, 새 댓글 칸은 제목 위 단추 줄의 "댓글 추가"를 눌렀을 때만 열린다.
 // 페이지 사용자 지정에서 페이지 맨 위 댓글을 숨기면 그 단추가 빠진다(열린 스레드는 그대로 보인다).
-const cmPageComposeOn = (p) => p.discussion !== 'off'
+const cmPageComposeOn = (p) => p.discussion !== 'off' && !rowDiscussOff(p)
 function cmRenderPageDiscussion(p, edit) {
   if (!edit && CM.compose === p.id) CM.compose = null
+  if (rowDiscussOff(p)) return null // 데이터베이스 레이아웃이 페이지 토론을 숨겼다(db-row-layout.js)
   const list = cmThreads(p).filter((t) => cmKind(t) === 'page' && !t.resolved)
   const compose = edit && CM.compose === p.id
   if (!list.length && !compose) return null

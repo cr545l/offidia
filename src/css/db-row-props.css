@@ -12,11 +12,6 @@
 .db-prop-add{color:var(--faint);padding:6px;border-radius:4px;cursor:pointer;width:fit-content;user-select:none}
 .db-prop-add:hover{background:var(--hover)}
 .db-prop-acts{display:flex;align-items:center;gap:4px}
-.db-layout-btn{display:inline-flex;align-items:center;gap:5px;margin-left:auto;border:0;background:none;color:var(--faint);font:inherit;font-size:13px;padding:5px 8px;border-radius:4px;cursor:pointer;opacity:0;transition:opacity .15s}
-.db-props:hover .db-layout-btn,.db-layout-btn:focus-visible{opacity:1}
-.db-layout-btn:hover{background:var(--hover);color:var(--fg)}
-.db-layout-btn svg{width:15px;height:15px}
-.db-props.locked .db-layout-btn{display:none}
 /* 페이지 레이아웃: 속성 아이콘 숨기기 · 섹션 · 숨긴 속성 */
 .db-props.no-icons .db-prop .k .pi{display:none}
 .db-sec{margin-top:6px}
@@ -34,30 +29,36 @@
 .db-pins .db-prop .v{flex:none;min-height:28px;padding:3px 6px;line-height:22px;max-width:360px}
 .db-pins.no-labels .db-prop .k{display:none}
 .db-pins.no-icons .db-prop .k .pi{display:none}
-/* 오른쪽 세부 정보 패널. 넓이가 모자라면(.panel-narrow: 창 · 좁은 화면) 제목 아래에 그대로 둔다 */
-.row-panel-hd{display:flex;align-items:center;gap:6px;padding:2px 6px 6px;font-size:13px;font-weight:600;color:var(--muted)}
-.row-panel-hd span{flex:1}
+.db-pin.blank .v .faint{display:inline-flex;align-items:center;gap:5px}
+.db-pin.blank .v .pi{display:inline-flex}
+.db-pins.no-icons .db-pin.blank .v .pi{display:none}
+/* 속성 하나짜리 모듈(레이아웃의 "+ → 페이지에 추가"): 이름(작게) 위에 값 */
+.db-props.row-mod{border-bottom:0;padding-bottom:0;margin:0 0 10px}
+.row-mod .db-prop{flex-direction:column;gap:0;min-height:0}
+.row-mod .db-prop .k{width:auto;max-width:100%;padding:2px 6px;font-size:12px;gap:5px}
+.row-mod .db-prop .v{width:100%;min-height:30px}
+/* 탭 구조: 제목 아래 탭 줄(콘텐츠 + 연결한 데이터 소스) */
+.row-tabs{display:flex;align-items:center;gap:4px;margin:4px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:thin}
+.row-tab{display:inline-flex;align-items:center;gap:6px;flex:none;max-width:220px;border:0;background:none;color:var(--muted);font:inherit;font-size:14px;padding:4px 10px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.row-tab span{overflow:hidden;text-overflow:ellipsis}
+.row-tab svg{width:15px;height:15px;flex:none}
+.row-tab:hover{background:var(--hover);color:var(--fg)}
+.row-tab.on{background:var(--hover);color:var(--fg);font-weight:500}
+.row-tabview>.db{margin-top:0}
+/* 오른쪽 세부 정보 패널(레이아웃의 패널 모듈들). 넓이가 모자라면(.panel-narrow: 창 · 좁은 화면) 제목 아래에 그대로 둔다 */
+.row-panel{margin:0 0 14px}
+.row-panel>.db-props{border-bottom:0;margin:0 0 10px;padding-bottom:0}
+.row-panel-hd{display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:0 0 4px;font-size:13px;color:var(--muted)}
+.page.panel-narrow .row-panel-hd,.row-panel-hd:only-child{display:none}
 .row-panel-x,.row-panel-show{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--faint);font:inherit;font-size:13px;padding:4px 6px;border-radius:4px;cursor:pointer}
 .row-panel-x:hover,.row-panel-show:hover{background:var(--hover);color:var(--fg)}
 .row-panel-x svg,.row-panel-show svg{width:15px;height:15px}
 .row-panel-show{margin:4px 0 0 -6px}
+.page.panel-narrow .row-panel{padding:6px 0;border-bottom:1px solid var(--line)}
 .page.with-panel:not(.panel-narrow){position:relative;max-width:1140px;padding-right:392px}
 .scroller .page.full-width.with-panel:not(.panel-narrow){padding-right:420px}
-.page.with-panel:not(.panel-narrow)>.db-props.row-panel{position:absolute;top:64px;right:72px;width:296px;margin:0;padding:10px 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
-.scroller .page.full-width.with-panel:not(.panel-narrow)>.row-panel{right:96px}
-.peek .page.with-panel:not(.panel-narrow)>.row-panel{top:22px;right:56px}
+.page.with-panel:not(.panel-narrow)>.row-panel{position:absolute;top:0;right:0;width:340px;min-height:100%;margin:0;padding:56px 24px 24px 20px;border-left:1px solid var(--line);background:var(--bg);box-sizing:border-box}
+.peek .page.with-panel:not(.panel-narrow)>.row-panel{padding-top:22px}
 .row-panel .db-prop .k{width:112px}
-/* 레이아웃 설정 팝오버 */
-.dbpop.row-layout-pop{width:400px}
-.rlay .rl-head{display:flex;align-items:baseline;gap:8px;padding:4px 6px 6px;min-width:0}
-.rlay .rl-head .faint{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.rlay .rl-prop{display:flex;align-items:center;gap:4px;padding:2px 4px;min-width:0}
-.rlay .rl-prop .pn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
-.rlay .rl-prop select{max-width:132px;font-size:12px}
-.rlay .rl-ic{padding:3px;width:24px;height:24px;display:inline-grid;place-items:center;flex:none}
-.rlay .rl-ic svg{width:13px;height:13px}
-.rlay .rl-ic:disabled{opacity:.3;cursor:default}
-.rlay .rl-sec,.rlay .rl-sec-name{display:flex;align-items:center;gap:4px;margin:8px 4px 2px;font-size:12px}
-.rlay .rl-sec input{flex:1;min-width:0;font-weight:600}
-.rlay .rl-sec>svg{width:14px;height:14px;color:var(--faint);flex:none}
-@media print{.page.with-panel{max-width:none!important;padding-right:0!important}.page.with-panel>.db-props.row-panel{position:static!important;width:auto!important;border:0!important;padding:0!important}.row-panel-x,.row-panel-show,.db-layout-btn{display:none!important}}
+.row-panel .row-mod .db-prop .k{width:auto}
+@media print{.page.with-panel{max-width:none!important;padding-right:0!important}.page.with-panel>.row-panel{position:static!important;width:auto!important;border:0!important;padding:0!important}.row-panel-x,.row-panel-show,.row-tabs{display:none!important}}

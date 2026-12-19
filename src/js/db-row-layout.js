@@ -1,29 +1,54 @@
 // ---- 데이터베이스 페이지 레이아웃(노션의 "레이아웃 사용자 지정") ---------------------------------------
-// 행 페이지(전체 페이지 · 옆 창 · 가운데 창)에서 속성을 어떻게 보일지 데이터베이스마다 정한다. db.layout:
-//  pin: [속성 id…]         제목 아래 가로로 고정(15개까지). 고정한 속성은 속성 그룹에서 빠진다
-//  pinLabels: false        고정 속성의 이름을 숨긴다(기본은 보인다)
+// 데이터베이스마다 하나(db.layout)이고 그 DB의 모든 행 페이지가 같은 모습이 된다(노션: "모든 페이지에 적용").
+// 고치는 화면은 db-layout-editor.js(전체 화면 편집기 — 임시본을 고치고 적용할 때 한 번에 넣는다).
+//  pin: [속성 id…]           제목 모듈에 고정(15개까지). 고정한 속성은 속성 그룹에서 빠진다
+//  pinLabels: false          고정 속성의 라벨(이름)을 숨긴다(기본은 보인다)
 //  hide: { 속성 id: 'empty' | 'always' }   속성 그룹에서 비어 있으면 숨기기 · 항상 숨기기 → "속성 N개 더 보기"로 펼친다
-//  main: [속성 id…]        기본 섹션의 순서(없는 것은 뒤에 속성 순서대로)
-//  sections: [{ id, name, props: [속성 id…] }]   기본 섹션 아래의 이름 있는 섹션(접을 수 있다)
-//  panel: true             속성 그룹을 오른쪽 세부 정보 패널로(좁은 화면 · 창에서는 제목 아래에 그대로)
-//  icons: false            속성 아이콘 숨기기
-//  fullWidth: true         이 데이터베이스의 모든 페이지를 전체 너비로
+//  main: [속성 id…]          속성 그룹에서 섹션 밖에 있는 속성의 순서(없는 것은 뒤에 속성 순서대로)
+//  sections: [{ id, name, props: [속성 id…] }]   속성 그룹의 이름 있는 섹션(접을 수 있다)
+//  page: ['@group' | 속성 id…]   본문 쪽 속성 자리의 모듈 순서: 속성 그룹과 속성 하나짜리 모듈(노션의 "+ → 페이지에 추가"). 기본 ['@group']
+//  side: [같은 모양]          오른쪽 세부 정보 패널의 모듈. 예전의 panel: true는 side: ['@group']로 읽는다
+//  bottom: 'content'         콘텐츠를 페이지 토론 위에(기본은 토론 → 콘텐츠)
+//  discuss: false            페이지 토론 숨기기
+//  icons: false              속성 아이콘 숨기기
+//  fullWidth: true           이 데이터베이스의 모든 페이지를 전체 너비로
+//  tpl: false                빈 페이지에 템플릿 선택기를 보이지 않는다
+//  tabbed: true              탭 구조: 제목 아래 탭 줄 — 콘텐츠(이름 contentName) + tabs
+//  tabs: [{ id, name, db, views, rel? }]   연결한 데이터 소스의 보기. 링크된 보기 블록과 같은 모양이라 db-linked.js가 함께 찾는다
+//                            (보기 설정 · 속성 지우기 · 보기 id 겹침). rel: 원본 DB의 관계형 속성 id — 있으면 지금 행과 이어진 행만 보인다.
+//                            relNew: true는 편집기 임시본에서만 — 적용할 때 원본 DB에 이 DB를 가리키는 관계형을 만들어 rel로 바꾼다
 const LAYOUT_PIN_MAX = 15
+const LAYOUT_TAB_MAX = 20
+const LAY_GROUP = '@group' // 모듈 목록에서 속성 그룹 자리
 const ROW_SEC_FOLD = new Set() // 접은 섹션(이 세션에서만)
 let ROW_MORE_OPEN = false // "속성 N개 더 보기"를 펼쳤다(이 세션에서만)
 const ROW_PANEL_KEY = 'offidia.rowPanelHidden'
-const ROW_VIS = [['', tt('항상 표시')], ['empty', tt('비어 있으면 숨기기')], ['always', tt('항상 숨기기')]]
+const ROW_TAB = new Map() // DB id → 보고 있는 탭 id(''이면 콘텐츠). 이 세션에서만
+const LAYTAB_ROW = new Map() // 탭 id → 그 탭을 마지막으로 그린 행 id(탭 보기에서 만든 새 행을 이을 행)
+const ROW_VIS = [['', tt('항상 표시'), 'eye'], ['empty', tt('비어 있으면 숨기기'), 'eye-off'], ['always', tt('항상 숨기기'), 'ban']]
+let LAY = null // 열린 레이아웃 편집기(db-layout-editor.js): { dbId, rowId, draft, base, sel, tab }
 
-/** normalizeDb에서(함수 선언만 쓴다) */
-function rowLayoutNorm(db) {
-  const L = db.layout
-  if (!isObj(L)) { delete db.layout; return db }
-  const ids = new Set(db.props.filter((p) => p.type !== 'title').map((p) => p.id))
+/** 레이아웃 값 L을 속성 목록 props에 맞춰 정규화한 새 객체(빈 레이아웃이면 null). 앞선 자리가 이긴다: 고정 → 모듈 → 섹션 → 섹션 밖 */
+function rowLayoutNormL(L, props) {
+  if (!isObj(L)) return null
+  const ids = new Set((props || []).filter((p) => p.type !== 'title').map((p) => p.id))
   const out = {}, used = new Set()
   const take = (list, max = 500) => { const r = []; for (const x of Array.isArray(list) ? list : []) if (ids.has(x) && !used.has(x) && r.length < max) { used.add(x); r.push(x) } return r }
   const pin = take(L.pin, LAYOUT_PIN_MAX)
   if (pin.length) out.pin = pin
   if (L.pinLabels === false) out.pinLabels = false
+  let group = false
+  const mods = (list) => {
+    const r = []
+    for (const x of Array.isArray(list) ? list : []) {
+      if (x === LAY_GROUP) { if (!group) { group = true; r.push(x) } } else if (ids.has(x) && !used.has(x)) { used.add(x); r.push(x) }
+    }
+    return r
+  }
+  const page = mods(L.page), side = mods(Array.isArray(L.side) ? L.side : L.panel === true ? [LAY_GROUP] : [])
+  if (!group) page.unshift(LAY_GROUP)
+  if (!(page.length === 1 && page[0] === LAY_GROUP)) out.page = page
+  if (side.length) out.side = side
   const hide = {}
   if (isObj(L.hide)) for (const [k, v] of Object.entries(L.hide)) if (ids.has(k) && (v === 'empty' || v === 'always')) hide[k] = v
   if (Object.keys(hide).length) out.hide = hide
@@ -37,13 +62,35 @@ function rowLayoutNorm(db) {
   const main = take(L.main)
   if (main.length) out.main = main
   if (sections.length) out.sections = sections
-  if (L.panel === true) out.panel = true
+  if (L.bottom === 'content') out.bottom = 'content'
+  if (L.discuss === false) out.discuss = false
   if (L.icons === false) out.icons = false
   if (L.fullWidth === true) out.fullWidth = true
-  if (Object.keys(out).length) db.layout = out; else delete db.layout
+  if (L.tpl === false) out.tpl = false
+  if (L.tabbed === true) out.tabbed = true
+  const cn = str(L.contentName).trim().slice(0, 100)
+  if (cn) out.contentName = cn
+  const tseen = new Set()
+  const tabs = (Array.isArray(L.tabs) ? L.tabs : []).filter((t) => isObj(t) && str(t.db)).slice(0, LAYOUT_TAB_MAX).map((t, i) => {
+    let id = str(t.id).slice(0, 40) || 'lt' + (i + 1)
+    while (tseen.has(id)) id += '~'
+    tseen.add(id)
+    const o = { id, name: str(t.name).slice(0, 100), db: str(t.db), views: Array.isArray(t.views) ? t.views.filter(isObj) : [] }
+    if (str(t.rel)) o.rel = str(t.rel)
+    else if (t.relNew === true) o.relNew = true
+    return o
+  })
+  if (tabs.length) out.tabs = tabs
+  return Object.keys(out).length ? out : null
+}
+/** normalizeDb에서(함수 선언만 쓴다) */
+function rowLayoutNorm(db) {
+  const out = rowLayoutNormL(db.layout, db.props)
+  if (out) db.layout = out; else delete db.layout
   return db
 }
-const rowLayout = (dbp) => (dbp && isObj(dbp.db.layout) ? dbp.db.layout : {})
+/** 지금 보이는 레이아웃: 편집기가 그 DB를 고치는 중이면 임시본 */
+const rowLayout = (dbp) => (!dbp ? {} : LAY && LAY.dbId === dbp.id ? LAY.draft : isObj(dbp.db.layout) ? dbp.db.layout : {})
 /** applyPageLook에서: 행 페이지가 DB 레이아웃으로 전체 너비인가 */
 function rowFullWidth(p) { return !!(p && isRowPage(p) && rowLayout(dbPageOf(p.parent)).fullWidth) }
 /** 고쳐 쓸 레이아웃(commit 안에서) */
@@ -52,24 +99,165 @@ function rowLayoutEdit(dbp) { if (!isObj(dbp.db.layout)) dbp.db.layout = {}; ret
 function rowLayoutTidy(dbp) { rowLayoutNorm(dbp.db) }
 /** deleteProp에서 */
 function rowLayoutDrop(dbp, propId) { if (isObj(dbp.db.layout)) rowLayoutNorm(dbp.db) }
+/** 모듈로 뺀 속성(본문 쪽 · 패널) */
+const layModProps = (L) => new Set([...(L.page || []), ...(L.side || [])].filter((x) => x !== LAY_GROUP))
+/** 속성 그룹에서 섹션 밖에 있는 속성의 순서 */
+function rowLayoutOrderL(L, props) {
+  const pin = new Set(L.pin || []), inSec = new Set((L.sections || []).flatMap((s) => s.props)), mods = layModProps(L)
+  const order = new Map((L.main || []).map((id, i) => [id, i]))
+  return props.filter((p) => p.type !== 'title' && !pin.has(p.id) && !inSec.has(p.id) && !mods.has(p.id))
+    .map((p, i) => [p, order.has(p.id) ? order.get(p.id) : 1e4 + i]).sort((a, b) => a[1] - b[1]).map(([p]) => p)
+}
+const rowLayoutOrder = (dbp) => rowLayoutOrderL(rowLayout(dbp), dbp.db.props)
 /** 속성 그룹의 구성 */
 function rowLayoutPlan(row, dbp) {
-  const L = rowLayout(dbp), pin = new Set(L.pin || []), hide = L.hide || {}
-  const inSec = new Set((L.sections || []).flatMap((s) => s.props))
+  const L = rowLayout(dbp), hide = L.hide || {}
   const hidden = []
   const show = (p) => { const hd = hide[p.id] === 'always' || (hide[p.id] === 'empty' && isEmptyVal(row, p)); if (hd) hidden.push(p); return !hd }
-  const order = new Map((L.main || []).map((id, i) => [id, i]))
-  const rest = dbp.db.props.filter((p) => p.type !== 'title' && !pin.has(p.id) && !inSec.has(p.id))
-  const main = rest.map((p, i) => [p, order.has(p.id) ? order.get(p.id) : 1e4 + i]).sort((a, b) => a[1] - b[1]).map(([p]) => p).filter(show)
+  const main = rowLayoutOrder(dbp).filter(show)
   const secs = (L.sections || []).map((s) => ({ s, props: s.props.map((id) => propById(dbp, id)).filter((p) => p && show(p)) }))
   return { main, secs, hidden, pins: (L.pin || []).map((id) => propById(dbp, id)).filter(Boolean) }
 }
-/** 레이아웃 설정 창 · 속성 메뉴에서 쓰는 순서(고정 · 기본 · 섹션) */
-function rowLayoutOrder(dbp) {
-  const L = rowLayout(dbp), pin = new Set(L.pin || []), inSec = new Set((L.sections || []).flatMap((s) => s.props))
-  const order = new Map((L.main || []).map((id, i) => [id, i]))
-  return dbp.db.props.filter((p) => p.type !== 'title' && !pin.has(p.id) && !inSec.has(p.id))
-    .map((p, i) => [p, order.has(p.id) ? order.get(p.id) : 1e4 + i]).sort((a, b) => a[1] - b[1]).map(([p]) => p)
+
+// ---- 레이아웃 바꾸기(값 L을 직접 고친다 — 편집기의 임시본이나 commit 안의 db.layout. 끝나면 정규화한다) -------------------
+/** 제목 모듈에 고정 · 해제. 고정하면 모듈 · 섹션에서 빠진다. 반환: 바뀌었는가(15개가 차면 false) */
+function layPin(L, id, on) {
+  const pins = (L.pin || []).filter((x) => x !== id)
+  if (on) {
+    if (pins.length >= LAYOUT_PIN_MAX) { toast(tt('제목 아래에는 속성을 {n}개까지 고정할 수 있습니다', { n: LAYOUT_PIN_MAX })); return false }
+    pins.push(id)
+    L.page = (L.page || [LAY_GROUP]).filter((x) => x !== id)
+    L.side = (L.side || []).filter((x) => x !== id)
+    for (const s of L.sections || []) s.props = s.props.filter((x) => x !== id)
+  }
+  L.pin = pins
+  return true
+}
+/** 속성 하나의 페이지 표시: '' 항상 표시 · 'empty' · 'always' · 'pin' 제목 아래 고정 */
+function layVis(L, id, mode) {
+  if (mode === 'pin') { if (!layPin(L, id, true)) return } else layPin(L, id, false)
+  L.hide = { ...(L.hide || {}) }
+  if (mode === 'empty' || mode === 'always') L.hide[id] = mode; else delete L.hide[id]
+}
+/** 모듈(속성 그룹 · 속성 · 'discuss' · 'content')을 zone('page' | 'side' | 'bottom')의 index 자리로 */
+function layModMove(L, key, zone, index) {
+  if (zone === 'bottom') {
+    if (key !== 'discuss' && key !== 'content') return
+    const order = L.bottom === 'content' ? ['content', 'discuss'] : ['discuss', 'content']
+    const j = order.indexOf(key)
+    order.splice(j, 1)
+    order.splice(Math.max(0, Math.min(j < index ? index - 1 : index, order.length)), 0, key)
+    if (order[0] === 'content') L.bottom = 'content'; else delete L.bottom
+    return
+  }
+  if (key === 'discuss' || key === 'content') return
+  const page = [...(L.page || [LAY_GROUP])], side = [...(L.side || [])]
+  const src = page.includes(key) ? page : side.includes(key) ? side : null
+  const dst = zone === 'side' ? side : page
+  let i = index
+  if (src) { const j = src.indexOf(key); src.splice(j, 1); if (src === dst && j < i) i-- }
+  dst.splice(Math.max(0, Math.min(i, dst.length)), 0, key)
+  L.page = page; L.side = side
+}
+/** 같은 자리 안에서 한 칸 옮기기 */
+function layModShift(L, key, d) {
+  if (key === 'discuss' || key === 'content') { layModMove(L, key, 'bottom', d < 0 ? 0 : 2); return }
+  const list = (L.side || []).includes(key) ? L.side : (L.page || [LAY_GROUP])
+  const i = list.indexOf(key)
+  if (i < 0) return
+  layModMove(L, key, list === L.side ? 'side' : 'page', d < 0 ? i - 1 : i + 2)
+}
+/** 속성을 모듈로(zone 끝에). 고정 · 섹션에서 빠진다 */
+function layModAdd(L, id, zone, index = Infinity) {
+  L.pin = (L.pin || []).filter((x) => x !== id)
+  for (const s of L.sections || []) s.props = s.props.filter((x) => x !== id)
+  layModMove(L, id, zone, index)
+}
+/** 레이아웃에서 제거: 속성 그룹으로 돌아간다(secId 섹션 또는 섹션 밖 끝) */
+function layModRemove(L, id, secId = '') {
+  L.page = (L.page || [LAY_GROUP]).filter((x) => x !== id)
+  L.side = (L.side || []).filter((x) => x !== id)
+  const s = (L.sections || []).find((x) => x.id === secId)
+  if (s) s.props.push(id)
+}
+/** 속성 그룹 안에서 옮기기: secId 섹션(''이면 섹션 밖)의 beforeId 앞(없으면 끝)으로 */
+function layGroupMove(L, props, id, secId, beforeId = '') {
+  const main = rowLayoutOrderL(L, props).map((p) => p.id).filter((x) => x !== id)
+  for (const s of L.sections || []) s.props = s.props.filter((x) => x !== id)
+  const s = secId ? (L.sections || []).find((x) => x.id === secId) : null
+  const list = s ? s.props : main
+  const i = beforeId ? list.indexOf(beforeId) : -1
+  list.splice(i < 0 ? list.length : i, 0, id)
+  L.main = main
+}
+/** 섹션 추가: 처음이면 지금 속성을 모두 담은 섹션, 아니면 맨 위에 빈 섹션(노션과 같다). 반환: 새 섹션 id */
+function laySecAdd(L, props) {
+  const id = uid('g')
+  if (!(L.sections || []).length) { L.sections = [{ id, name: tt('새 섹션'), props: rowLayoutOrderL(L, props).map((p) => p.id) }]; delete L.main }
+  else L.sections = [{ id, name: tt('새 섹션'), props: [] }, ...L.sections]
+  return id
+}
+/** 속성 하나의 페이지 표시(속성 메뉴의 "페이지에서"): '' · 'empty' · 'always' · 'pin' */
+function rowPropVis(dbp, propId) {
+  const L = rowLayout(dbp)
+  return (L.pin || []).includes(propId) ? 'pin' : (L.hide || {})[propId] || ''
+}
+function rowLayoutSetVis(dbp, propId, mode) { layVis(rowLayoutEdit(dbp), propId, mode); rowLayoutTidy(dbp) }
+/** 페이지 id를 옮길 때(복제 · 가져오기): 레이아웃 탭이 보여 주는 원본 DB. ref(id) → 새 id, ''이면 그 탭을 뺀다. 새 레이아웃 객체를 돌려준다 */
+function rowLayoutRemapped(L, ref) {
+  if (!isObj(L) || !Array.isArray(L.tabs)) return L
+  const tabs = L.tabs.filter(isObj).map((t) => {
+    const d = ref(str(t.db))
+    if (!d) return null
+    return { ...t, db: d, views: (Array.isArray(t.views) ? t.views : []).map((v) => (isObj(v) && str(v.db) ? { ...v, db: ref(v.db) || v.db } : v)) }
+  }).filter(Boolean)
+  const out = { ...L, tabs }
+  if (!tabs.length) delete out.tabs
+  return out
+}
+
+// ---- 레이아웃 탭(연결한 데이터 소스의 보기) -------------------------------------------------------
+/** 문서의 레이아웃 탭. all=false: 같은 id면 편집기 임시본의 것이 앞선다(그리기). all=true: 임시본과 문서의 것을 모두(속성 지우기 등 보기 손질) */
+function layTabsAll(all = false) {
+  const out = [], seen = new Set()
+  if (LAY && Array.isArray(LAY.draft.tabs)) for (const t of LAY.draft.tabs) { out.push(t); seen.add(t.id) }
+  for (const p of S.doc.pages) {
+    const L = p.db && p.db.layout
+    if (isObj(L) && Array.isArray(L.tabs)) for (const t of L.tabs) if (isObj(t) && Array.isArray(t.views) && (all || !seen.has(t.id))) out.push(t)
+  }
+  return out
+}
+const layTabById = (id) => layTabsAll().find((t) => t.id === id) || null
+/** 문서 안(편집기 임시본 말고)의 레이아웃 탭: linkedFix · 정규화 */
+function layTabsIn(doc) {
+  const out = []
+  for (const p of doc.pages) { const L = p.db && p.db.layout; if (isObj(L) && Array.isArray(L.tabs)) for (const t of L.tabs) if (isObj(t) && Array.isArray(t.views)) out.push(t) }
+  return out
+}
+const rowTabName = (t) => t.name || (dbPageOf(t.db) ? titleOf(dbPageOf(t.db)) : tt('찾을 수 없는 데이터베이스'))
+/** 행 페이지에서 보고 있는 탭(콘텐츠면 null) */
+function rowTabActive(dbp) {
+  const L = rowLayout(dbp)
+  if (!L.tabbed) return null
+  const id = LAY && LAY.dbId === dbp.id ? LAY.tab : ROW_TAB.get(dbp.id)
+  return (L.tabs || []).find((t) => t.id === id) || null
+}
+/** renderDbBody에서: 탭 보기는 관계형으로 지금 행과 이어진 행만 */
+function layTabRows(rows, opts) {
+  const lt = opts && opts.layTab, t = lt && layTabById(lt.tab)
+  if (!t) return rows
+  if (t.relNew) return []
+  const src = dbPageOf(t.db), p = t.rel && src ? propById(src, t.rel) : null
+  if (!p || p.type !== 'relation') return rows
+  return rows.filter((r) => relIds(r, p).includes(lt.row))
+}
+/** addRow에서(commit 안): 레이아웃 탭의 보기에서 만든 새 행은 그 탭을 그린 행과 잇는다 */
+function layTabLink(dbId, viewId, row) {
+  const k = viewKey(dbId, viewId), t = k !== dbId ? layTabById(k) : null
+  if (!t || !t.rel) return
+  const rid = LAYTAB_ROW.get(t.id), src = dbPageOf(t.db), p = src && propById(src, t.rel)
+  if (!rid || !p || p.type !== 'relation' || !pageById(rid) || src.id !== dbId) return
+  setRelation(row, p, [...(Array.isArray(row.props && row.props[p.id]) ? row.props[p.id] : []), rid])
 }
 
 // ---- 그리기 ------------------------------------------------------------------------------------
@@ -84,20 +272,17 @@ function rowPropKey(dbp, p, edit) {
     h('span', { class: 'pi' }, typeIcon(p.type)), h('span', { class: 'pn' }, p.name))
 }
 const rowPropLine = (row, dbp, p, edit) => h('div', { class: 'db-prop', dataset: { pid: p.id } }, rowPropKey(dbp, p, edit), rowPropValue(row, dbp, p, edit))
-/** 행 페이지의 속성 그룹(기본 섹션 · 이름 있는 섹션 · 숨긴 속성 · 하위 항목). 세부 정보 패널을 숨겼으면 null */
+/** 속성 그룹(섹션 밖 · 이름 있는 섹션 · 숨긴 속성 · 하위 항목) */
 function renderRowProps(row, dbp, edit) {
-  const L = rowLayout(dbp), plan = rowLayoutPlan(row, dbp), panel = rowPanelOn(dbp)
-  if (L.panel && !panel) return null // 사용자가 세부 정보 패널을 숨겼다(제목 아래 "세부 정보 보기")
-  const box = h('div', { class: 'db-props' + (L.icons === false ? ' no-icons' : '') + (panel ? ' row-panel' : '') })
+  const L = rowLayout(dbp), plan = rowLayoutPlan(row, dbp)
+  const box = h('div', { class: 'db-props row-group' + (L.icons === false ? ' no-icons' : '') })
   if (dbLocked(dbp.id)) box.classList.add('locked')
-  if (panel) box.append(h('div', { class: 'row-panel-hd' }, h('span', null, tt('세부 정보')),
-    h('button', { type: 'button', class: 'row-panel-x', title: tt('세부 정보 숨기기'), 'aria-label': tt('세부 정보 숨기기'), onclick: () => rowPanelHide(true) }, svgIcon('panel-right'))))
   for (const p of plan.main) box.append(rowPropLine(row, dbp, p, edit))
   for (const x of plan.secs) {
     const fold = ROW_SEC_FOLD.has(dbp.id + ':' + x.s.id)
     box.append(h('div', { class: 'db-sec' + (fold ? ' fold' : ''), dataset: { sec: x.s.id } },
       h('button', { type: 'button', class: 'db-sec-hd', 'aria-expanded': String(!fold), onclick: () => { const k = dbp.id + ':' + x.s.id; if (fold) ROW_SEC_FOLD.delete(k); else ROW_SEC_FOLD.add(k); renderPage() } },
-        svgIcon(fold ? 'chevron-right' : 'chevron-down'), h('span', null, x.s.name || tt('새 섹션')), fold && x.props.length ? h('span', { class: 'faint' }, String(x.props.length)) : null),
+        h('span', null, x.s.name || tt('새 섹션')), svgIcon(fold ? 'chevron-right' : 'chevron-down'), fold && x.props.length ? h('span', { class: 'faint' }, String(x.props.length)) : null),
       fold ? null : x.props.map((p) => rowPropLine(row, dbp, p, edit))))
   }
   if (plan.hidden.length) {
@@ -107,9 +292,19 @@ function renderRowProps(row, dbp, edit) {
   }
   hierRowPanel(box, row, dbp, edit)
   if (edit) box.append(h('div', { class: 'db-prop-acts' },
-    h('div', { class: 'db-prop-add', onclick: (e) => addProp(dbp.id, e.currentTarget, null) }, ico(tt('+ 속성 추가'))),
-    h('button', { type: 'button', class: 'db-layout-btn', title: tt('레이아웃 사용자 지정'), onclick: () => openRowLayout(dbp.id) }, svgIcon('layout-template'), h('span', null, tt('레이아웃')))))
+    h('div', { class: 'db-prop-add', onclick: (e) => addProp(dbp.id, e.currentTarget, null) }, ico(tt('+ 속성 추가')))))
   return box
+}
+/** 속성 하나짜리 모듈: 라벨(작게) 아래에 값 */
+function renderRowMod(row, dbp, p, edit) {
+  const L = rowLayout(dbp)
+  return h('div', { class: 'db-props row-mod' + (L.icons === false ? ' no-icons' : '') + (dbLocked(dbp.id) ? ' locked' : ''), dataset: { mod: p.id } }, rowPropLine(row, dbp, p, edit))
+}
+/** 모듈 목록의 한 자리 */
+function renderRowItem(row, dbp, it, edit) {
+  if (it === LAY_GROUP) return renderRowProps(row, dbp, edit)
+  const p = propById(dbp, it)
+  return p ? renderRowMod(row, dbp, p, edit) : null
 }
 /** 제목 아래 고정 속성(머리 안). 값 칸은 속성 그룹과 같은 방식으로 편집한다. */
 function renderRowPins(row, dbp, edit) {
@@ -117,11 +312,20 @@ function renderRowPins(row, dbp, edit) {
   if (!pins.length) return null
   const box = h('div', { class: 'db-props db-pins' + (L.pinLabels === false ? ' no-labels' : '') + (L.icons === false ? ' no-icons' : ''), dataset: { mo: 'pins' } })
   if (dbLocked(dbp.id)) box.classList.add('locked')
-  for (const p of pins) box.append(h('div', { class: 'db-prop db-pin', dataset: { pid: p.id } }, rowPropKey(dbp, p, edit), rowPropValue(row, dbp, p, edit)))
+  for (const p of pins) {
+    const v = rowPropValue(row, dbp, p, edit), line = h('div', { class: 'db-prop db-pin', dataset: { pid: p.id } }, rowPropKey(dbp, p, edit), v)
+    if (L.pinLabels === false && isEmptyVal(row, p) && effType(p) !== 'checkbox') { // 라벨이 없으면 빈 값 자리에 아이콘 + 이름을 흐리게(노션)
+      line.classList.add('blank')
+      const f = v.querySelector(':scope > .faint')
+      if (f) f.replaceChildren(h('span', { class: 'pi' }, typeIcon(p.type)), p.name)
+    }
+    box.append(line)
+  }
   return box
 }
-/** 세부 정보 패널을 쓰는가(사용자가 숨겼으면 아니다) */
-const rowPanelOn = (dbp) => !!rowLayout(dbp).panel && !lsGet(ROW_PANEL_KEY, false)
+/** 세부 정보 패널을 쓰는가(패널에 모듈이 있고, 사용자가 숨기지 않았다) */
+const rowPanelHas = (dbp) => !!(rowLayout(dbp).side || []).length
+const rowPanelOn = (dbp) => rowPanelHas(dbp) && !lsGet(ROW_PANEL_KEY, false)
 function rowPanelHide(hide) { lsSet(ROW_PANEL_KEY, !!hide); renderAll() }
 /** 패널을 옆에 둘 너비가 되는지: 모자라면(창 · 좁은 화면) 제목 아래에 그대로 둔다 */
 function rowPanelFit(page) {
@@ -129,116 +333,61 @@ function rowPanelFit(page) {
   page.classList.toggle('panel-narrow', !wide)
   if (!rowPanelFit.bound) { rowPanelFit.bound = true; addEventListener('resize', () => { for (const el of document.querySelectorAll('.page.with-panel')) rowPanelFit(el) }) }
 }
-/** renderPageBody에서: 행 페이지 머리(고정 속성 · 세부 정보 보기)와 패널 표시 */
+/** 오른쪽 세부 정보 패널(숨겼거나 비었으면 null) */
+function renderRowPanel(row, dbp, edit) {
+  if (!rowPanelOn(dbp)) return null
+  const box = h('div', { class: 'row-panel' },
+    h('div', { class: 'row-panel-hd' }, h('button', { type: 'button', class: 'row-panel-x', title: tt('세부 정보 숨기기'), 'aria-label': tt('세부 정보 숨기기'), onclick: () => rowPanelHide(true) }, svgIcon('chevrons-right'))))
+  for (const it of rowLayout(dbp).side) { const el = renderRowItem(row, dbp, it, edit); if (el) box.append(el) }
+  return box
+}
+/** renderPageBody에서: 행 페이지 머리(세부 정보 보기/숨기기 · 고정 속성) */
 function rowPageHead(head, row, dbp, edit) {
+  if (rowPanelHas(dbp)) {
+    const on = rowPanelOn(dbp)
+    head.append(h('button', { type: 'button', class: 'row-panel-show', 'aria-pressed': String(on), onclick: () => rowPanelHide(on) }, on ? tt('세부 정보 숨기기') : tt('세부 정보 보기')))
+  }
   const pins = renderRowPins(row, dbp, edit)
   if (pins) head.append(pins)
-  if (rowLayout(dbp).panel && !rowPanelOn(dbp)) head.append(h('button', { type: 'button', class: 'row-panel-show', onclick: () => rowPanelHide(false) }, svgIcon('panel-right'), h('span', null, tt('세부 정보 보기'))))
 }
-
-// ---- 레이아웃 바꾸기 ----------------------------------------------------------------------------
-/** 속성 하나의 페이지 표시: '' 항상 표시 · 'empty' · 'always' · 'pin' 제목 아래 고정 */
-function rowPropVis(dbp, propId) {
+/** 탭 줄: 콘텐츠 + 연결한 데이터 소스 */
+function renderRowTabs(dbp, active) {
   const L = rowLayout(dbp)
-  return (L.pin || []).includes(propId) ? 'pin' : (L.hide || {})[propId] || ''
+  const btn = (id, icon, name, on) => h('button', { type: 'button', class: 'row-tab' + (on ? ' on' : ''), role: 'tab', 'aria-selected': String(on), dataset: { tab: id },
+    onclick: () => { if (on) return; ROW_TAB.set(dbp.id, id); renderPage() } }, svgIcon(icon), h('span', null, name))
+  return h('div', { class: 'row-tabs', role: 'tablist' }, btn('', 'file-text', L.contentName || tt('콘텐츠'), !active),
+    (L.tabs || []).map((t) => btn(t.id, 'table', rowTabName(t), active === t)))
 }
-function rowLayoutSetVis(dbp, propId, mode) {
-  const L = rowLayoutEdit(dbp)
-  const pins = (L.pin || []).filter((id) => id !== propId)
-  if (mode === 'pin') {
-    if (pins.length >= LAYOUT_PIN_MAX) { toast(tt('제목 아래에는 속성을 {n}개까지 고정할 수 있습니다', { n: LAYOUT_PIN_MAX })); return }
-    pins.push(propId)
-    for (const s of L.sections || []) s.props = s.props.filter((id) => id !== propId)
+/** 탭이 보여 주는 데이터 소스의 보기(링크된 보기처럼 그린다) */
+function renderRowTabView(row, t) {
+  const src = dbPageOf(t.db)
+  const box = h('div', { class: 'row-tabview', dataset: { tab: t.id } })
+  if (!src) { box.append(h('div', { class: 'faint pad' }, tt('원본 데이터베이스를 찾을 수 없습니다'))); return box }
+  if (row.id) LAYTAB_ROW.set(t.id, row.id)
+  box.append(renderDb(src, { lk: t.id, inline: true, layTab: { tab: t.id, row: row.id } }))
+  return box
+}
+/** renderPageBody에서: 행 페이지의 몸(패널 · 탭 줄 · 속성 모듈 · 토론과 콘텐츠). discussion은 페이지 토론 상자(없으면 null) */
+function rowPageBody(p, dbp, edit, discussion) {
+  const L = rowLayout(dbp), tab = rowTabActive(dbp)
+  const panel = renderRowPanel(p, dbp, edit)
+  if (panel) ui.page.append(panel)
+  if (L.tabbed) ui.page.append(renderRowTabs(dbp, tab))
+  if (tab) {
+    ui.page.append(renderRowTabView(p, tab))
+    ui.blocks.hidden = true
+    ui.page.append(ui.blocks)
+    hideGutter()
+    return
   }
-  L.pin = pins
-  L.hide = { ...(L.hide || {}) }
-  if (mode === 'empty' || mode === 'always') L.hide[propId] = mode; else delete L.hide[propId]
-  rowLayoutTidy(dbp)
-}
-/** 속성을 섹션으로 옮긴다('' = 기본 섹션) */
-function rowLayoutMoveTo(dbp, propId, secId) {
-  const L = rowLayoutEdit(dbp)
-  L.pin = (L.pin || []).filter((id) => id !== propId)
-  for (const s of L.sections || []) s.props = s.props.filter((id) => id !== propId)
-  const s = (L.sections || []).find((x) => x.id === secId)
-  if (s) s.props.push(propId)
-  rowLayoutTidy(dbp)
-}
-/** 같은 묶음(고정 · 기본 · 섹션) 안에서 한 칸 옮기기 */
-function rowLayoutShift(dbp, propId, d) {
-  const L = rowLayoutEdit(dbp)
-  const swap = (list) => { const i = list.indexOf(propId), j = i + d; if (i < 0 || j < 0 || j >= list.length) return list; const r = list.slice(); [r[i], r[j]] = [r[j], r[i]]; return r }
-  if ((L.pin || []).includes(propId)) L.pin = swap(L.pin)
-  else {
-    const s = (L.sections || []).find((x) => x.props.includes(propId))
-    if (s) s.props = swap(s.props)
-    else L.main = swap(rowLayoutOrder(dbp).map((p) => p.id))
+  for (const it of L.page || [LAY_GROUP]) { const el = renderRowItem(p, dbp, it, edit); if (el) ui.page.append(el) }
+  for (const k of L.bottom === 'content' ? ['content', 'discuss'] : ['discuss', 'content']) {
+    if (k === 'discuss') { if (discussion) { ui.page.append(discussion); cmAfterAppend(discussion) } continue }
+    ui.page.append(ui.blocks)
+    renderBlocks()
+    appendTemplateHint(p, dbp, edit)
+    renderTplHint(p, edit)
   }
-  rowLayoutTidy(dbp)
 }
-
-// ---- 레이아웃 설정 창 ----------------------------------------------------------------------------
-/** "레이아웃 사용자 지정": 행 페이지가 아니면 이 DB의 첫 행을 가운데 창으로 열어 바뀌는 모습을 바로 보인다.
- *  팝오버는 연 단추와 상관없이 화면 오른쪽 위에 둔다. */
-function openRowLayout(dbId) {
-  const dbp = dbPageOf(dbId)
-  if (!dbp || S.mode !== 'edit' || dbLockGuard(dbId)) return
-  const cur = curPage()
-  if (!(cur && cur.parent === dbId && isRowPage(cur))) {
-    const first = dbRows(dbp)[0]
-    if (first) { closePop(); openRow(first.id, { dbId, viewId: '', mode: 'center' }) }
-  }
-  // 화면 오른쪽 위(오른쪽 세부 정보 패널이 있으면 그 왼쪽)에 둔다: 바뀌는 페이지가 가려지지 않게
-  const at = { getBoundingClientRect: () => {
-    const w = 400, pr = (document.querySelector('.page.with-panel:not(.panel-narrow) > .row-panel') || { getBoundingClientRect: () => null }).getBoundingClientRect()
-    const x = pr && pr.left - w - 12 >= 8 ? pr.left - w - 12 : Math.max(8, innerWidth - w - 16)
-    return { left: x, right: x + w, top: 56, bottom: 56, width: w, height: 0 }
-  } }
-  const pc = (fn) => popCommit(() => { const d = dbPageOf(dbId); if (d) fn(d) })
-  openPop(at, () => {
-    const d = dbPageOf(dbId)
-    if (!d) return null
-    const L = rowLayout(d), box = h('div', { class: 'rlay' })
-    const btn = (icon, title, on, dis = false) => h('button', { type: 'button', class: 'pb rl-ic', title, 'aria-label': title, disabled: dis, onmousedown: (e) => e.preventDefault(), onclick: on }, svgIcon(icon))
-    const chk = (label, on, set) => { const c = h('input', { type: 'checkbox' }); c.checked = on; c.addEventListener('change', () => pc((x) => set(x, c.checked))); return h('label', { class: 'row ptog' }, c, h('span', null, label)) }
-    box.append(h('div', { class: 'rl-head' }, h('b', null, tt('레이아웃 사용자 지정')), h('span', { class: 'faint' }, titleOf(d)), h('span', { style: 'flex:1' }),
-      isObj(d.db.layout) ? popBtn(tt('초기화'), () => pc((x) => { delete x.db.layout }), 'rl-reset') : null))
-    const secs = L.sections || []
-    const propRow = (p, list, i) => {
-      const vis = rowPropVis(d, p.id), secId = (secs.find((s) => s.props.includes(p.id)) || {}).id || ''
-      return h('div', { class: 'rl-prop', dataset: { pid: p.id } },
-        h('span', { class: 'pi' }, typeIcon(p.type)), h('span', { class: 'pn', title: p.name }, p.name),
-        vis === 'pin' ? null : popSel([['', tt('기본 섹션')], ...secs.map((s) => [s.id, s.name || tt('새 섹션')])], secId, (v) => pc((x) => rowLayoutMoveTo(x, p.id, v))),
-        popSel([...ROW_VIS, ['pin', tt('제목 아래 고정')]], vis, (v) => pc((x) => rowLayoutSetVis(x, p.id, v))),
-        btn('arrow-up', tt('위로'), () => pc((x) => rowLayoutShift(x, p.id, -1)), i === 0),
-        btn('arrow-down', tt('아래로'), () => pc((x) => rowLayoutShift(x, p.id, 1)), i === list.length - 1))
-    }
-    // 고정 속성
-    const pins = (L.pin || []).map((id) => propById(d, id)).filter(Boolean)
-    box.append(h('div', { class: 'sec' }, tt('제목 아래 고정 ({n}/{max})', { n: pins.length, max: LAYOUT_PIN_MAX })))
-    if (!pins.length) box.append(h('div', { class: 'faint pad' }, tt('속성을 고정하면 제목 바로 아래에 가로로 보입니다')))
-    pins.forEach((p, i) => box.append(propRow(p, pins, i)))
-    if (pins.length) box.append(chk(tt('속성 이름 보이기'), L.pinLabels !== false, (x, on) => { const l = rowLayoutEdit(x); if (on) delete l.pinLabels; else l.pinLabels = false; rowLayoutTidy(x) }))
-    // 속성 그룹
-    box.append(h('div', { class: 'sec' }, tt('속성 그룹')))
-    box.append(chk(tt('오른쪽 세부 정보 패널에 두기'), !!L.panel, (x, on) => { const l = rowLayoutEdit(x); if (on) l.panel = true; else delete l.panel; rowLayoutTidy(x); if (on) lsSet(ROW_PANEL_KEY, false) }),
-      chk(tt('속성 아이콘 보이기'), L.icons !== false, (x, on) => { const l = rowLayoutEdit(x); if (on) delete l.icons; else l.icons = false; rowLayoutTidy(x) }),
-      chk(tt('모든 페이지를 전체 너비로'), !!L.fullWidth, (x, on) => { const l = rowLayoutEdit(x); if (on) l.fullWidth = true; else delete l.fullWidth; rowLayoutTidy(x) }))
-    const main = rowLayoutOrder(d)
-    box.append(h('div', { class: 'rl-sec-name faint' }, tt('기본 섹션')))
-    main.forEach((p, i) => box.append(propRow(p, main, i)))
-    secs.forEach((s, k) => {
-      const name = h('input', { type: 'text', value: s.name, placeholder: tt('새 섹션'), 'aria-label': tt('섹션 이름') })
-      bindTextCommit(name, () => ((rowLayout(dbPageOf(dbId)).sections || [])[k] || {}).name || '', (v) => { const x = dbPageOf(dbId), t = x && (rowLayout(x).sections || [])[k]; if (t) t.name = v.trim() })
-      box.append(h('div', { class: 'rl-sec' }, svgIcon('folder'), name,
-        btn('arrow-up', tt('위로'), () => pc((x) => { const l = rowLayoutEdit(x); [l.sections[k - 1], l.sections[k]] = [l.sections[k], l.sections[k - 1]] }), k === 0),
-        btn('arrow-down', tt('아래로'), () => pc((x) => { const l = rowLayoutEdit(x); [l.sections[k + 1], l.sections[k]] = [l.sections[k], l.sections[k + 1]] }), k === secs.length - 1),
-        btn('x', tt('섹션 삭제(속성은 기본 섹션으로)'), () => pc((x) => { rowLayoutEdit(x).sections.splice(k, 1); rowLayoutTidy(x) }))))
-      const ps = s.props.map((id) => propById(d, id)).filter(Boolean)
-      if (!ps.length) box.append(h('div', { class: 'faint pad' }, tt('속성의 섹션 칸에서 이 섹션을 고르세요')))
-      ps.forEach((p, i) => box.append(propRow(p, ps, i)))
-    })
-    box.append(popBtn(tt('+ 섹션 추가'), () => pc((x) => { const l = rowLayoutEdit(x); l.sections = [...(l.sections || []), { id: uid('g'), name: tt('새 섹션'), props: [] }] }), 'wide'))
-    return box
-  }, { cls: 'row-layout-pop' })
-}
+/** 행 페이지의 페이지 토론을 레이아웃이 숨겼는가 */
+const rowDiscussOff = (p) => !!(p && isRowPage(p) && rowLayout(dbPageOf(p.parent)).discuss === false)

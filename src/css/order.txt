@@ -42,6 +42,7 @@ db-view-timeline.css
 db-view-feed.css
 db-subitems-deps.css
 db-row-props.css
+db-layout-editor.css
 db-popovers.css
 db-automations.css
 db-colorder-multiselect.css
