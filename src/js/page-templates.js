@@ -33,11 +33,7 @@ function clonePageTree(pages, rootId, rootAs = null) {
     if (c.type === 'page') c.page = ref(c.page)
     if (c.type === 'database') { c.db = ref(c.db); if (Array.isArray(c.views)) for (const v of c.views) { if (isObj(v) && v.db) v.db = ref(v.db); if (isObj(v) && Array.isArray(v.subOpen)) v.subOpen = v.subOpen.map(ref) } } // 링크된 보기의 하위 항목 펼침 상태
     if (c.type === 'synced') { if (!smap.has(c.sync)) smap.set(c.sync, 's-' + uid('b')); c.sync = smap.get(c.sync) }
-    if (c.type === 'button' && Array.isArray(c.actions)) for (const x of c.actions) {
-      if (!isObj(x)) continue
-      for (const k of ['page', 'parent', 'db']) if (k in x) x[k] = ref(x[k])
-      if (Array.isArray(x.blocks)) for (const u of x.blocks) if (isObj(u)) mapBlockHtml(u, fix)
-    }
+    if (c.type === 'button' && Array.isArray(c.actions)) c.actions = btnRemapSteps(c.actions, ref, (u) => mapBlockHtml(u, fix)) // 단계가 가리키는 페이지 · DB · 관계형 값 · 템플릿 블록
     return mapBlockHtml(c, fix) // 글 · 캡션 · 표의 칸(이미 깊은 사본이라 제자리에서 고친다)
   }
   const now = nowIso()

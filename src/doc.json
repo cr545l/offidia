@@ -84,9 +84,9 @@
       {"id":"b-dm-d05","type":"pdf","src":"asset:file-pdf","name":"project-brief.pdf","height":420,"caption":"내장 PDF 뷰어","size":945},
       {"id":"b-dm-d06","type":"embed","url":"https://www.youtube.com/watch?v=aqz-KE-bpKQ","caption":"YouTube 임베드 (로컬 파일로 열면 썸네일, 웹에서는 플레이어)"},
       {"id":"b-help035","type":"h3","html":"버튼과 동기화 블록"},
-      {"id":"b-help036","type":"button","label":"할 일 추가","icon":"➕","actions":[{"type":"insert","where":"below","blocks":[{"id":"b-help-btn1","type":"todo","html":"새 할 일"}]}]},
-      {"id":"b-dm-d07","type":"button","label":"데모 프로젝트 열기","icon":"🚀","actions":[{"type":"open","page":"p-dm-proj"}]},
-      {"id":"b-dm-d08","type":"button","label":"새 메모 페이지","icon":"📝","actions":[{"type":"newpage","title":"새 메모","parent":"p-demo","open":true}]},
+      {"id":"b-help036","type":"button","label":"할 일 추가","icon":"➕","actions":[{"id":"s1","type":"insert","where":"below","blocks":[{"id":"b-help-btn1","type":"todo","html":"새 할 일"}]}]},
+      {"id":"b-dm-d07","type":"button","label":"데모 프로젝트 열기","icon":"🚀","actions":[{"id":"s1","type":"open","target":"page","page":"p-dm-proj"}]},
+      {"id":"b-dm-d08","type":"button","label":"새 메모 페이지","icon":"📝","actions":[{"id":"s1","type":"newpage","title":"새 메모","parent":"p-demo","open":true}]},
       {"id":"b-help037","type":"p","html":"버튼(\u003ccode>/버튼\u003c/code>)은 누를 때마다 정해 둔 동작을 합니다: 블록 삽입 · 페이지 열기 · 새 하위 페이지 · URL 열기 · 데이터베이스에 행 추가."},
       {"id":"b-help038","type":"synced","sync":"s-help-demo","orig":true},
       {"id":"b-help039","type":"p","html":"동기화 블록(\u003ccode>/동기화 블록\u003c/code>) 안의 내용은 “복사해서 동기화”로 붙여 넣은 모든 곳에서 함께 바뀝니다.","indent":1},
@@ -120,9 +120,9 @@
       {"id":"b-dm-p23","type":"page","page":"p-dm-kickoff","indent":2},
       {"id":"b-dm-p24","type":"bookmark","url":"https://developer.mozilla.org/","title":"MDN Web Docs","desc":"웹 표준 문서 — 구현할 때 참고합니다.","thumb":"","caption":"","indent":2},
       {"id":"b-dm-p25","type":"h2","html":"바로 가기"},
-      {"id":"b-dm-p26","type":"button","label":"새 작업 추가","icon":"➕","actions":[{"type":"addrow","db":"p-dm-tasks","title":"새 작업","open":true}]},
-      {"id":"b-dm-p27","type":"button","label":"회의록 열기","icon":"📝","actions":[{"type":"open","page":"p-dm-kickoff"}]},
-      {"id":"b-dm-p28","type":"button","label":"참고 문서 열기","icon":"🔗","actions":[{"type":"url","url":"https://developer.mozilla.org/"}]}
+      {"id":"b-dm-p26","type":"button","label":"새 작업 추가","icon":"➕","actions":[{"id":"s1","type":"add","db":"p-dm-tasks","sets":[{"prop":"title","value":"새 작업"}]},{"id":"s2","type":"open","target":"made","from":"s1","how":"full"}]},
+      {"id":"b-dm-p27","type":"button","label":"회의록 열기","icon":"📝","actions":[{"id":"s1","type":"open","target":"page","page":"p-dm-kickoff"}]},
+      {"id":"b-dm-p28","type":"button","label":"참고 문서 열기","icon":"🔗","actions":[{"id":"s1","type":"open","target":"url","url":"https://developer.mozilla.org/"}]}
     ]},
     {"id":"p-dm-kickoff","title":"킥오프 회의록","icon":"📝","parent":"p-dm-proj","created":"2026-12-12T00:00:00.000Z","updated":"2026-12-01T11:30:00.000Z","comments":[{"id":"th-dm-kick","block":"b-dm-k14","items":[{"id":"cm-dm-7","text":"시안 확정이 늦어지면 구현 시작도 미뤄지나요?","created":"2026-12-01T11:00:00.000Z"},{"id":"cm-dm-8","text":"네, 종속성을 걸어 두어서 타임라인에서 선행 작업을 옮기면 뒤 작업도 함께 밀립니다.","created":"2026-12-01T11:05:00.000Z"}]}], "blocks": [
       {"id":"b-dm-k10","type":"p","html":"\u003ctime data-date=\"2026-12-01T10:00\">2026년 12월 1일 10:00\u003c/time> · 참석: \u003ca href=\"#p/p-dm-pp1\" data-page=\"p-dm-pp1\">김하늘\u003c/a>, \u003ca href=\"#p/p-dm-pp2\" data-page=\"p-dm-pp2\">박도윤\u003c/a>, \u003ca href=\"#p/p-dm-pp3\" data-page=\"p-dm-pp3\">이서아\u003c/a>"},

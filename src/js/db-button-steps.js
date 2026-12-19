@@ -16,6 +16,9 @@
 //   value: 글자류 = 문자열({{속성 이름}}은 누른 행의 값) · 숫자 = "5" | "+1" | "-1" | "=-1" · 선택·상태 = 옵션 id
 //          다중 선택·사람·관계형 = id 배열 · 체크박스 = 'true'|'false'|'toggle' · 날짜 = 'YYYY-MM-DD[THH:mm]'
 //  예전 모양 { kind: 'set'|'open'|'url', sets, url }은 불러올 때 단계로 바꾼다(예전 다중 선택 값 "옵션 id"는 추가로 동작).
+// 버튼 블록(block-button.js)도 같은 단계 · 실행기 · 설정 창을 쓴다. 그때 "이 페이지"(row)는 블록이 있는 페이지이고,
+// dbp는 그 페이지가 행일 때만 그 DB다(아니면 null — 누른 행에 기대는 것: 관계형 대상 · 복사 · 수식 · {{속성 이름}}은 건너뛴다).
+// 블록에만 있는 단계(insert · newpage)는 ctx.host로 btnBlockStep이 실행한다.
 const BTN_SETTABLE = new Set(['title', 'text', 'number', 'select', 'status', 'multi_select', 'date', 'checkbox', 'url', 'email', 'phone', 'person', 'relation'])
 const BTN_MULTI = new Set(['multi_select', 'person', 'relation'])
 const BTN_STEP_LABEL = { edit: tt('속성 편집'), add: tt('페이지 추가'), open: tt('페이지 · URL 열기'), confirm: tt('확인 창 보이기'), icon: tt('페이지 아이콘 바꾸기') }
@@ -78,11 +81,11 @@ function btnNormSets(list) {
   })
 }
 /** 문서를 바꾸는 단계인가(보기 모드·잠긴 페이지에서는 막는다) */
-const btnStepChanges = (s) => s.type === 'edit' || s.type === 'add' || s.type === 'icon'
+const btnStepChanges = (s) => s.type === 'edit' || s.type === 'add' || s.type === 'icon' || s.type === 'insert' || s.type === 'newpage'
 /** edit·icon 단계가 바꿀 페이지가 속한 DB(설정 창에서 고를 속성 목록) */
 function btnTargetDb(dbp, steps, s) {
   if (s.target === 'made') { const m = steps.find((x) => x.id === s.from && x.type === 'add'); return m ? dbPageOf(m.db) : null }
-  if (s.target === 'rel') { const r = propById(dbp, s.rel); return r && r.type === 'relation' ? dbPageOf(r.db) : null }
+  if (s.target === 'rel') { const r = dbp && propById(dbp, s.rel); return r && r.type === 'relation' ? dbPageOf(r.db) : null }
   if (s.target === 'db') return dbPageOf(s.db)
   return dbp
 }
@@ -91,7 +94,7 @@ function btnTargetDb(dbp, steps, s) {
 const btnStepNo = (steps, id) => steps.findIndex((x) => x.id === id) + 1
 function btnTargetText(dbp, steps, s) {
   if (s.target === 'made') return tt('{n}단계에서 만든 페이지', { n: btnStepNo(steps, s.from) || '?' })
-  if (s.target === 'rel') return tt('“{prop}”로 이어진 페이지', { prop: (propById(dbp, s.rel) || {}).name || '?' })
+  if (s.target === 'rel') return tt('“{prop}”로 이어진 페이지', { prop: ((dbp && propById(dbp, s.rel)) || {}).name || '?' })
   if (s.target === 'db') { const d = dbPageOf(s.db); return tt('“{db}”의 페이지', { db: d ? titleOf(d) : '?' }) + (s.where && s.where.length ? ' ' + tt('(조건 {n}개)', { n: s.where.length }) : '') }
   if (s.target === 'page') { const q = pageById(s.page); return q ? `“${titleOf(q)}”` : '?' }
   if (s.target === 'url') return s.url || 'URL'
@@ -106,7 +109,7 @@ function btnValueText(dbp, steps, tdb, set) {
     case 'today': return tt('오늘')
     case 'this': return tt('이 페이지')
     case 'made': return tt('{n}단계에서 만든 페이지', { n: btnStepNo(steps, set.from) || '?' })
-    case 'copy': return tt('이 페이지의 “{prop}”', { prop: (propById(dbp, set.copy) || {}).name || '?' })
+    case 'copy': return tt('이 페이지의 “{prop}”', { prop: ((dbp && propById(dbp, set.copy)) || {}).name || '?' })
     case 'fx': return '∑ ' + set.fx
   }
   const v = set.value
@@ -130,6 +133,8 @@ function btnStepText(dbp, steps, s) {
     case 'open': return tt('열기: {target}', { target: btnTargetText(dbp, steps, s) })
     case 'confirm': return tt('확인: “{text}”', { text: s.text || tt('계속하시겠습니까?') })
     case 'icon': return tt('아이콘 {icon}: {target}', { icon: s.icon || tt('지우기'), target: btnTargetText(dbp, steps, s) })
+    case 'insert': return tt('템플릿 블록 {n}개', { n: (s.blocks || []).length }) + ' · ' + (s.where === 'above' ? tt('버튼 위에') : tt('버튼 아래에'))
+    case 'newpage': return tt('새 하위 페이지 만들기') + (s.title ? `: ${s.title}` : '')
   }
   return ''
 }
@@ -165,9 +170,10 @@ async function runDbButton(dbId, rowId, propId) {
   } finally { BTN_BUSY = false }
 }
 /** 단계 실행(누른 사람에게 확인 창을 묻는다). 확인 창 사이의 단계들이 실행 취소 한 번.
+ *  host: 버튼 블록이면 { page, block, … }(btnBlockStep이 쓴다). dbp는 row가 행이 아니면 null.
  *  반환 { made: [새 행 id], open: { id, how } | null(마지막 열기), urls: [], skipped, stopped } */
-async function btnRun(dbp, row, steps) {
-  const ctx = { dbp, row, made: new Map(), skipped: 0 }
+async function btnRun(dbp, row, steps, host = null) {
+  const ctx = { dbp, row, made: new Map(), skipped: 0, host }
   const out = { made: [], open: null, urls: [], skipped: 0, stopped: false }
   let seg = []
   const flush = () => {
@@ -196,8 +202,8 @@ async function btnRun(dbp, row, steps) {
   return out
 }
 /** AI 도구(press_button): 확인 창은 묻지 않고 넘어가고, 열기 단계는 실행하지 않고 알린다. 바꾸기는 commitFn 한 번으로. */
-function btnRunQuiet(dbp, row, steps, commitFn) {
-  const ctx = { dbp, row, made: new Map(), skipped: 0 }, notRun = []
+function btnRunQuiet(dbp, row, steps, commitFn, host = null) {
+  const ctx = { dbp, row, made: new Map(), skipped: 0, host }, notRun = []
   commitFn(() => {
     for (const s of steps) {
       if (s.type === 'open') { const o = btnOpenTarget(ctx, s); if (o) notRun.push(o.url ? `open link ${o.url}` : `open page ${o.id}`); else ctx.skipped++ }
@@ -209,6 +215,7 @@ function btnRunQuiet(dbp, row, steps, commitFn) {
 }
 /** 단계 하나(commit 안에서) */
 function btnStep(ctx, s) {
+  if (s.type === 'insert' || s.type === 'newpage') { btnBlockStep(ctx, s); return }
   if (s.type === 'add') {
     const tdb = dbPageOf(s.db)
     if (!tdb) { ctx.skipped++; return }
@@ -220,7 +227,7 @@ function btnStep(ctx, s) {
     S.expanded.add(tdb.id)
     return
   }
-  const rows = btnTargets(ctx, s)
+  const rows = s.type === 'edit' ? btnTargets(ctx, s).filter((t) => dbPageOf(t.parent)) : btnTargets(ctx, s) // 속성은 행에만 있다
   if (!rows.length) { ctx.skipped++; return }
   for (const t of rows) {
     if (t !== ctx.row && pageLocked(t)) continue
@@ -231,7 +238,7 @@ function btnStep(ctx, s) {
 }
 function btnTargets(ctx, s) {
   if (s.target === 'made') { const m = ctx.made.get(s.from); return m ? [m] : [] }
-  if (s.target === 'rel') { const r = propById(ctx.dbp, s.rel); return r && r.type === 'relation' ? relRows(ctx.row, r) : [] }
+  if (s.target === 'rel') { const r = ctx.dbp && propById(ctx.dbp, s.rel); return r && r.type === 'relation' ? relRows(ctx.row, r).filter(Boolean) : [] }
   if (s.target === 'db') {
     const tdb = dbPageOf(s.db)
     if (!tdb) return []
@@ -240,7 +247,7 @@ function btnTargets(ctx, s) {
     const hit = (r) => (s.whereOp === 'or' ? conds.some(([p, f]) => matchFilter(r, p, f)) : conds.every(([p, f]) => matchFilter(r, p, f)))
     return dbRows(tdb).filter(hit)
   }
-  return [ctx.row]
+  return ctx.row ? [ctx.row] : []
 }
 function btnOpenTarget(ctx, s) {
   if (s.target === 'url') {
@@ -262,7 +269,7 @@ function btnOpenPage(id, how) {
 /** {{속성 이름}} → 누른 행의 값. enc면 URL 안에 넣을 수 있게 부호화한다. */
 function btnSubst(ctx, s, enc = false) {
   return str(s).replace(/\{\{\s*([^{}]+?)\s*\}\}/g, (m, name) => {
-    const x = ctx.dbp.db.props.find((q) => q.name === name)
+    const x = ctx.dbp && ctx.row && ctx.dbp.db.props.find((q) => q.name === name)
     if (!x) return m
     const v = valText(ctx.row, x)
     return enc ? encodeURIComponent(v) : v
@@ -292,10 +299,11 @@ function btnResolve(ctx, t, tp, set) {
   switch (set.src) {
     case 'now': return tp.type === 'date' ? { value: dateStr(new Date(), true) } : null
     case 'today': return tp.type === 'date' ? { value: ymd(new Date()) } : null
-    case 'this': return tp.type === 'relation' && tp.db === ctx.row.parent ? { list: [ctx.row.id] } : null
+    case 'this': return tp.type === 'relation' && ctx.row && tp.db === ctx.row.parent ? { list: [ctx.row.id] } : null
     case 'made': { const m = ctx.made.get(set.from); return tp.type === 'relation' && m && m.parent === tp.db ? { list: [m.id] } : null }
-    case 'copy': { const sp = propById(ctx.dbp, set.copy); return sp ? btnCopy(ctx.row, ctx.dbp, sp, tp) : null }
+    case 'copy': { const sp = ctx.dbp && propById(ctx.dbp, set.copy); return sp ? btnCopy(ctx.row, ctx.dbp, sp, tp) : null }
     case 'fx': {
+      if (!ctx.dbp) return null
       let v
       try { dbCacheClear(); const f = fxCompile(set.fx); if (!f.ast) return null; v = fxEval(f.ast, { row: ctx.row, dbp: ctx.dbp }) } catch { return null }
       return btnFromFx(v, tp)
@@ -362,23 +370,27 @@ function btnOptId(tp, name, create) {
 /** 버튼 단계가 가리키는 DB · 페이지 · 값 목록(관계형 행 id)을 fn(id) → 새 id('' = 없앰)로 옮긴 사본. 예전 모양은 페이지를 가리키지 않는다. */
 function btnRemapAction(a, fn) {
   if (!isObj(a) || !Array.isArray(a.steps)) return a
-  return { ...a, steps: a.steps.map((s) => {
+  return { ...a, steps: btnRemapSteps(a.steps, fn) }
+}
+/** 단계 목록의 사본(버튼 블록의 actions도 같은 모양). blk: 버튼 블록이 넣을 템플릿 블록 하나를 고친 사본을 돌려주는 함수(없으면 그대로) */
+function btnRemapSteps(steps, fn, blk = null) {
+  return steps.map((s) => {
     if (!isObj(s)) return s
     const n = { ...s }
-    for (const k of ['db', 'page']) if (typeof n[k] === 'string' && n[k]) n[k] = fn(n[k])
+    for (const k of ['db', 'page', 'parent']) if (typeof n[k] === 'string' && n[k]) n[k] = fn(n[k])
     if (Array.isArray(n.sets)) n.sets = n.sets.map((x) => (isObj(x) && Array.isArray(x.value) ? { ...x, value: x.value.map((v) => (typeof v === 'string' ? fn(v) : v)).filter(Boolean) } : x))
+    if (blk && Array.isArray(n.blocks)) n.blocks = n.blocks.map((t) => (isObj(t) ? blk(t) : t))
     return n
-  }) }
+  })
 }
 /** DB 속성 목록에서 버튼만 옮긴 사본(없으면 그대로) */
 const btnRemapProps = (props, fn) => (Array.isArray(props) && props.some((x) => isObj(x) && x.type === 'button') ? props.map((x) => (isObj(x) && x.type === 'button' ? { ...x, action: btnRemapAction(x.action, fn) } : x)) : props)
-/** renameProp에서: 같은 DB 버튼의 {{이름}} · prop("이름")이 새 이름을 따라간다 */
+/** renameProp에서: 같은 DB 버튼의 {{이름}} · prop("이름")이 새 이름을 따라간다(그 DB 행 페이지의 버튼 블록도) */
 function btnRenameProp(dbp, old, name) {
   const re = (s) => str(s).replace(/\{\{\s*([^{}]+?)\s*\}\}/g, (m, n) => (n === old ? `{{${name}}}` : m))
-  for (const x of dbp.db.props) {
-    if (x.type !== 'button' || !isObj(x.action)) continue
-    x.action = normAction(x.action)
-    for (const s of x.action.steps) {
+  const fix = (steps) => {
+    for (const s of steps) {
+      if (!isObj(s)) continue
       if (s.type === 'open' && s.url) s.url = re(s.url)
       if (s.type === 'confirm' && s.text) s.text = re(s.text)
       for (const set of s.sets || []) {
@@ -387,62 +399,103 @@ function btnRenameProp(dbp, old, name) {
       }
     }
   }
+  for (const x of dbp.db.props) {
+    if (x.type !== 'button' || !isObj(x.action)) continue
+    x.action = normAction(x.action)
+    fix(x.action.steps)
+  }
+  for (const q of S.doc.pages) if (q.parent === dbp.id) for (const b of btnBlocksOf(q)) fix(b.actions)
 }
-/** deleteProp에서: 지운 속성을 쓰던 버튼 값 · 조건을 걷어 낸다(어느 DB의 버튼이든) */
+/** 페이지의 버튼 블록(단계가 있는 것) */
+const btnBlocksOf = (q) => (Array.isArray(q.blocks) ? q.blocks.filter((b) => isObj(b) && b.type === 'button' && Array.isArray(b.actions)) : [])
+/** deleteProp에서: 지운 속성을 쓰던 버튼 값 · 조건을 걷어 낸다(어느 DB의 버튼이든, 버튼 블록도) */
 function btnDropProp(dbId, propId) {
+  const clean = (d, steps) => { // d: "이 페이지"의 DB(버튼 블록이 행 밖에 있으면 null)
+    for (const s of steps) {
+      if (!isObj(s)) continue
+      const tdb = s.type === 'add' ? dbPageOf(s.db) : s.type === 'edit' ? btnTargetDb(d, steps, s) : null
+      if (tdb && tdb.id === dbId && s.sets) s.sets = s.sets.filter((set) => set.prop !== propId)
+      if (d && d.id === dbId && s.sets) s.sets = s.sets.filter((set) => !(set.src === 'copy' && set.copy === propId))
+      if (s.target === 'db' && s.db === dbId && s.where) s.where = s.where.filter((f) => f.prop !== propId)
+      if (s.target === 'rel' && d && d.id === dbId && s.rel === propId) s.target = 'this'
+    }
+  }
   for (const d of S.doc.pages) {
-    if (!d.db) continue
-    for (const x of d.db.props) {
+    if (d.db) for (const x of d.db.props) {
       if (x.type !== 'button' || !isObj(x.action)) continue
       x.action = normAction(x.action)
-      const steps = x.action.steps
-      for (const s of steps) {
-        const tdb = s.type === 'add' ? dbPageOf(s.db) : s.type === 'edit' ? btnTargetDb(d, steps, s) : null
-        if (tdb && tdb.id === dbId && s.sets) s.sets = s.sets.filter((set) => set.prop !== propId)
-        if (d.id === dbId && s.sets) s.sets = s.sets.filter((set) => !(set.src === 'copy' && set.copy === propId))
-        if (s.target === 'db' && s.db === dbId && s.where) s.where = s.where.filter((f) => f.prop !== propId)
-        if (s.target === 'rel' && d.id === dbId && s.rel === propId) s.target = 'this'
-      }
+      clean(d, x.action.steps)
     }
+    for (const b of btnBlocksOf(d)) clean(dbPageOf(d.parent) || null, b.actions)
   }
 }
 
 // ---- 설정 창 ----------------------------------------------------------------------------------
+const btnSel = (value, opts, on, cls) => {
+  const s = h('select', { class: cls || null, onchange: () => on(s.value) }, opts.map(([v, t]) => h('option', { value: v }, t)))
+  s.value = opts.some(([v]) => v === value) ? value : opts[0] ? opts[0][0] : ''
+  return s
+}
+const btnInp = (value, ph, on, cls = '') => {
+  const i = h('input', { type: 'text', class: cls || null, placeholder: ph, spellcheck: 'false', oninput: () => on(i.value) })
+  i.value = value || ''
+  return i
+}
+const btnBtn = (label, on, cls = 'mini', title = null) => h('button', { type: 'button', class: cls, title, onclick: on }, label)
+const btnPathName = (p) => [...ancestors(p), p].map((q) => titleOf(q)).join(' / ')
+const btnDbList = () => S.doc.pages.filter((q) => q.db && !isTrashed(q.id)).map((q) => [q.id, btnPathName(q)])
 /** 버튼 속성 설정: 버튼 글자 · 단계(추가 · 순서 · 삭제 · 단계마다의 대상과 값) */
 function openDbButtonEditor(dbId, propId) {
   const dbp0 = dbPageOf(dbId), p0 = dbp0 && propById(dbp0, propId)
   if (!p0 || p0.type !== 'button' || S.mode !== 'edit' || $('.modal-back')) return
   closeMenu(); closePop(); hideFmt()
-  const draft = { label: str(p0.label), steps: JSON.parse(JSON.stringify(normAction(p0.action).steps)) }
-  const D = () => dbPageOf(dbId)
-  const pathName = (p) => [...ancestors(p), p].map((q) => titleOf(q)).join(' / ')
-  const sel = (value, opts, on, cls) => {
-    const s = h('select', { class: cls || null, onchange: () => on(s.value) }, opts.map(([v, t]) => h('option', { value: v }, t)))
-    s.value = opts.some(([v]) => v === value) ? value : opts[0] ? opts[0][0] : ''
-    return s
-  }
-  const inp = (value, ph, on, cls = '') => {
-    const i = h('input', { type: 'text', class: cls || null, placeholder: ph, spellcheck: 'false', oninput: () => on(i.value) })
-    i.value = value || ''
-    return i
-  }
-  const btn = (label, on, cls = 'mini', title = null) => h('button', { type: 'button', class: cls, title, onclick: on }, label)
-  const dbList = () => S.doc.pages.filter((q) => q.db && !isTrashed(q.id)).map((q) => [q.id, pathName(q)])
+  let label = str(p0.label)
+  const labelIn = btnInp(label, p0.name, (v) => { label = v })
+  btnStepsDialog({
+    title: tt('버튼 설정 — {name}', { name: p0.name }),
+    head: [h('div', { class: 'bcfg-row' }, h('span', { class: 'dbb-lb' }, tt('버튼 글자')), labelIn)],
+    steps: normAction(p0.action).steps, dbId, kinds: ['edit', 'add', 'open', 'confirm', 'icon'], focus: labelIn,
+    onSave: (steps) => {
+      const d = dbPageOf(dbId), p = d && propById(d, propId)
+      if (!p) return
+      const action = btnNormAction({ steps })
+      commit(() => { const x = propById(dbPageOf(dbId), propId); if (x) { x.label = label.trim(); x.action = action } })
+      rebuildPop()
+    },
+  })
+}
+/** 단계 설정 창(버튼 속성 · 버튼 블록이 함께 쓴다).
+ *  o.dbId: "이 페이지"가 속한 DB — 버튼 속성은 그 DB, 버튼 블록은 블록이 있는 페이지가 행일 때 그 DB('' = 행이 아닌 페이지)
+ *  o.block: 버튼 블록(열기 단계에 "이 페이지"가 없고, 열기 방식의 기본은 전체 페이지)
+ *  o.kinds: 추가 단추에 보일 단계(차례대로) · o.extra: 블록에만 있는 단계 { 유형: { label, make(), render(s, i, args, ui) } }
+ *  o.head: 제목 아래 줄들 · o.focus: 처음 초점 · o.onSave(steps, arg): 창을 닫은 뒤 부른다(arg는 ui.save(arg)로 넘긴 값) */
+function btnStepsDialog(o) {
+  const dbId = o.dbId || '', block = !!o.block, extra = o.extra || {}
+  const draft = { steps: JSON.parse(JSON.stringify(o.steps || [])) }
+  const D = () => (dbId ? dbPageOf(dbId) : null)
+  const sel = btnSel, inp = btnInp, btn = btnBtn
+  const stepLabel = (t) => (extra[t] ? extra[t].label : BTN_STEP_LABEL[t])
   const newId = () => { let n = draft.steps.length + 1, id; do id = 's' + n++; while (draft.steps.some((x) => x.id === id)); return id }
+  const firstDb = () => dbId || (btnDbList()[0] || [''])[0]
   const MAKE = {
-    edit: () => ({ type: 'edit', target: 'this', sets: [] }),
-    add: () => ({ type: 'add', db: dbId, sets: [] }),
-    open: () => ({ type: 'open', target: draft.steps.some((x) => x.type === 'add') ? 'made' : 'this', from: (draft.steps.filter((x) => x.type === 'add').pop() || {}).id }),
+    edit: () => (D() ? { type: 'edit', target: 'this', sets: [] } : { type: 'edit', target: 'db', db: firstDb(), where: [], sets: [] }),
+    add: () => ({ type: 'add', db: firstDb(), sets: [] }),
+    open: () => {
+      const a = draft.steps.filter((x) => x.type === 'add').pop()
+      return a ? { type: 'open', target: 'made', from: a.id } : block ? { type: 'open', target: 'page', page: '' } : { type: 'open', target: 'this' }
+    },
     confirm: () => ({ type: 'confirm', text: '', ok: '', cancel: '' }),
     icon: () => ({ type: 'icon', target: 'this', icon: '' }),
   }
+  const make = (t) => (extra[t] ? extra[t].make() : MAKE[t]())
   const list = h('div', { class: 'dbb-steps' })
   /** 앞 단계 중 페이지를 만드는 것(대상 · 값의 "만든 페이지") */
   const addsBefore = (i) => draft.steps.slice(0, i).filter((x) => x.type === 'add')
-  const targetOpts = (i, kinds) => {
-    const dbp = D(), out = [['this', tt('이 페이지')]]
+  const targetOpts = (i, type, kinds) => {
+    const dbp = D(), out = []
+    if (type === 'edit' ? dbp : type === 'icon' || !block) out.push(['this', tt('이 페이지')]) // 행이 아닌 페이지에는 속성이 없다
     for (const a of addsBefore(i)) out.push(['made:' + a.id, tt('{n}단계에서 만든 페이지', { n: draft.steps.indexOf(a) + 1 })])
-    if (kinds.includes('rel')) for (const r of dbp.db.props.filter((x) => x.type === 'relation')) out.push(['rel:' + r.id, tt('“{prop}”로 이어진 페이지', { prop: r.name })])
+    if (dbp && kinds.includes('rel')) for (const r of dbp.db.props.filter((x) => x.type === 'relation')) out.push(['rel:' + r.id, tt('“{prop}”로 이어진 페이지', { prop: r.name })])
     if (kinds.includes('db')) out.push(['db', tt('데이터베이스의 페이지…')])
     if (kinds.includes('page')) out.push(['page', tt('다른 페이지…')])
     if (kinds.includes('url')) out.push(['url', 'URL'])
@@ -453,7 +506,7 @@ function openDbButtonEditor(dbId, propId) {
     delete s.from; delete s.rel; delete s.db; delete s.where; delete s.whereOp; delete s.page; delete s.url
     if (k.startsWith('made:')) { s.target = 'made'; s.from = k.slice(5) }
     else if (k.startsWith('rel:')) { s.target = 'rel'; s.rel = k.slice(4) }
-    else { s.target = k; if (k === 'db') { s.db = dbId; s.where = [] } }
+    else { s.target = k; if (k === 'db') { s.db = firstDb(); s.where = [] } }
   }
   /** 조건 목록(대상 = 데이터베이스의 페이지) */
   const whereEl = (s) => {
@@ -490,14 +543,15 @@ function openDbButtonEditor(dbId, propId) {
     row.append(sel(t ? set.prop : '', [...(t ? [] : [['', tt('(없는 속성)')]]), ...settable.map((x) => [x.id, x.name])], (v) => { s.sets[j] = btnDefaultSet(propById(tdb, v)); paint() }, 'dbb-prop'))
     if (!t) { row.append(btn('×', () => { s.sets.splice(j, 1); paint() }, 'mini', tt('삭제'))); return row }
     if (BTN_MULTI.has(t.type) && set.src !== 'clear') row.append(sel(set.mode || '', BTN_MODES, (v) => { if (v) set.mode = v; else delete set.mode; paint() }, 'dbb-mode'))
-    // 출처
+    // 출처(누른 행에 기대는 것은 "이 페이지"가 행일 때만)
     const srcs = [['', tt('값', null, 'button')]]
     if (t.type === 'date') srcs.push(['today', tt('오늘(누른 날)')], ['now', tt('지금(시간 포함)')])
     if (t.type === 'relation') {
-      if (t.db === dbId) srcs.push(['this', tt('이 페이지')])
+      if (dbp && t.db === dbId) srcs.push(['this', tt('이 페이지')])
       for (const a of addsBefore(i)) if (a.db === t.db) srcs.push(['made:' + a.id, tt('{n}단계에서 만든 페이지', { n: draft.steps.indexOf(a) + 1 })])
     }
-    srcs.push(['copy', tt('이 페이지의 속성 값')], ['fx', tt('수식')], ['clear', tt('비우기')])
+    if (dbp) srcs.push(['copy', tt('이 페이지의 속성 값')], ['fx', tt('수식')])
+    srcs.push(['clear', tt('비우기')])
     const srcKey = set.src === 'made' ? 'made:' + set.from : set.src || ''
     row.append(sel(srcKey, srcs, (v) => {
       for (const k of ['src', 'from', 'copy', 'fx', 'value']) delete set[k]
@@ -510,13 +564,13 @@ function openDbButtonEditor(dbId, propId) {
       paint()
     }, 'dbb-src'))
     // 값
-    if (set.src === 'copy') row.append(sel(set.copy, dbp.db.props.filter((x) => x.type !== 'button').map((x) => [x.id, x.name]), (v) => { set.copy = v }, 'dbb-val'))
-    else if (set.src === 'fx') {
+    if (set.src === 'copy' && dbp) row.append(sel(set.copy, dbp.db.props.filter((x) => x.type !== 'button').map((x) => [x.id, x.name]), (v) => { set.copy = v }, 'dbb-val'))
+    else if (set.src === 'fx' && dbp) {
       const msg = h('span', { class: 'dbb-fxmsg' })
       const check = () => { const r = formulaCheck(dbp, set.fx); msg.className = 'dbb-fxmsg' + (r.error ? ' err' : ''); msg.textContent = set.fx.trim() ? (r.error ? '⚠ ' + r.error : r.sample ? '= ' + r.sample : '') : '' }
       row.append(inp(set.fx, tt('예: prop("이름")'), (v) => { set.fx = v; check() }, 'dbb-val dbb-fx'), msg)
       check()
-    } else if (!set.src) row.append(btnValueInput(tdb, t, set, paint, inp, sel, btn))
+    } else if (!set.src) row.append(btnValueInput(tdb, t, set, paint, inp, sel, btn, !!dbp))
     row.append(btn('×', () => { s.sets.splice(j, 1); paint() }, 'mini', tt('삭제')))
     return row
   }
@@ -532,11 +586,13 @@ function openDbButtonEditor(dbId, propId) {
     }, 'mini add'))
     return box
   }
+  const ui = { paint: () => paint(), save: (arg) => save(arg), sel, inp, btn }
   const stepEl = (s, i) => {
     const dbp = D(), args = h('div', { class: 'dbb-args' })
-    if (s.type === 'edit' || s.type === 'icon') {
-      args.append(h('div', { class: 'dbb-line' }, h('span', { class: 'dbb-lb' }, tt('대상')), sel(targetKey(s), targetOpts(i, ['rel', 'db']), (v) => { setTarget(s, v); paint() })))
-      if (s.target === 'db') args.append(h('div', { class: 'dbb-line' }, h('span', { class: 'dbb-lb' }, tt('데이터베이스')), sel(s.db, dbList(), (v) => { s.db = v; s.where = []; paint() })), whereEl(s))
+    if (extra[s.type]) extra[s.type].render(s, i, args, ui)
+    else if (s.type === 'edit' || s.type === 'icon') {
+      args.append(h('div', { class: 'dbb-line' }, h('span', { class: 'dbb-lb' }, tt('대상')), sel(targetKey(s), targetOpts(i, s.type, ['rel', 'db']), (v) => { setTarget(s, v); paint() })))
+      if (s.target === 'db') args.append(h('div', { class: 'dbb-line' }, h('span', { class: 'dbb-lb' }, tt('데이터베이스')), sel(s.db, btnDbList(), (v) => { s.db = v; s.where = []; paint() })), whereEl(s))
       if (s.type === 'edit') args.append(setsEl(i, s, btnTargetDb(dbp, draft.steps, s)))
       else {
         const shown = h('span', { class: 'dbb-icon' }, s.icon ? iconNode(s.icon) : tt('(아이콘 지우기)'))
@@ -544,15 +600,16 @@ function openDbButtonEditor(dbId, propId) {
           btn(tt('고르기…'), (e) => openEmojiPicker(e.currentTarget, (em) => { s.icon = em; paint() }, { onRemove: () => { s.icon = ''; paint() } }), 'mini lnk')))
       }
     } else if (s.type === 'add') {
-      args.append(h('div', { class: 'dbb-line' }, h('span', { class: 'dbb-lb' }, tt('데이터베이스')), sel(s.db, [...(dbPageOf(s.db) ? [] : [['', tt('데이터베이스 선택…')]]), ...dbList()], (v) => { s.db = v; s.sets = []; paint() })),
+      args.append(h('div', { class: 'dbb-line' }, h('span', { class: 'dbb-lb' }, tt('데이터베이스')), sel(s.db, [...(dbPageOf(s.db) ? [] : [['', tt('데이터베이스 선택…')]]), ...btnDbList()], (v) => { s.db = v; s.sets = []; paint() })),
         setsEl(i, s, dbPageOf(s.db)))
     } else if (s.type === 'open') {
-      const line = h('div', { class: 'dbb-line' }, h('span', { class: 'dbb-lb' }, tt('열 페이지')), sel(targetKey(s), targetOpts(i, ['page', 'url']), (v) => { setTarget(s, v); if (v === 'page') s.page = ''; if (v === 'url') s.url = ''; paint() }))
-      if (s.target === 'page') line.append(sel(s.page, [['', tt('페이지 선택…')], ...S.doc.pages.filter((q) => !q.tpl && !isTrashed(q.id)).map((q) => [q.id, pathName(q)])], (v) => { s.page = v }))
-      if (s.target === 'url') line.append(inp(s.url, tt('https://… 또는 {{속성 이름}}'), (v) => { s.url = v }, 'dbb-url'))
+      const line = h('div', { class: 'dbb-line' }, h('span', { class: 'dbb-lb' }, tt('열 페이지')), sel(targetKey(s), targetOpts(i, 'open', ['page', 'url']), (v) => { setTarget(s, v); if (v === 'page') s.page = ''; if (v === 'url') s.url = ''; paint() }))
+      if (s.target === 'page') line.append(sel(s.page, [['', tt('페이지 선택…')], ...S.doc.pages.filter((q) => !q.tpl && !isTrashed(q.id)).map((q) => [q.id, btnPathName(q)])], (v) => { s.page = v }))
+      if (s.target === 'url') line.append(inp(s.url, dbp ? tt('https://… 또는 {{속성 이름}}') : 'https://…', (v) => { s.url = v }, 'dbb-url'))
+      else if (block) line.append(sel(s.how || 'full', BTN_HOW, (v) => { if (v === 'full') delete s.how; else s.how = v })) // 버튼 블록: 보기가 없으니 기본은 전체 페이지
       else line.append(sel(s.how || '', [['', tt('보기의 열기 방식')], ...BTN_HOW], (v) => { if (v) s.how = v; else delete s.how }))
       args.append(line)
-      if (s.target === 'url') args.append(h('div', { class: 'dbb-hint' }, tt('{{속성 이름}}은 누른 행의 값으로 바뀝니다. 예: https://example.com/search?q={{이름}}')))
+      if (s.target === 'url' && dbp) args.append(h('div', { class: 'dbb-hint' }, tt('{{속성 이름}}은 누른 행의 값으로 바뀝니다. 예: https://example.com/search?q={{이름}}')))
     } else if (s.type === 'confirm') {
       const ta = h('textarea', { rows: '2', placeholder: tt('계속하시겠습니까?'), oninput: () => { s.text = ta.value } })
       ta.value = s.text || ''
@@ -561,8 +618,8 @@ function openDbButtonEditor(dbId, propId) {
         h('div', { class: 'dbb-hint' }, tt('취소를 누르면 뒤의 단계는 실행하지 않습니다')))
     }
     const move = (d) => { const j = i + d; if (j < 0 || j >= draft.steps.length) return; draft.steps.splice(j, 0, draft.steps.splice(i, 1)[0]); paint() }
-    return h('div', { class: 'bcfg-step dbb-step', dataset: { step: s.id } },
-      h('div', { class: 'hd' }, h('span', { class: 'no' }, String(i + 1)), h('b', null, BTN_STEP_LABEL[s.type]),
+    return h('div', { class: 'bcfg-step dbb-step', dataset: { step: s.id, type: s.type } },
+      h('div', { class: 'hd' }, h('span', { class: 'no' }, String(i + 1)), h('b', null, stepLabel(s.type)),
         h('span', { style: 'flex:1' }),
         btn(svgIcon('arrow-up'), () => move(-1), 'mini', tt('위로')),
         btn(svgIcon('arrow-down'), () => move(1), 'mini', tt('아래로')),
@@ -574,30 +631,24 @@ function openDbButtonEditor(dbId, propId) {
     const keep = box.scrollTop
     list.replaceChildren(...draft.steps.map(stepEl))
     if (!draft.steps.length) list.append(h('p', { class: 'dbb-hint' }, tt('아직 동작이 없습니다. 아래에서 단계를 추가하세요. 단계는 위에서부터 차례로 실행됩니다.')))
+    addRow.replaceChildren(...o.kinds.filter((k) => (k !== 'add' && k !== 'edit') || btnDbList().length).map((k) =>
+      btn('＋ ' + stepLabel(k), () => { draft.steps.push({ id: newId(), ...make(k) }); paint(); list.lastChild && list.lastChild.scrollIntoView({ block: 'nearest' }) }, 'mini add')))
     box.scrollTop = keep
   }
   const close = () => back.remove()
-  const save = () => {
-    const d = D(), p = d && propById(d, propId)
-    close()
-    if (!p) return
-    const action = btnNormAction({ steps: draft.steps })
-    commit(() => { const x = propById(D(), propId); if (x) { x.label = draft.label.trim(); x.action = action } })
-    rebuildPop()
-  }
-  const labelIn = inp(draft.label, p0.name, (v) => { draft.label = v })
+  const save = (arg) => { close(); o.onSave(draft.steps, arg) }
+  const addRow = h('div', { class: 'bcfg-row bcfg-adds' })
   const box = h('div', { class: 'modal bcfg dbb', role: 'dialog', 'aria-modal': 'true' },
-    h('h2', null, tt('버튼 설정 — {name}', { name: p0.name })),
-    h('div', { class: 'bcfg-row' }, h('span', { class: 'dbb-lb' }, tt('버튼 글자')), labelIn),
+    h('h2', null, o.title), ...(o.head || []),
     h('div', { class: 'bcfg-sec' }, tt('누르면 실행할 동작 — 위에서부터 차례로')),
-    list,
-    h('div', { class: 'bcfg-row' }, Object.keys(MAKE).map((k) => btn('＋ ' + BTN_STEP_LABEL[k], () => { draft.steps.push({ id: newId(), ...MAKE[k]() }); paint(); list.lastChild && list.lastChild.scrollIntoView({ block: 'nearest' }) }, 'mini add'))),
-    h('div', { class: 'acts' }, h('button', { type: 'button', onclick: close }, tt('취소')), h('button', { type: 'button', class: 'primary', onclick: save }, tt('저장'))))
+    list, addRow,
+    h('div', { class: 'acts' }, h('button', { type: 'button', onclick: close }, tt('취소')), h('button', { type: 'button', class: 'primary', onclick: () => save() }, tt('저장'))))
   const back = h('div', { class: 'modal-back', onmousedown: (e) => { if (e.target === back) close() },
     onkeydown: (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close() } } }, box)
   paint()
   document.body.append(back)
-  labelIn.focus()
+  if (o.focus) { o.focus.focus(); if (o.focus.select) o.focus.select() }
+  return { close, draft }
 }
 /** 속성을 처음 고를 때의 값 */
 function btnDefaultSet(t) {
@@ -609,7 +660,8 @@ function btnDefaultSet(t) {
   return { prop: t.id, value: '' }
 }
 /** 정한 값 입력: 유형마다 */
-function btnValueInput(tdb, t, set, paint, inp, sel, btn) {
+/** rowVars: {{속성 이름}}을 쓸 수 있다("이 페이지"가 행) */
+function btnValueInput(tdb, t, set, paint, inp, sel, btn, rowVars = true) {
   if (t.type === 'checkbox') return sel(BTN_CHECK.some(([k]) => k === set.value) ? set.value : 'true', BTN_CHECK, (v) => { set.value = v }, 'dbb-val')
   if (t.type === 'select' || t.type === 'status') return sel(set.value, [['', tt('— 옵션 —')], ...(t.options || []).map((o) => [o.id, o.name || ' '])], (v) => { set.value = v }, 'dbb-val')
   if (t.type === 'date') {
@@ -627,5 +679,5 @@ function btnValueInput(tdb, t, set, paint, inp, sel, btn) {
     else if (!set.value.length) wrap.append(h('span', { class: 'dbb-hint' }, tt('고를 것이 없습니다')))
     return wrap
   }
-  return inp(set.value, t.type === 'number' ? tt('값 또는 +1') : tt('글자 · {{속성 이름}}'), (v) => { set.value = v }, 'dbb-val')
+  return inp(set.value, t.type === 'number' ? tt('값 또는 +1') : rowVars ? tt('글자 · {{속성 이름}}') : tt('글자 ({tag} 사용 가능)', { tag: BTN_DATE_TAG }), (v) => { set.value = v }, 'dbb-val')
 }

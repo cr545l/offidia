@@ -227,6 +227,19 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   await one('press_button', { database_id: D, row_id: rows0[1], property: '끝내기' })
   const r1 = await pageOf(rows0[1])
   ok(r1.props[prop('상태').id] === prop('상태').options.find((o) => o.name === '완료').id && r1.props[prop('완료일').id], 'press_button on a row: set step ran (and the automation)', r1.props)
+  // 버튼 블록의 데이터베이스 단계: 버튼 속성과 같은 이름 형식으로 쓰고 누르기
+  const ib2 = await one('insert_blocks', { page_id: W, position: 'end', blocks: [{ type: 'button', label: '일감 추가', actions: [
+    { type: 'insert', where: 'below', blocks: [{ type: 'p', html: '추가함' }] },
+    { type: 'add', database_id: D, sets: [{ property: '상태', value: '완료' }, { property: '점수', value: '7' }] },
+    { type: 'open', target: 'created', step: 2 }] }] })
+  wp = await pageOf(W)
+  const btn2 = wp.blocks.filter((b) => b.type === 'button').pop()
+  ok(ib2.ok && btn2.actions.map((a) => a.type).join() === 'insert,add,open' && btn2.actions[1].db === D && btn2.actions[1].sets[0].prop === prop('상태').id && btn2.actions[2].from === btn2.actions[1].id, 'button block: database steps written by name become ids', btn2.actions)
+  const pb2 = await one('press_button', { page_id: W, block_id: btn2.id })
+  const made2 = pb2.created_page_ids ? await pageOf(pb2.created_page_ids[0]) : null
+  ok(pb2.ok && made2 && made2.parent === D && made2.props[prop('점수').id] === 7 && pb2.not_run.length === 1, 'press_button on a button block: add step ran with values, open step reported', pb2)
+  const badBtn = await one('insert_blocks', { page_id: W, position: 'end', blocks: [{ type: 'button', label: 'x', actions: [{ type: 'add', database_id: D, sets: [{ property: '없는 속성', value: '1' }] }] }] })
+  ok(badBtn.ok === false && /button actions/.test(badBtn.error || ''), 'button block: unknown property is refused', badBtn)
   await one('update_database_features', { database_id: D, subitems: { enabled: true } })
   dbp = await pageOf(D)
   ok(dbp.db.subitems && prop('상위 항목') && prop('하위 항목'), 'sub-items turned on with a relation pair', dbp.db.subitems)

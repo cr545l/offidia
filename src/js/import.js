@@ -366,11 +366,10 @@ function importMergeDoc(doc, parent) {
     if (c.type === 'database' && Array.isArray(c.views)) c.views = c.views.map(subOpenFix).map((v) => (isObj(v) && map.has(v.db) ? { ...v, db: map.get(v.db) } : v)) // 링크된 보기의 하위 항목 펼침 상태 · 탭의 원본
     for (const k of ['src', 'thumb', 'icon']) if (typeof c[k] === 'string') c[k] = asset(c[k]) // 이미지·미디어·북마크 썸네일·콜아웃 아이콘
     if (c.type === 'synced' && syncUsed.has(c.sync)) { if (!smap.has(c.sync)) smap.set(c.sync, 's-' + uid('b')); c.sync = smap.get(c.sync) }
-    if (c.type === 'button' && Array.isArray(c.actions)) c.actions = c.actions.map((x) => {
-      const n = { ...x }
-      for (const k of ['page', 'parent', 'db']) if (map.has(n[k])) n[k] = map.get(n[k])
-      if (Array.isArray(n.blocks)) n.blocks = n.blocks.map((t) => { const u = fixParts({ ...t }); for (const k of ['src', 'thumb', 'icon']) if (typeof u[k] === 'string') u[k] = asset(u[k]); return u })
-      return n
+    if (c.type === 'button' && Array.isArray(c.actions)) c.actions = btnRemapSteps(c.actions, (id) => map.get(id) || id, (t) => { // 단계가 가리키는 페이지 · DB · 관계형 값 · 템플릿 블록
+      const u = fixParts({ ...t })
+      for (const k of ['src', 'thumb', 'icon']) if (typeof u[k] === 'string') u[k] = asset(u[k])
+      return u
     })
     return fixParts(c)
   }
