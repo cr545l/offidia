@@ -1,5 +1,5 @@
 // ---- AI MCP: 외부 MCP 서버(Streamable HTTP)의 도구를 AI 채팅에 잇는다 -----------------------------
-// MCP(Model Context Protocol) 서버의 도구를 AI 채팅이 쓰게 한다(모델 메뉴 › MCP 서버…).
+// MCP(Model Context Protocol) 서버의 도구를 AI 채팅이 쓰게 한다. 서버는 설정 창 › MCP(채팅 모델 메뉴 › MCP 서버… 도 같은 곳)에서 넣는다.
 // · 설정은 이 브라우저의 localStorage에만 둔다(offidia:ai-mcp). 주소 · 토큰은 문서 · HTML 파일 · 내보내기 · 사본에 들어가지 않는다.
 //   모양: { servers: [{ id, name, url, token, enabled, tools: { '<쓰지 않는 도구>': false } }] }
 // · 전송은 Streamable HTTP 하나: JSON-RPC 2.0, 응답은 JSON 또는 SSE, Mcp-Session-Id, MCP-Protocol-Version.
@@ -411,71 +411,83 @@ function aiMcpToolApproval(fnName, args, def = null) {
     blocks: [{ id: 'mcp-args', type: 'code', lang: 'json', text: json }] }
 }
 
-// ---- 설정 대화상자 (AI 프로바이더와 같은 모양) ----
-/** MCP 서버 설정. 닫히면 저장했는지(true/false)로 풀리는 약속. 이미 대화상자가 떠 있으면 undefined */
+// ---- 설정 창의 MCP 분류 ----
+// 대화상자를 따로 띄우지 않고 설정 창(settings.js › MCP)에서 바로 고친다(AI 프로바이더와 같은 결). 줄 배치는 settings.js가 하고, 여기는 칸과 동작을 만든다.
+// 칸을 고치면 곧바로 이 브라우저에 저장한다. 주소가 쓸 수 없는 모양인 동안(치는 중 · http가 아님 · 막힘)은 저장된 그 서버를 그대로 둔다.
+// 채팅은 보낼 때마다 aiMcpSync로 도구 목록을 맞추고(주소 · 토큰이 바뀐 서버는 다시 잇는다), 창이 닫힐 때 고친 것이 있으면 새로 잇는다.
+/** 설정 창을 MCP 분류로 연다. 서버가 있으면 첫 서버의 주소 칸, 없으면 "서버 추가"에 초점을 둔다. 설정 창을 돌려준다 */
 function openMcpSettings() {
-  if ($('.modal-back')) return
-  closePop()
-  const s = aiMcpSettings(), rows = []
-  let addBtn = null, emptyNote = null
-  const refresh = () => { if (emptyNote) emptyNote.hidden = rows.length > 0 }
-  const addRow = (srv) => {
-    const r = aiMcpRow(srv, { remove: () => { const i = rows.indexOf(r); if (i >= 0) rows.splice(i, 1); r.dispose(); r.el.remove(); refresh() } })
-    rows.push(r)
-    r.el.dataset.server = srv.id
-    listEl.append(r.el)
-    refresh()
-    return r
-  }
-  const listEl = h('div', { class: 'mcp-list' })
-  emptyNote = h('p', { class: 'x-note mcp-empty' }, tt('아직 MCP 서버가 없습니다. “서버 추가”로 주소를 넣으세요.'))
-  addBtn = h('button', { type: 'button', class: 'ai-preset mcp-add', onclick: () => { const r = addRow({ id: uid('mcp'), name: '', url: '', token: '', enabled: true, tools: {} }); r.focus() } }, '+ ' + tt('서버 추가'))
-  const body = h('div', { class: 'x-form ai-form mcp-form' },
-    h('p', { class: 'x-note' }, tt('MCP 서버의 도구를 AI 채팅에 더합니다. 주소와 토큰은 이 브라우저에만 저장되고 HTML 파일 · 내보내기 · 사본에는 들어가지 않습니다. 브라우저가 서버를 직접 부르므로 서버가 이 페이지의 출처를 CORS로 허용해야 하며, AI가 보낸 인자는 그 서버로 전달됩니다.')),
-    emptyNote, listEl,
-    h('div', { class: 'mcp-add-row' }, addBtn))
-  for (const srv of s.servers) addRow(srv)
-  refresh()
-  const validate = () => {
-    let bad = null
-    for (const r of rows) if (!r.check()) bad = bad || r
-    if (bad) { bad.focus(); return false }
-    return true
-  }
-  body.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter' || e.isComposing || e.target.type === 'checkbox' || !e.target.closest || !e.target.closest('.mcp-srv')) return
-    e.preventDefault()
-    const btn = body.closest('.modal') && body.closest('.modal').querySelector('.acts .primary')
-    if (btn) btn.click()
-  })
-  const done = modal({ title: tt('MCP 서버'), body,
-    actions: [{ label: tt('취소') }, { label: tt('저장'), primary: true, run: () => rows.map((r) => r.value()).filter((v) => v.url) }],
-    onOpen: ({ el }) => {
-      const acts = el.querySelector('.acts')
-      if (acts) acts.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('.primary') && !validate()) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation() } }, true)
-    } })
-  const modalEl = body.closest('.modal')
-  if (modalEl) modalEl.classList.add('ai-modal', 'mcp-modal')
-  const first = rows[0]
-  if (first) first.focus(); else addBtn.focus()
-  return done.then((saved) => {
-    for (const r of rows) r.dispose()
-    for (const id of Object.keys(AI_MCP)) if (id.endsWith(':check')) delete AI_MCP[id] // 확인만 해 본 임시 연결은 버린다
-    if (!saved) return false
-    const next = aiMcpSave(saved)
-    toast(next.servers.length ? tt('MCP 서버 {n}개를 저장했습니다', { n: next.servers.length }) : tt('MCP 서버를 모두 지웠습니다'))
-    void aiMcpSync({ force: true })
-    return true
-  })
+  const w = openSettings('mcp')
+  const m = w && w.st && w.st.mcp
+  if (m) m.focusSetup()
+  return w
 }
-/** 서버 한 곳의 칸들 → { el, value(), check(), focus(), dispose() } */
-function aiMcpRow(cur, { remove }) {
-  let seq = 0
+/** 설정 창 하나의 MCP 칸 묶음 → { rows(서버마다 aiMcpRow), status(한 줄 요약), addBtn, focusSetup(), dispose() }.
+ *  repaint: 서버를 더하거나 지운 뒤 설정 창을 다시 그린다 */
+function aiMcpPanel(repaint) {
+  let dirty = false, dead = false // dirty: 이 창에서 고친 것이 있다(닫을 때 새로 잇는다). dead: 설정 창이 닫혔다
+  const status = h('span', { class: 'mcp-status' })
+  const paintStatus = () => {
+    const on = rows.filter((r) => r.savable() && r.enabled()).length
+    status.textContent = !rows.length ? tt('아직 MCP 서버가 없습니다. “서버 추가”로 주소를 넣으세요.')
+      : on ? tt('켜 둔 서버 {n}개의 도구를 AI 채팅이 씁니다', { n: on }) : tt('켜 둔 서버가 없습니다')
+  }
+  const save = () => {
+    if (dead) return
+    const saved = new Map(aiMcpSettings().servers.map((v) => [v.id, v])), list = []
+    for (const r of rows) {
+      if (r.savable()) list.push(r.value())
+      else if (r.typing() && saved.has(r.id)) list.push(saved.get(r.id)) // 주소를 고치는 중: 저장된 서버는 그대로 둔다
+    }
+    aiMcpSave(list)
+    dirty = true
+    paintStatus()
+  }
+  const make = (srv) => { const r = aiMcpRow(srv, { onChange: save, remove: () => drop(r) }); return r }
+  const rows = aiMcpSettings().servers.map(make)
+  // 지우기는 곧바로 저장한다(취소 단추가 없다). 저장된 서버였으면 알림의 "되돌리기"로 그 자리에 다시 넣는다
+  const drop = (r) => {
+    const i = rows.indexOf(r)
+    if (i < 0) return
+    const was = r.savable() ? r.value() : aiMcpSettings().servers.find((v) => v.id === r.id)
+    rows.splice(i, 1); r.dispose(); save(); repaint()
+    addBtn.focus()
+    if (!was) return
+    toastAction(tt('MCP 서버를 삭제했습니다'), tt('되돌리기'), () => {
+      if (!dead) { const back = make(was); rows.splice(Math.min(i, rows.length), 0, back); save(); repaint(); back.focus(); return }
+      const list = aiMcpSettings().servers.filter((v) => v.id !== was.id) // 창을 닫은 뒤: 저장된 목록에 바로 되돌린다
+      list.splice(Math.min(i, list.length), 0, was)
+      aiMcpSave(list)
+      void aiMcpSync({ force: true })
+    })
+  }
+  const addBtn = h('button', { type: 'button', class: 'xb st-btn mcp-add', onclick: () => {
+    const r = make({ id: uid('mcp'), name: '', url: '', token: '', enabled: true, tools: {} })
+    rows.push(r); paintStatus(); repaint(); r.focus()
+  } }, '+ ' + tt('서버 추가'))
+  paintStatus()
+  return {
+    rows, status, addBtn,
+    focusSetup: () => (rows[0] ? rows[0].focus() : addBtn.focus()),
+    dispose: () => {
+      if (dead) return
+      dead = true
+      for (const r of rows) r.dispose()
+      for (const id of Object.keys(AI_MCP)) if (id.endsWith(':check')) delete AI_MCP[id] // 확인만 해 본 임시 연결은 버린다
+      if (dirty) void aiMcpSync({ force: true })
+    },
+  }
+}
+/** 서버 한 곳의 칸들 → { id, parts, title(), value(), enabled(), savable(), typing(), focus(), dispose() }. 칸을 고칠 때마다 onChange()로 저장한다.
+ *  parts: title(구획 이름), sw(사용 스위치), del(삭제), name, url, verify, keyBox(토큰 + 보이기), info(연결 상태 + 알림), tools(도구 고르기) */
+function aiMcpRow(cur, { onChange, remove }) {
+  let seq = 0, dead = false
+  let enabled = cur.enabled !== false
   let discovered = [] // 지금 화면에 보이는 도구 목록(연결 확인으로 받은 것, 또는 저장된 연결의 캐시)
   const disabled = { ...(isObj(cur.tools) ? cur.tools : {}) } // 쓰지 않는 도구만 false
   const cached = AI_MCP[cur.id]
   if (cached && cached.status === 'ready' && cached.url === cur.url && cached.token === cur.token) discovered = cached.tools.slice()
-  const name = h('input', { type: 'text', class: 'mcp-name', value: cur.name || '', placeholder: tt('이름 (예: Scrapling)'), autocomplete: 'off', spellcheck: 'false', 'aria-label': tt('서버 이름') })
+  const name = h('input', { type: 'text', class: 'st-in mcp-name', value: cur.name || '', placeholder: tt('이름 (예: Scrapling)'), autocomplete: 'off', spellcheck: 'false', 'aria-label': tt('서버 이름') })
   const url = h('input', { type: 'text', class: 'mcp-url ai-base', value: cur.url || '', placeholder: 'https://some-server.example.com/mcp', autocomplete: 'off', spellcheck: 'false', inputmode: 'url', 'aria-label': tt('MCP 서버 주소') })
   const token = h('input', { type: 'password', class: 'mcp-token ai-key', value: cur.token || '', placeholder: tt('선택 (Bearer 토큰)'), autocomplete: 'off', spellcheck: 'false',
     'aria-label': tt('MCP 서버 토큰'), 'data-lpignore': 'true', 'data-1p-ignore': 'true' })
@@ -486,20 +498,30 @@ function aiMcpRow(cur, { remove }) {
     eye.title = show ? tt('키 가리기') : tt('키 보이기')
     eye.setAttribute('aria-pressed', String(show))
   } }, svgIcon('eye'))
-  const title = h('b', null, cur.name || tt('MCP 서버'))
+  const keyBox = h('div', { class: 'ai-keybox' }, token, eye)
+  const title = h('span', { class: 'mcp-title' })
   const state = h('span', { class: 'ai-state' })
-  const del = h('button', { type: 'button', class: 'mcp-del', title: tt('서버 삭제'), 'aria-label': tt('서버 삭제'), onclick: () => remove() }, svgIcon('trash-2'))
   const msg = h('span', { class: 'ai-msg', role: 'status' })
-  const verify = h('button', { type: 'button', class: 'ai-verify' }, tt('연결 확인'))
+  const info = h('span', { class: 'ai-info' }, state, msg)
+  const verify = h('button', { type: 'button', class: 'xb st-btn ai-verify' }, tt('연결 확인'))
+  const sw = stSwitch(enabled, (on) => { enabled = on; paint(); changed() }, { label: tt('이 서버 사용') })
+  sw.title = tt('이 서버 사용')
+  const del = h('button', { type: 'button', class: 'mcp-del', title: tt('서버 삭제'), 'aria-label': tt('서버 삭제'), onclick: () => remove() }, svgIcon('trash-2'))
   const toolsEl = h('div', { class: 'mcp-tools', hidden: true })
+  const toolsHint = h('span', { class: 'mcp-tools-hint' }, tt('연결 확인으로 도구 목록을 받으면 쓸 도구를 고를 수 있습니다.'))
+  const tools = h('div', { class: 'mcp-tools-box' }, toolsHint, toolsEl)
+  const changed = () => { if (!dead) onChange() }
   const say = (text, kind = '') => { msg.textContent = text; msg.className = 'ai-msg' + (kind ? ' ' + kind : '') }
   const urlNow = () => aiMcpUrl(url.value)
-  const current = () => ({ id: cur.id, name: name.value.trim() || aiMcpHost(urlNow()) || 'MCP', url: urlNow(), token: token.value.trim(), enabled: cur.enabled !== false, tools: { ...disabled } })
+  const savable = () => { const u = urlNow(); return !!u && !aiMcpBlocked(u) }
+  const titleNow = () => name.value.trim() || aiMcpHost(urlNow()) || tt('MCP 서버')
+  const current = () => ({ id: cur.id, name: name.value.trim() || aiMcpHost(urlNow()) || 'MCP', url: urlNow(), token: token.value.trim(), enabled, tools: { ...disabled } })
   const fillTools = () => {
     toolsEl.hidden = !discovered.length
+    toolsHint.hidden = !!discovered.length
     toolsEl.replaceChildren(...discovered.map((t) => {
       const cb = h('input', { type: 'checkbox', checked: disabled[t.name] !== false })
-      cb.addEventListener('change', () => { if (cb.checked) delete disabled[t.name]; else disabled[t.name] = false })
+      cb.addEventListener('change', () => { if (cb.checked) delete disabled[t.name]; else disabled[t.name] = false; changed() })
       const ann = isObj(t.annotations) ? t.annotations : {}
       const label = t.title && t.title !== t.name ? `${t.title} (${t.name})` : t.name
       return h('label', { class: 'mcp-tool', title: t.description || label }, cb,
@@ -509,61 +531,52 @@ function aiMcpRow(cur, { remove }) {
     }))
   }
   const paint = () => {
-    title.textContent = name.value.trim() || cur.name || tt('MCP 서버')
-    const raw = url.value.trim(), u = urlNow(), tk = token.value.trim()
-    // 확인해 본 연결(:check)이 저장된 연결보다 새롭다. 주소 · 토큰이 지금 칸과 같을 때만 그 상태를 보여 준다
+    title.textContent = titleNow()
+    const u = urlNow(), tk = token.value.trim()
+    // 확인해 본 연결(:check)이 채팅 쪽 연결보다 새롭다. 주소 · 토큰이 지금 칸과 같을 때만 그 상태를 보여 준다
     const st = [AI_MCP[cur.id + ':check'], AI_MCP[cur.id]].find((x) => x && u && x.url === u && x.token === tk)
-    let text = tt('연결 안 함'), on = false
-    if (raw && !u) text = tt('주소를 확인하세요')
-    else if (u && aiMcpBlocked(u)) text = tt('연결할 수 없음')
+    let text = tt('연결 안 함'), on = false // 주소가 http(s)가 아니면 '연결 안 함' 아래 알림 줄이 까닭을 적는다
+    if (u && aiMcpBlocked(u)) text = tt('연결할 수 없음')
+    else if (u && !enabled) text = tt('MCP 서버가 사용 중지되어 있습니다')
     else if (u && st) {
       if (st.status === 'ready') { text = tt('연결됨 · 도구 {n}개', { n: st.tools.length }); on = true }
       else if (st.status === 'connecting') text = tt('연결하는 중…')
       else if (st.status === 'error' && st.error) text = st.error
     }
-    state.textContent = text; state.title = text
+    state.textContent = text
     state.classList.toggle('on', on)
     verify.disabled = !u || !!aiMcpBlocked(u) || verify.classList.contains('busy')
   }
-  name.addEventListener('input', paint)
+  name.addEventListener('input', () => { paint(); changed() })
   const onEdit = () => {
     seq++; verify.classList.remove('busy')
     const raw = url.value.trim(), u = urlNow()
     say(raw && !u ? tt('http:// 또는 https:// 주소를 넣으세요') : u && aiMcpBlocked(u) ? aiMcpBlocked(u) : '', 'warn')
     // 주소 · 토큰이 바뀌면 전에 받아 둔 도구 목록은 그 서버의 것이 아니다
     if (u !== cur.url || token.value.trim() !== cur.token) { discovered = []; fillTools() }
-    paint()
+    paint(); changed()
   }
   url.addEventListener('input', onEdit)
   token.addEventListener('input', onEdit)
+  // 주소 · 토큰 칸의 Enter = 연결 확인
+  for (const f of [url, token]) f.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (!verify.disabled) verify.click() } })
+  name.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); url.focus() } })
   verify.addEventListener('click', async () => {
     const u = urlNow()
     if (!u) return
     const my = ++seq
     verify.classList.add('busy'); verify.disabled = true; say(tt('확인하는 중…'))
-    // 확인만 해 보는 연결은 임시 id로 따로 둔다: 저장하기 전에 채팅 쪽 연결 상태를 건드리지 않게
+    // 확인만 해 보는 연결은 임시 id로 따로 둔다: 채팅이 쓰는 연결(세션)을 건드리지 않게
     const st = await aiMcpConnect({ ...current(), id: cur.id + ':check' }, { force: true })
-    if (my !== seq || !el.isConnected) return
+    if (my !== seq || dead) return
     verify.classList.remove('busy')
-    if (st.status === 'ready') { discovered = st.tools.slice(); fillTools(); say(tt('연결됨 · 도구 {n}개', { n: st.tools.length }), 'ok') }
+    if (st.status === 'ready') { discovered = st.tools.slice(); fillTools(); say('') } // 연결됨 · 도구 수는 위 상태 줄이 초록으로 보인다
     else say(st.error || tt('연결하지 못했습니다'), 'err')
     paint()
   })
-  const check = () => {
-    const raw = url.value.trim(), u = urlNow()
-    if (!raw) { if (name.value.trim() || token.value.trim()) { say(tt('서버 주소를 넣으세요'), 'err'); return false } return true }
-    if (!u) { say(tt('http:// 또는 https:// 주소를 넣으세요'), 'err'); return false }
-    const why = aiMcpBlocked(u)
-    if (why) { say(why, 'err'); return false }
-    return true
-  }
-  const el = h('section', { class: 'ai-prov mcp-srv' },
-    h('div', { class: 'ai-head' }, title, state, del),
-    h('label', { class: 'ai-field' }, h('span', null, tt('이름')), name),
-    h('label', { class: 'ai-field' }, h('span', null, tt('서버 주소')), url),
-    h('label', { class: 'ai-field' }, h('span', null, tt('토큰 (선택)')), h('div', { class: 'ai-keybox' }, token, eye)),
-    h('div', { class: 'ai-tools' }, verify, msg),
-    toolsEl)
   paint(); fillTools()
-  return { el, value: current, check, focus: () => url.focus(), dispose: () => { seq++ } }
+  return { id: cur.id, parts: { title, sw, del, name, url, verify, keyBox, info, tools },
+    title: titleNow, value: current, enabled: () => enabled, savable,
+    typing: () => !!url.value.trim() && !savable(), // 주소 칸에 무언가 있지만 아직 쓸 수 없다
+    focus: () => url.focus(), dispose: () => { dead = true; seq++ } }
 }

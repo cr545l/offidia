@@ -1,4 +1,4 @@
-// MCP 서버(Streamable HTTP) 설정과 AI 채팅 도구 연결: 설정 대화상자 · 연결 확인(initialize → initialized → tools/list 쪽 넘김) ·
+// MCP 서버(Streamable HTTP) 설정과 AI 채팅 도구 연결: 설정 창 › MCP(고치면 곧바로 저장 · 사용 스위치 · 삭제 되돌리기) · 연결 확인(initialize → initialized → tools/list 쪽 넘김) ·
 // 서버별 도구 켜고 끄기 · bearer 토큰 · 승인 카드 · SSE 응답 · 세션 만료 재연결 · 읽기만 모드 · 저장 지우기.
 // 프로바이더와 MCP 서버 주소는 가로채 가짜 응답으로 본다(네트워크를 쓰지 않는다).
 const H = require('./lib/harness'), { ok, eq } = H
@@ -210,69 +210,73 @@ const LONG = 'long_tool_' + 'x'.repeat(70)
   eq('chat: new chat starts without MCP auto-allow', await ev('aiNewChat().mcpAuto'), false)
   ok(await ev("(() => { aiStoreChats([{ id: 'legacy-mcp-test', title: '', perm: 'auto', messages: [] }]); const got = aiLoadChats().find((x) => x.id === 'legacy-mcp-test'); aiDeleteChat('legacy-mcp-test'); return got && got.mcpAuto === false && got.perm === 'auto' })()"), 'chat: loaded chats default mcpAuto to false')
 
-  // ---- 1. 설정 대화상자: 메뉴 › MCP 서버… · 검사 · 연결 확인 · 도구 끄기 · 저장 ----
+  // ---- 1. 설정 창 › MCP: 메뉴 › MCP 서버… · 칸 배치 · 검사 · 연결 확인 · 도구 끄기 · 곧바로 저장 ----
+  const stClose = async () => { await page.keyboard.press('Escape'); await page.waitForSelector('.modal.st', { state: 'detached' }) }
+  const stOpenMcp = async () => { await ev('aiOpenMcpSettings()'); await page.waitForSelector('.modal.st .st-inner[data-page="mcp"]') }
+  const focusHas = (cls) => page.evaluate((c) => !!document.activeElement && document.activeElement.classList.contains(c), cls)
   await page.keyboard.press('Control+j')
   await page.waitForSelector('.ai-panel')
   await page.click('.ai-model-btn')
   await page.click('.menu.ai-menu .item:has-text("MCP 서버…")')
-  await page.waitForSelector('.modal.mcp-modal')
-  ok((await n('.mcp-empty')) === 1 && (await page.locator('.mcp-empty').isVisible()), 'settings: empty note shown with no servers')
-  eq('settings: title', await page.locator('.modal.mcp-modal h2').textContent(), 'MCP 서버')
+  await page.waitForSelector('.modal.st .st-inner[data-page="mcp"]')
+  eq('settings: menu opens the settings window on the MCP page', [await page.locator('.st-item[aria-current="page"]').getAttribute('data-page'), await page.locator('.st-main .st-title').textContent()], ['mcp', 'MCP'])
+  eq('settings: MCP page sits right under AI with the globe icon', await page.evaluate(() => {
+    const items = [...document.querySelectorAll('.st-item')].map((e) => e.dataset.page), i = items.indexOf('mcp')
+    return [items[i - 1], document.querySelector('.st-item[data-page="mcp"] svg')?.dataset.icon]
+  }), ['ai', 'globe'])
+  ok(/아직 MCP 서버가 없습니다/.test(await page.locator('.st-row[data-key="mcp-add"] .st-desc').textContent()), 'settings: empty note shown with no servers')
+  ok(await focusHas('mcp-add'), 'settings: add button focused when there are no servers')
   await page.click('.mcp-add')
-  eq('settings: one empty server row added', await n('.mcp-srv'), 1)
+  eq('settings: one empty server section added', await n('.st-sec.mcp-srv'), 1)
+  ok(await focusHas('mcp-url'), 'settings: new server url field focused')
+  eq('settings: empty server not saved', await ls(), null)
   const lay = await page.evaluate(() => {
-    const cs = (el) => getComputedStyle(el)
-    const modal = document.querySelector('.modal.mcp-modal'), srv = document.querySelector('.mcp-srv')
-    const head = srv.querySelector('.ai-head'), title = head.querySelector('b'), state = head.querySelector('.ai-state'), del = head.querySelector('.mcp-del')
-    const field = srv.querySelector('.ai-field'), name = srv.querySelector('.mcp-name'), url = srv.querySelector('.mcp-url'), token = srv.querySelector('.mcp-token'), keybox = srv.querySelector('.ai-keybox'), eye = srv.querySelector('.ai-eye'), verify = srv.querySelector('.ai-verify'), msg = srv.querySelector('.ai-msg')
-    const r = (el) => { const b = el.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height, cy: (b.top + b.bottom) / 2 } }
-    const M = cs(modal), S = cs(srv), H = cs(head), I = cs(name), U = cs(url), T = cs(token), K = cs(keybox), E = cs(eye), V = cs(verify), G = cs(msg), A = cs(state)
+    const sec = document.querySelector('.st-sec.mcp-srv'), cs = (el) => getComputedStyle(el)
+    const r = (el) => { const b = el.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, cy: (b.top + b.bottom) / 2 } }
+    const q = (s) => sec.querySelector(s)
+    const head = q('.st-sec-head'), title = q('.st-sec-head h3 .mcp-title'), sw = q('.st-sec-end .st-sw'), del = q('.st-sec-end .mcp-del')
+    const url = q('.mcp-url'), verify = q('.ai-verify'), token = q('.mcp-token'), eye = q('.ai-eye'), hint = q('.mcp-tools-hint'), list = q('.mcp-tools')
     return {
-      modal: { overflowY: M.overflowY, maxHeight: M.maxHeight !== 'none' },
-      srv: { display: S.display, dir: S.flexDirection, gap: S.gap, border: S.borderTopWidth + ' ' + S.borderTopStyle, pad: S.paddingTop + ' ' + S.paddingLeft, radius: S.borderRadius },
-      head: { display: H.display, align: H.alignItems, gap: H.gap }, titleSize: cs(title).fontSize,
-      rect: { srv: r(srv), title: r(title), del: r(del), state: r(state), field: r(field), name: r(name), url: r(url), token: r(token), keybox: r(keybox), eye: r(eye), verify: r(verify) },
-      state: { size: A.fontSize, flex: A.flexGrow, minW: A.minWidth, ws: A.whiteSpace, ov: A.overflow, ell: A.textOverflow },
-      field: { display: cs(field).display, dir: cs(field).flexDirection, gap: cs(field).gap, size: cs(field).fontSize },
-      input: { size: I.fontSize, radius: I.borderRadius, pad: I.paddingTop + ' ' + I.paddingLeft, border: I.borderTopWidth + ' ' + I.borderTopStyle, box: I.boxSizing },
-      urlFont: U.fontFamily, tokenFont: T.fontFamily, tokenPadR: T.paddingRight,
-      keybox: { pos: K.position, w: K.width }, eye: { pos: E.position, w: E.width, h: E.height },
-      verify: { border: V.borderTopWidth + ' ' + V.borderTopStyle, radius: V.borderRadius, pad: V.paddingTop + ' ' + V.paddingLeft, size: V.fontSize, bg: V.backgroundColor },
-      msg: { flex: G.flexGrow, minW: G.minWidth },
+      keys: [...sec.querySelectorAll('.st-row')].map((e) => e.dataset.key.replace(/^mcp-.*-(\w+)$/, '$1')),
+      title: title && title.textContent, rect: { head: r(head), title: r(title), sw: r(sw), del: r(del), url: r(url), verify: r(verify), token: r(token), eye: r(eye) },
+      swOn: sw.getAttribute('aria-checked'), urlFont: cs(url).fontFamily, tokenFont: cs(token).fontFamily, eyePos: cs(eye).position,
+      hint: !hint.hidden && hint.offsetHeight > 0, list: list.hidden, overflow: sec.scrollWidth - sec.clientWidth,
     }
   })
-  eq('styles: modal scrolls inside the viewport', [lay.modal.overflowY, lay.modal.maxHeight], ['auto', true])
-  eq('styles: server row is a bordered flex card', [lay.srv.display, lay.srv.dir, lay.srv.gap, lay.srv.border, lay.srv.pad, lay.srv.radius], ['flex', 'column', '8px', '1px solid', '12px 14px', '10px'])
-  eq('styles: server head is a flex row with sized title', [lay.head.display, lay.head.align, lay.head.gap, lay.titleSize], ['flex', 'center', '8px', '14px'])
-  ok(lay.rect.del.r > lay.rect.srv.r - 18 && lay.rect.del.r <= lay.rect.srv.r - 12 && lay.rect.del.l > lay.rect.title.r && Math.abs(lay.rect.del.cy - lay.rect.title.cy) < 2.5, 'styles: delete button sits at the right of the title row', lay.rect)
-  ok(lay.state.flex === '1' && lay.state.minW === '0px' && lay.state.ws === 'nowrap' && lay.state.ov === 'hidden' && lay.state.ell === 'ellipsis' && lay.state.size === '12px', 'styles: server state takes remaining width with ellipsis', lay.state)
-  eq('styles: field stacks label and input', [lay.field.display, lay.field.dir, lay.field.gap, lay.field.size], ['flex', 'column', '3px', '12px'])
-  ok(Math.abs(lay.rect.name.w - lay.rect.field.w) < 1 && Math.abs(lay.rect.url.w - lay.rect.field.w) < 1, 'styles: name and url inputs fill the row width', { field: lay.rect.field.w, name: lay.rect.name.w, url: lay.rect.url.w })
-  eq('styles: text input styling restored', [lay.input.size, lay.input.radius, lay.input.pad, lay.input.border, lay.input.box], ['14px', '6px', '6px 8px', '1px solid', 'border-box'])
-  ok(/mono/i.test(lay.urlFont) && /mono/i.test(lay.tokenFont), 'styles: url and token inputs use monospace font', [lay.urlFont, lay.tokenFont])
-  ok(lay.tokenPadR === '36px' && lay.keybox.pos === 'relative' && Math.abs(lay.rect.keybox.w - lay.rect.field.w) < 1, 'styles: token input leaves room for the eye and keybox fills width', { pad: lay.tokenPadR, keybox: lay.keybox, rect: lay.rect.keybox, field: lay.rect.field })
-  ok(lay.eye.pos === 'absolute' && lay.eye.w === '28px' && lay.eye.h === '24px' && lay.rect.eye.r <= lay.rect.token.r && lay.rect.eye.r >= lay.rect.token.r - 5 && Math.abs(lay.rect.eye.cy - lay.rect.token.cy) < 2, 'styles: eye button sits inside the token input on the right', { eye: lay.eye, rect: lay.rect.eye, token: lay.rect.token })
-  eq('styles: verify button styled as a pill', [lay.verify.border, lay.verify.radius, lay.verify.pad, lay.verify.size], ['1px solid', '999px', '4px 12px', '13px'])
-  ok(lay.verify.bg !== 'rgba(0, 0, 0, 0)' && lay.verify.bg !== 'transparent', 'styles: verify button has its own background', lay.verify.bg)
-  eq('styles: message area flexes with min-width 0', [lay.msg.flex, lay.msg.minW], ['1', '0px'])
+  eq('layout: server rows are name · url · token · tools', lay.keys, ['name', 'url', 'token', 'tools'])
+  eq('layout: section title falls back to MCP 서버', lay.title, 'MCP 서버')
+  ok(lay.rect.sw.l > lay.rect.title.l && lay.rect.del.l > lay.rect.sw.r && lay.rect.del.r <= lay.rect.head.r + 1 && Math.abs(lay.rect.sw.cy - lay.rect.del.cy) < 3, 'layout: on/off switch and delete sit at the right of the section head', lay.rect)
+  eq('layout: new server starts turned on', lay.swOn, 'true')
+  ok(lay.rect.verify.l >= lay.rect.url.r && Math.abs(lay.rect.verify.cy - lay.rect.url.cy) < 3, 'layout: verify button right of the url field', lay.rect)
+  ok(/mono/i.test(lay.urlFont) && /mono/i.test(lay.tokenFont), 'layout: url and token inputs use monospace font', [lay.urlFont, lay.tokenFont])
+  ok(lay.eyePos === 'absolute' && lay.rect.eye.r <= lay.rect.token.r && lay.rect.eye.r >= lay.rect.token.r - 5 && Math.abs(lay.rect.eye.cy - lay.rect.token.cy) < 2, 'layout: eye button sits inside the token input on the right', lay.rect)
+  ok(lay.hint && lay.list === true, 'layout: tools row shows a hint until tools are listed', lay)
+  ok(lay.overflow <= 0, 'layout: section does not overflow sideways', lay.overflow)
   await page.fill('.mcp-srv .mcp-name', 'Scrapling')
+  eq('settings: section title follows the name field', await page.locator('.mcp-srv .mcp-title').textContent(), 'Scrapling')
   await page.fill('.mcp-srv .mcp-url', 'not a url')
-  await page.click('.acts .primary')
-  ok((await n('.modal.mcp-modal')) === 1 && /http:\/\/ 또는 https:\/\/ 주소를 넣으세요/.test(await page.locator('.mcp-srv .ai-msg').textContent()), 'settings: invalid url keeps dialog open with a message')
+  eq('settings: invalid url shows a warning under the state', [await page.locator('.mcp-srv .ai-state').textContent(), await page.locator('.mcp-srv .ai-msg').textContent()], ['연결 안 함', 'http:// 또는 https:// 주소를 넣으세요'])
+  eq('settings: invalid url not saved', await ls(), null)
   await page.fill('.mcp-srv .mcp-url', URL)
+  const saved0 = await ls()
+  ok(saved0 && saved0.servers.length === 1 && saved0.servers[0].name === 'Scrapling' && saved0.servers[0].url === URL && saved0.servers[0].token === '', 'settings: valid url saved right away', saved0)
   await page.fill('.mcp-srv .mcp-token', TOKEN)
   eq('settings: token input starts hidden', await page.locator('.mcp-srv .mcp-token').getAttribute('type'), 'password')
   await page.click('.mcp-srv .ai-eye')
   eq('settings: eye reveals token', await page.locator('.mcp-srv .mcp-token').getAttribute('type'), 'text')
-  eq('settings: nothing saved before Save', await ls(), null)
+  eq('settings: token saved right away', (await ls()).servers[0].token, TOKEN)
+  await page.fill('.mcp-srv .mcp-url', 'https://')
+  eq('settings: half-typed url keeps the saved server', (await ls()).servers[0].url, URL)
+  await page.fill('.mcp-srv .mcp-url', URL)
   await page.click('.mcp-srv .ai-verify')
-  await page.waitForFunction(() => /연결됨/.test((document.querySelector('.mcp-srv .ai-msg') || {}).textContent || ''))
-  ok(/연결됨 · 도구 6개/.test(await page.locator('.mcp-srv .ai-msg').textContent()), 'verify: shows connected and tool count', await page.locator('.mcp-srv .ai-msg').textContent())
-  eq('verify: header state also shows connected count', await page.locator('.mcp-srv .ai-state').textContent(), '연결됨 · 도구 6개')
+  await page.waitForFunction(() => /연결됨/.test((document.querySelector('.mcp-srv .ai-state') || {}).textContent || ''))
+  eq('verify: state shows connected and tool count in green', [await page.locator('.mcp-srv .ai-state').textContent(), await page.locator('.mcp-srv .ai-state').evaluate((e) => e.classList.contains('on'))], ['연결됨 · 도구 6개', true])
+  eq('verify: no second line repeating the state', await page.locator('.mcp-srv .ai-msg').textContent(), '')
   eq('verify: all tools listed', await n('.mcp-tool'), 6)
+  ok(await page.locator('.mcp-srv .mcp-tools-hint').isHidden(), 'verify: tools hint hidden once tools are listed')
   ok(/Echo \(echo\)/.test(await page.locator('.mcp-tool-n').first().textContent()), 'verify: tool title and name shown', await page.locator('.mcp-tool-n').first().textContent())
   ok((await page.locator('.mcp-badge.danger').count()) === 1 && /삭제/.test(await page.locator('.mcp-badge.danger').textContent()), 'verify: destructive tool is badged')
-  eq('verify: check connection not saved to storage', await ls(), null)
+  ok(await ev("Object.keys(AI_MCP).every((k) => k.endsWith(':check'))"), 'verify: check connection leaves the chat connection alone', await ev('Object.keys(AI_MCP)'))
   const initReq = seen.find((x) => x.method === 'initialize')
   ok(initReq && initReq.params.protocolVersion === '2025-06-18' && initReq.params.clientInfo.name === 'offidia', 'protocol: initialize with protocol version and client info', initReq && initReq.params)
   ok(initReq.headers.authorization === 'Bearer ' + TOKEN, 'protocol: bearer token sent', initReq.headers.authorization)
@@ -284,8 +288,12 @@ const LONG = 'long_tool_' + 'x'.repeat(70)
   const delCb = page.locator('.mcp-tool', { hasText: 'delete_all' }).locator('input')
   ok(await delCb.isChecked(), 'settings: tools enabled by default')
   await delCb.uncheck()
-  await page.click('.acts .primary')
-  await page.waitForSelector('.modal.mcp-modal', { state: 'detached' })
+  eq('storage: disabled tool saved right away as false', (await ls()).servers[0].tools, { delete_all: false })
+  // 설정 찾기: 서버 구획의 줄도 찾는다(머리는 "MCP › 서버 이름")
+  await page.fill('.st-search', 'bearer')
+  eq('search: token row found under MCP › server name', await page.evaluate(() => [[...document.querySelectorAll('.st-main .st-row')].map((r) => r.dataset.key.replace(/^mcp-.*-(\w+)$/, '$1')), document.querySelector('.st-main .st-sec h3')?.textContent]), [['token'], 'MCP › Scrapling'])
+  await page.fill('.st-search', '')
+  await stClose()
   const saved = await ls()
   ok(saved && saved.servers.length === 1 && saved.servers[0].name === 'Scrapling' && saved.servers[0].url === URL && saved.servers[0].token === TOKEN && saved.servers[0].enabled === true, 'storage: server saved in localStorage', saved)
   eq('storage: disabled tool kept as false', saved.servers[0].tools, { delete_all: false })
@@ -476,18 +484,24 @@ const LONG = 'long_tool_' + 'x'.repeat(70)
   ok(/read-only/.test(rRead.messages[0].content) && !/mcp__/.test(rRead.messages[0].content), 'read-only: system prompt has no MCP note')
   eq('read-only: no MCP server traffic', seen.length, seenBeforeRead)
 
-  // ---- 8. 설정 다시 열기 · 서버 삭제 · 저장 지우기 ----
-  await ev("aiOpenMcpSettings()")
-  await page.waitForSelector('.modal.mcp-modal')
-  eq('reopen: saved server row shown', await n('.mcp-srv'), 1)
+  // ---- 8. 설정 다시 열기 · 서버 삭제 · 되돌리기 · 저장 지우기 ----
+  await stOpenMcp()
+  eq('reopen: saved server section shown', await n('.mcp-srv'), 1)
+  ok(await focusHas('mcp-url'), 'reopen: first server url field focused')
   eq('reopen: fields restored', [await page.inputValue('.mcp-srv .mcp-name'), await page.inputValue('.mcp-srv .mcp-url'), await page.inputValue('.mcp-srv .mcp-token')], ['Scrapling', URL, TOKEN])
   eq('reopen: cached tools listed with saved checkbox states', await page.locator('.mcp-tool input:checked').count(), 5)
   ok((await n('.mcp-tool')) === 6 && (await page.locator('.mcp-tool', { hasText: 'delete_all' }).locator('input').isChecked()) === false, 'reopen: disabled tool stays unchecked')
+  ok(/켜 둔 서버 1개의 도구를 AI 채팅이 씁니다/.test(await page.locator('.st-row[data-key="mcp-add"] .st-desc').textContent()), 'reopen: summary counts enabled servers')
   await page.click('.mcp-srv .mcp-del')
-  ok((await n('.mcp-srv')) === 0 && (await page.locator('.mcp-empty').isVisible()), 'remove: empty note returns')
-  await page.click('.acts .primary')
-  await page.waitForSelector('.modal.mcp-modal', { state: 'detached' })
-  eq('remove: storage key cleared', await ls(), null)
+  ok((await n('.mcp-srv')) === 0 && /아직 MCP 서버가 없습니다/.test(await page.locator('.st-row[data-key="mcp-add"] .st-desc').textContent()), 'remove: empty note returns')
+  eq('remove: storage key cleared right away', await ls(), null)
+  await page.click('.toast .toast-act')
+  eq('undo: server section back', await n('.mcp-srv'), 1)
+  const undone = await ls()
+  ok(undone && undone.servers.length === 1 && undone.servers[0].token === TOKEN && undone.servers[0].tools.delete_all === false, 'undo: server restored with token and tool choices', undone)
+  await page.click('.mcp-srv .mcp-del')
+  eq('remove again: storage key cleared', await ls(), null)
+  await stClose()
   await page.waitForFunction(() => Object.keys(window.__ev('AI_MCP')).length === 0)
   eq('remove: MCP specs gone', await ev("aiToolSpecs('ask').filter((t) => t.function.name.startsWith('mcp__')).length"), 0)
 
@@ -586,14 +600,20 @@ const LONG = 'long_tool_' + 'x'.repeat(70)
   // ---- 11. enabled 보존 · 다시 연 화면의 MCP 도구 줄 ----
   await ev(`aiMcpSave([{ id: 'off-one', name: 'off', url: ${JSON.stringify(URL)}, token: ${JSON.stringify(TOKEN)}, enabled: false, tools: {} }])`)
   eq('enabled: disabled server offers no tools', await ev("aiToolSpecs('ask').filter((t) => t.function.name.startsWith('mcp__')).length"), 0)
-  await ev("aiOpenMcpSettings()")
-  await page.waitForSelector('.modal.mcp-modal')
-  eq('enabled: disabled server row still opens', await n('.mcp-srv'), 1)
+  await stOpenMcp()
+  eq('enabled: disabled server section still shown', await n('.mcp-srv'), 1)
+  eq('enabled: switch shows the server is off', await page.locator('.mcp-srv .st-sec-end .st-sw').getAttribute('aria-checked'), 'false')
+  eq('enabled: state says the server is disabled', await page.locator('.mcp-srv .ai-state').textContent(), 'MCP 서버가 사용 중지되어 있습니다')
+  ok(/켜 둔 서버가 없습니다/.test(await page.locator('.st-row[data-key="mcp-add"] .st-desc').textContent()), 'enabled: summary says no server is on')
   await page.fill('.mcp-srv .mcp-name', 'off-renamed')
-  await page.click('.acts .primary')
-  await page.waitForSelector('.modal.mcp-modal', { state: 'detached' })
   const savedOff = await ls()
-  ok(savedOff && savedOff.servers.length === 1 && savedOff.servers[0].name === 'off-renamed' && savedOff.servers[0].enabled === false, 'enabled: saving the dialog keeps a disabled server disabled', savedOff)
+  ok(savedOff && savedOff.servers.length === 1 && savedOff.servers[0].name === 'off-renamed' && savedOff.servers[0].enabled === false, 'enabled: editing keeps a disabled server disabled', savedOff)
+  await page.click('.mcp-srv .st-sec-end .st-sw')
+  eq('enabled: switch turns the server on', (await ls()).servers[0].enabled, true)
+  await page.click('.mcp-srv .st-sec-end .st-sw')
+  eq('enabled: switch turns it off again', (await ls()).servers[0].enabled, false)
+  await stClose()
+  eq('enabled: still offers no tools after closing', await ev("aiToolSpecs('ask').filter((t) => t.function.name.startsWith('mcp__')).length"), 0)
 
   const savedChats = await chats()
   const mcpChat = savedChats.find((c) => (c.messages || []).some((m) => m.role === 'tool' && String(m.name || '').startsWith('mcp__') && m.status === 'done' && m.summary === 'Scrapling · echo'))

@@ -1,9 +1,9 @@
 // ---- 설정 창 --------------------------------------------------------------------------------------
 // 노션의 설정처럼 앱의 설정을 한곳에 모은다(이슈 #11). 사이드바 아래 문서 메뉴의 "설정", 사이드바 아래 톱니 단추, Ctrl+, 로 연다.
-// 왼쪽은 설정 찾기 칸과 분류(이 브라우저: 환경설정 · AI · 단축키 / 이 문서: 일반 / offidia: 정보), 오른쪽은 고른 분류의 줄이다.
+// 왼쪽은 설정 찾기 칸과 분류(이 브라우저: 환경설정 · AI · MCP · 단축키 / 이 문서: 일반 / offidia: 정보), 오른쪽은 고른 분류의 줄이다.
 // 줄 하나 = 이름 · 설명 + 오른쪽의 조작(고르기 칸 · 스위치 · 단추). 값은 저마다 원래 자리에 둔다:
-// 이 브라우저의 설정은 localStorage(테마 · 언어 · 날짜 형식 · Mermaid · AI 키 · 업데이트 확인), 문서 설정은 문서(이름 · 아이콘 · 휴지통 기한).
-// AI 프로바이더는 키 · 모델 칸을 이 창에 바로 둔다(ai-providers.js). 큰 설정(업데이트 · 구성원)은 그 대화상자를 이 창 위에 띄우고, 닫히면 줄을 다시 그린다.
+// 이 브라우저의 설정은 localStorage(테마 · 언어 · 날짜 형식 · Mermaid · AI 키 · MCP 서버 · 업데이트 확인), 문서 설정은 문서(이름 · 아이콘 · 휴지통 기한).
+// AI 프로바이더는 키 · 모델 칸을, MCP는 서버 칸을 이 창에 바로 둔다(ai-providers.js · ai-mcp.js). 큰 설정(업데이트 · 구성원)은 그 대화상자를 이 창 위에 띄우고, 닫히면 줄을 다시 그린다.
 // 창은 .modal-back 이라 전역 단축키가 쉬고, 위에 뜬 대화상자 · 메뉴 · 팝오버가 Esc 를 먼저 받는다.
 const ST = { last: 'prefs', cur: null } // cur: 떠 있는 창 { back, st(창 상태), show(분류), close(), paint() }
 const ST_SOURCE = 'https://github.com/' + UPDATE_REPO
@@ -16,6 +16,8 @@ function stPages(repaint, st) {
     { id: 'prefs', icon: 'settings', name: tt('환경설정'), sub: tt('이 브라우저에서 offidia가 보이고 움직이는 방식입니다. 이 브라우저에만 저장되고 HTML 파일에는 들어가지 않습니다.'), secs: stPrefs(repaint) },
     { id: 'ai', icon: 'sparkles', name: 'AI', sub: tt('AI 채팅(Ctrl+J)이 쓸 프로바이더와 모델입니다. 키는 이 브라우저에만 저장됩니다.'), secs: stAi(st),
       foot: tt('키는 이 브라우저에만 저장되고 HTML 파일 · 내보내기 · 사본에는 들어가지 않습니다. 로컬 파일로 열면 같은 브라우저로 연 다른 HTML 파일도 이 저장소를 함께 쓰므로, 공용 컴퓨터에서는 다 쓴 뒤 키를 지우세요.') },
+    { id: 'mcp', icon: 'globe', name: 'MCP', sub: tt('MCP 서버의 도구를 AI 채팅에 더합니다. 주소와 토큰은 이 브라우저에만 저장되고 HTML 파일 · 내보내기 · 사본에는 들어가지 않습니다. 브라우저가 서버를 직접 부르므로 서버가 이 페이지의 출처를 CORS로 허용해야 하며, AI가 보낸 인자는 그 서버로 전달됩니다.'),
+      secs: stMcp(repaint, st) },
     { id: 'keys', icon: 'keyboard', name: tt('단축키'), sub: stKeysNote(), secs: stKeys() },
     { group: tt('이 문서') },
     { id: 'doc', icon: 'file-text', name: tt('일반', null, 'settings'), sub: tt('이 문서(HTML 파일)에 함께 저장되는 설정입니다.'), secs: stDoc(repaint) },
@@ -86,6 +88,25 @@ function stAi(st) {
         { key: `ai-${r.id}-key`, name: P.local ? tt('API 키 (선택)') : tt('API 키'), desc: P.local ? null : x.info, kw: kw + ' api key', ctl: P.local ? x.keyBox : [x.keyBox, x.verify] },
         { key: `ai-${r.id}-model`, name: tt('기본 모델'), desc: x.cap, kw: kw + ' model', ctl: x.model },
       ].filter(Boolean) }
+    }),
+  ]
+}
+/** MCP: 서버마다 구획 하나(이름 · 주소 · 토큰 · 도구), 머리 오른쪽은 사용 스위치 · 삭제. 칸은 창 상태 st.mcp에 두어 다시 그려도 남고,
+ *  고치면 곧바로 저장한다(aiMcpPanel). 구획 이름은 이름 칸을 따라 바로 바뀐다(titleEl) */
+function stMcp(repaint, st) {
+  const m = st.mcp || (st.mcp = aiMcpPanel(repaint))
+  return [
+    { name: tt('서버', null, 'mcp'), rows: [
+      { key: 'mcp-add', name: tt('AI 채팅에 쓸 MCP 서버'), desc: m.status, kw: 'mcp server add', ctl: m.addBtn },
+    ] },
+    ...m.rows.map((r) => {
+      const x = r.parts, kw = 'mcp server'
+      return { name: r.title(), titleEl: x.title, cls: 'mcp-srv', data: { server: r.id }, end: [x.sw, x.del], rows: [
+        { key: `mcp-${r.id}-name`, name: tt('이름'), kw: kw + ' name', ctl: x.name },
+        { key: `mcp-${r.id}-url`, name: tt('서버 주소'), desc: x.info, kw: kw + ' url address', ctl: [x.url, x.verify] },
+        { key: `mcp-${r.id}-token`, name: tt('토큰 (선택)'), kw: kw + ' token bearer', ctl: x.keyBox },
+        { key: `mcp-${r.id}-tools`, name: tt('도구', null, 'mcp'), desc: x.tools, kw: kw + ' tools' },
+      ] }
     }),
   ]
 }
@@ -166,7 +187,7 @@ function openSettings(page) {
   if (ST.cur && ST.cur.back.isConnected) { if (page) ST.cur.show(page); return ST.cur }
   closeMenu(); closePop(); hideFmt()
   const opener = document.activeElement
-  const st = { page: page || ST.last, q: '', focus: null, ai: null } // focus: 마지막으로 초점이 있던 줄(다시 그린 뒤 그 조작으로 돌려준다). ai: AI 칸 묶음
+  const st = { page: page || ST.last, q: '', focus: null, ai: null, mcp: null } // focus: 마지막으로 초점이 있던 줄(다시 그린 뒤 그 조작으로 돌려준다). ai · mcp: AI · MCP 칸 묶음
   const search = h('input', { type: 'search', class: 'st-search', placeholder: tt('설정 찾기'), spellcheck: 'false', 'aria-label': tt('설정 찾기') })
   const nav = h('nav', { class: 'st-nav', 'aria-label': tt('설정') })
   const main = h('div', { class: 'st-main' })
@@ -175,6 +196,7 @@ function openSettings(page) {
     endRun()
     back.remove(); document.removeEventListener('keydown', onKey, true); document.body.classList.remove('st-open')
     if (st.ai) st.ai.dispose()
+    if (st.mcp) st.mcp.dispose()
     ST.cur = null
     if (opener && opener.isConnected && typeof opener.focus === 'function') opener.focus({ preventScroll: true })
   }
@@ -192,9 +214,13 @@ function openSettings(page) {
       r.desc && h('div', { class: 'st-desc' }, ...(r.desc instanceof Node ? [r.desc] : markTerms(r.desc, ws)))),
     r.ctl && h('div', { class: 'st-ctl' }, r.ctl))
   // title: 찾을 때는 분류 이름을 앞에 붙인다(같은 이름의 줄이 여러 구획에 있다: AI의 API 키 · 기본 모델)
-  const secEl = (s, ws, title = s.name) => h('section', { class: 'st-sec' + (s.note ? ' st-note' : '') + (s.cls ? ' ' + s.cls : ''), dataset: s.data || null },
-    title && (s.end ? h('div', { class: 'st-sec-head' }, h('h3', null, title), h('div', { class: 'st-sec-end' }, s.end)) : h('h3', null, title)),
-    s.rows.map((r) => rowEl(r, ws)))
+  // titleEl: 스스로 바뀌는 구획 이름(MCP 서버 이름). 찾을 때는 "분류 › 이름" 글을 쓴다
+  const secEl = (s, ws, title = s.name) => {
+    const h3 = title && h('h3', null, s.titleEl && title === s.name ? s.titleEl : title)
+    return h('section', { class: 'st-sec' + (s.note ? ' st-note' : '') + (s.cls ? ' ' + s.cls : ''), dataset: s.data || null },
+      h3 && (s.end ? h('div', { class: 'st-sec-head' }, h3, h('div', { class: 'st-sec-end' }, s.end)) : h3),
+      s.rows.map((r) => rowEl(r, ws)))
+  }
   const paint = () => {
     if (!back.isConnected) return
     // 위에 띄운 대화상자가 닫히면 초점은 body 로 떨어진다: 그때도 누른 단추로 돌려준다(찾기 칸에서 치는 중이면 두고)
