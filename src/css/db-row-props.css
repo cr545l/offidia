@@ -47,12 +47,13 @@
 .scroller .page.full-width.with-panel:not(.panel-narrow)>.row-panel{right:96px}
 .peek .page.with-panel:not(.panel-narrow)>.row-panel{top:22px;right:56px}
 .row-panel .db-prop .k{width:112px}
-/* 레이아웃 설정 팝오버 */
-.dbpop.row-layout-pop{width:400px}
+/* 레이아웃 설정 팝오버: .dbpop의 max-width(340px)를 풀어야 폭이 선다. 속성 줄은 이름 · 선택 상자 둘 · 단추 둘이라
+   이름은 글자 폭을 기준으로(flex-basis auto) 선택 상자와 함께 줄어든다 — 기준이 0이면 선택 상자가 자리를 다 가져가 이름이 안 보인다 */
+.dbpop.row-layout-pop{width:440px;max-width:calc(100vw - 16px)}
 .rlay .rl-head{display:flex;align-items:baseline;gap:8px;padding:4px 6px 6px;min-width:0}
 .rlay .rl-head .faint{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .rlay .rl-prop{display:flex;align-items:center;gap:4px;padding:2px 4px;min-width:0}
-.rlay .rl-prop .pn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.rlay .rl-prop .pn{flex:1 1 auto;min-width:40px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
 .rlay .rl-prop select{max-width:132px;font-size:12px}
 .rlay .rl-ic{padding:3px;width:24px;height:24px;display:inline-grid;place-items:center;flex:none}
 .rlay .rl-ic svg{width:13px;height:13px}
