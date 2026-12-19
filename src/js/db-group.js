@@ -1,6 +1,8 @@
 // ---- 그룹화 · 하위 그룹 ----------------------------------------------------------
-// view.group / view.subGroup = 속성 id. view.groupCfg / view.subGroupCfg = { by, step, sort, hideEmpty, collapsed: [키], hidden: [키] }
+// view.group / view.subGroup = 속성 id. view.groupCfg / view.subGroupCfg = { by, step, weekStart, sort, hideEmpty, collapsed: [키], hidden: [키] }
 //  - by: 날짜는 단위(relative·day·week·month·year), 글자는 'alpha'(첫 글자). step: 숫자 구간 크기(없으면 값 그대로).
+//  - weekStart: by가 week일 때 주의 시작 요일, 1 = 월요일(없으면 일요일). 노션처럼 보기에 저장한다: 주 그룹 키(그 주 첫날)가
+//    접기 · 숨기기로 문서에 남으므로 보는 사람의 설정에 따라 바뀌면 안 된다. 새로 "주"를 고를 때만 이 브라우저 설정(UI_WEEK_START)을 따른다.
 //  - 속성 유형을 직접 가리지 않고 opKind(필터와 같은 갈래)와 값 헬퍼(propVal·valText·fromText)를 거친다.
 const GROUP_VIEWS = new Set(['table', 'board', 'list', 'gallery', 'timeline']) // 타임라인은 그룹만(하위 그룹 없음)
 const GROUP_DATE_UNITS = [['relative', tt('상대 날짜')], ['day', tt('일', null, 'unit')], ['week', tt('주', null, 'unit')], ['month', tt('월', null, 'unit')], ['year', tt('년', null, 'unit')]]
@@ -12,6 +14,8 @@ const GROUP_TEXT_WRITE = new Set(['title', 'text', 'url', 'email', 'phone']) // 
 const DBG = { fold: new Map(), dragAt: 0 } // 문서에 넣지 않는 상태: 보기 모드에서 접은 그룹, 끌기를 끝낸 시각
 const dayShift = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d) }
 const dateUnit = (cfg) => (GROUP_DATE_UNITS.some(([k]) => k === cfg.by) ? cfg.by : 'relative')
+/** 주로 묶을 때의 시작 요일(0 일요일 · 1 월요일) */
+const groupWeekStart = (cfg) => (cfg && cfg.weekStart === 1 ? 1 : 0)
 /** 숫자로 읽기(없거나 숫자가 아니면 null) */
 function numOf(row, p) {
   const v = propVal(row, p)
@@ -31,11 +35,12 @@ function dateEndOf(row, p) {
 }
 /** 상태 속성을 상태 그룹(할 일·진행 중·완료)으로 묶는가: groupCfg.by === 'group' */
 const byStatusGroup = (p, cfg) => !!p && p.type === 'status' && !!cfg && cfg.by === 'group'
-function dateGroupKey(d, by) {
+/** 날짜 → 그룹 키. 주는 그 주 첫날(ws: 시작 요일 0 일요일 · 1 월요일) */
+function dateGroupKey(d, by, ws = 0) {
   const [y, m, dd] = d.split('-').map(Number)
   if (by === 'day') return d
   if (by === 'year') return d.slice(0, 4)
-  if (by === 'week') { const t = new Date(y, m - 1, dd); t.setDate(t.getDate() - t.getDay()); return ymd(t) } // 캘린더와 같이 일요일 시작
+  if (by === 'week') { const t = new Date(y, m - 1, dd); t.setDate(t.getDate() - weekPos(t.getDay(), ws)); return ymd(t) }
   if (by === 'relative') {
     const now = new Date(), n = Math.round((Date.UTC(y, m - 1, dd) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5)
     if (n === 0) return 'today'
@@ -54,19 +59,26 @@ function dateGroupLabel(key, by) {
   if (/^\d{4}-\d{2}$/.test(key)) return fmtYM(+key.slice(0, 4), +key.slice(5))
   return by === 'week' ? tt('{date} 주', { date: fmtDate(key) }) : fmtDate(key)
 }
-/** 그 그룹에 들어가도록 날짜를 옮긴다(되도록 요일·일·시간은 유지) */
-function dateForGroup(old, by, key) {
+/** 그 그룹에 들어가도록 날짜를 옮긴다(되도록 요일·일·시간은 유지). ws: 주의 시작 요일 */
+function dateForGroup(old, by, key, ws = 0) {
   const base = datePart(old), time = str(old).includes('T') && base ? str(old).slice(10) : ''
   const clamp = (y, m, d) => `${y}-${pad2(m)}-${pad2(Math.min(d, new Date(y, m, 0).getDate()))}`
   let out
   if (GROUP_REL[key]) out = dayShift(GROUP_REL[key][2])
   else if (/^\d{4}$/.test(key)) out = base ? clamp(+key, +base.slice(5, 7), +base.slice(8)) : `${key}-01-01`
   else if (/^\d{4}-\d{2}$/.test(key)) out = clamp(+key.slice(0, 4), +key.slice(5), base ? +base.slice(8) : 1)
-  else if (by === 'week') { const [y, m, d] = key.split('-').map(Number), t = new Date(y, m - 1, d); if (base) { const [by_, bm, bd] = base.split('-').map(Number); t.setDate(t.getDate() + new Date(by_, bm - 1, bd).getDay()) } out = ymd(t) }
+  else if (by === 'week') { const [y, m, d] = key.split('-').map(Number), t = new Date(y, m - 1, d); if (base) { const [by_, bm, bd] = base.split('-').map(Number); t.setDate(t.getDate() + weekPos(new Date(by_, bm - 1, bd).getDay(), ws)) } out = ymd(t) }
   else out = key
   return out + time
 }
 const numStep = (cfg) => (Number(cfg.step) > 0 ? Number(cfg.step) : 0)
+/** 주 시작 요일을 바꿀 때 저장된 주 키(접기 · 숨기기)를 새 주로 옮긴다. 옛 주와 가장 많이 겹치는 주 = 옛 첫날 + 3일이 든 주 */
+function regroupWeekKeys(c, ws) {
+  for (const k of ['collapsed', 'hidden']) {
+    if (!Array.isArray(c[k])) continue
+    c[k] = [...new Set(c[k].map((x) => (/^\d{4}-\d{2}-\d{2}$/.test(x) ? dateGroupKey(addDays(x, 3), 'week', ws) : x)))]
+  }
+}
 /** 행이 속하는 그룹 키들. 빈 값은 ''. 다중 선택은 옵션마다 하나씩. */
 function groupKeys(row, p, cfg) {
   const v = propVal(row, p)
@@ -76,7 +88,7 @@ function groupKeys(row, p, cfg) {
     case 'option': return [optOf(p, v) ? v : '']
     case 'multi': { const ids = (Array.isArray(v) ? v : []).filter((id) => optOf(p, id)); return ids.length ? ids : [''] }
     case 'checkbox': return [v ? '1' : '0']
-    case 'date': { const d = dateOf(row, p); return [d ? dateGroupKey(d, dateUnit(cfg)) : ''] }
+    case 'date': { const d = dateOf(row, p); return [d ? dateGroupKey(d, dateUnit(cfg), groupWeekStart(cfg)) : ''] }
     case 'number': { const n = numOf(row, p), st = numStep(cfg); return [n === null ? '' : String(st ? +(Math.floor(n / st) * st).toPrecision(12) : n)] }
     default: { const t = valText(row, p).trim(); return [t ? (cfg.by === 'alpha' ? Array.from(t)[0].toUpperCase() : t) : ''] }
   }
@@ -130,7 +142,7 @@ function groupValueFor(row, p, cfg, key, fromKey) {
     case 'date': { // 기간은 길이를 지키며 시작을 그 그룹으로 옮긴다
       if (p.type !== 'date') return undefined
       if (!key) return null
-      const r = dateRange(cur), start = dateForGroup(r ? r.start : '', dateUnit(cfg), key)
+      const r = dateRange(cur), start = dateForGroup(r ? r.start : '', dateUnit(cfg), key, groupWeekStart(cfg))
       return r && r.end ? shiftDateVal(cur, dayDiff(datePart(start), datePart(r.start))) : start
     }
     case 'number': return key === '' ? null : Number(key)
@@ -288,7 +300,12 @@ function openGroupPop(dbId, viewId, anchor) {
         line(tt('기준'), popSel(pairs, view[gk] || '', (id) => popCommit(() => { const v = V(); if (id) v[gk] = id; else delete v[gk]; delete v[ck]; dbViewFix(dbPageOf(dbId).db, v) }))))
       if (!p) return
       const kind = opKind(p)
-      if (kind === 'date') box.append(line(tt('단위'), popSel(GROUP_DATE_UNITS, dateUnit(cfg), (u) => setCfg((c) => { c.by = u; rekey(c) }))))
+      if (kind === 'date') {
+        // 새로 "주"를 고르면 이 브라우저의 주 시작 요일을 보기에 적는다(노션과 같음). 그 뒤로는 보기의 값을 쓴다
+        box.append(line(tt('단위'), popSel(GROUP_DATE_UNITS, dateUnit(cfg), (u) => setCfg((c) => { c.by = u; rekey(c); if (u === 'week' && UI_WEEK_START === 1) c.weekStart = 1; else delete c.weekStart }))))
+        if (dateUnit(cfg) === 'week') box.append(line(tt('시작 요일'), popSel([['0', fmtDow(0, 'long')], ['1', fmtDow(1, 'long')]], String(groupWeekStart(cfg)),
+          (s) => setCfg((c) => { regroupWeekKeys(c, +s); if (+s === 1) c.weekStart = 1; else delete c.weekStart }))))
+      }
       else if (kind === 'number') {
         const steps = [['0', tt('값 그대로')], ['1', '1'], ['10', '10'], ['100', '100'], ['1000', '1,000'], ['10000', '10,000']]
         if (numStep(cfg) && !steps.some(([k]) => k === String(numStep(cfg)))) steps.push([String(numStep(cfg)), String(numStep(cfg))])

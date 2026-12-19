@@ -2,7 +2,7 @@
 // 노션의 설정처럼 앱의 설정을 한곳에 모은다(이슈 #11). 사이드바 아래 문서 메뉴의 "설정", 사이드바 아래 톱니 단추, Ctrl+, 로 연다.
 // 왼쪽은 설정 찾기 칸과 분류(이 브라우저: 환경설정 · AI · 단축키 / 이 문서: 일반 / offidia: 정보), 오른쪽은 고른 분류의 줄이다.
 // 줄 하나 = 이름 · 설명 + 오른쪽의 조작(고르기 칸 · 스위치 · 단추). 값은 저마다 원래 자리에 둔다:
-// 이 브라우저의 설정은 localStorage(테마 · 언어 · 날짜 형식 · Mermaid · AI 키 · 업데이트 확인), 문서 설정은 문서(이름 · 아이콘 · 휴지통 기한).
+// 이 브라우저의 설정은 localStorage(테마 · 언어 · 날짜 형식 · 주 시작 요일 · Mermaid · AI 키 · 업데이트 확인), 문서 설정은 문서(이름 · 아이콘 · 휴지통 기한).
 // AI 프로바이더는 키 · 모델 칸을 이 창에 바로 둔다(ai-providers.js). 큰 설정(업데이트 · 구성원)은 그 대화상자를 이 창 위에 띄우고, 닫히면 줄을 다시 그린다.
 // 창은 .modal-back 이라 전역 단축키가 쉬고, 위에 뜬 대화상자 · 메뉴 · 팝오버가 Esc 를 먼저 받는다.
 const ST = { last: 'prefs', cur: null } // cur: 떠 있는 창 { back, st(창 상태), show(분류), close(), paint() }
@@ -59,6 +59,9 @@ function stPrefs(repaint) {
       regions.length > 1 && { key: 'region', name: tt('날짜 형식'), desc: tt('날짜와 시각을 적는 방식입니다. 바꾸면 창을 다시 엽니다.'), kw: 'date format region',
         ctl: stSelect(uiRegionSaved() || '', [['', tt('브라우저 설정 따르기') + ' (' + uiRegionSample(UI_REGION_AUTO) + ')'], ...regions.map((c) => [c, uiRegionName(c) + ' (' + uiRegionSample(c) + ')'])],
           async (v) => { await setUiRegion(v || null); repaint() }, { label: tt('날짜 형식') }) },
+      { key: 'week', name: tt('주 시작 요일'), desc: tt('캘린더 보기와 날짜를 고르는 달력이 이 요일부터 시작합니다. 보기를 새로 “주”로 묶을 때도 이 요일이 기본입니다. 자동은 지역에 맞춥니다.'),
+        kw: 'week start monday sunday calendar', ctl: stSelect(uiWeekSaved() || '', [['', tt('자동') + ' (' + fmtDow(UI_WEEK_AUTO, 'long') + ')'], ['sun', fmtDow(0, 'long')], ['mon', fmtDow(1, 'long')]],
+          (v) => { setUiWeekStart(v || null); repaint() }, { label: tt('주 시작 요일') }) },
     ].filter(Boolean) },
     { name: tt('다이어그램'), rows: [
       { key: 'mermaid', name: tt('Mermaid 온라인 렌더러'), kw: 'mermaid cdn',

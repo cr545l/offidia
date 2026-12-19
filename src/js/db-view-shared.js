@@ -1,6 +1,6 @@
 // ---- 차트 · 양식 · 타임라인 보기: 공용 -------------------------------------------------
 // 보기에 붙는 필드(모두 선택. 없으면 읽을 때 기본값을 쓴다 — 1.3.0 문서와 호환):
-//  - 차트:     view.chart = { kind, x, xUnit, y, agg, group, sort, omitEmpty, legend, values, grid, palette, height }
+//  - 차트:     view.chart = { kind, x, xUnit, weekStart, y, agg, group, sort, omitEmpty, legend, values, grid, palette, height } (weekStart 1 = 주 단위가 월요일 시작)
 //  - 양식:     view.form = { title, desc, fields: [{ prop, label?, desc?, required? }] }
 //  - 타임라인: view.date(시작 날짜 속성) · view.group(그룹, 선택) · view.timeline = { end, unit, cols: [속성 id], table }
 //  보기 상태(양식의 구성/작성 모드와 입력 중인 값, 타임라인 스크롤 위치)는 문서에 넣지 않는다.
@@ -73,6 +73,7 @@ function normalizeViewExtra(v, ids) {
     const c = { ...v.chart }
     for (const k of ['x', 'group']) if (c[k] && !ids.has(c[k])) delete c[k]
     if (c.y && c.y !== 'count' && !ids.has(c.y)) delete c.y
+    if (c.weekStart !== 1) delete c.weekStart
     v.chart = c
   } else delete v.chart
   if (isObj(v.form)) {

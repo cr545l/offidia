@@ -193,3 +193,35 @@ function uiRegionChoices() {
   if (!list.includes(UI_REGION_AUTO)) list.unshift(UI_REGION_AUTO)
   return list
 }
+
+// ---- 주 시작 요일: 설정 창 › 환경설정 › 주 시작 요일 (이슈 #31) ----
+// 노션처럼 사람(이 브라우저)의 설정이다. 캘린더 보기 · 날짜 고르기 · 날짜 멘션의 달력과 타임라인의 "주" 눈금이 따르고,
+// 보기를 새로 "주"로 묶을 때(그룹 · 차트 X축)의 기본값이 된다. 묶은 보기는 시작 요일을 보기에 저장한다(groupCfg.weekStart · chart.weekStart)
+// — 그룹 키(접기 · 숨기기)가 문서에 남으므로 보는 사람마다 달라지면 안 된다. 값은 노션처럼 0(일요일) · 1(월요일)만.
+// 자동 = 날짜 형식 지역의 주 정보(노션: "지역에 따라 일요일 또는 월요일"). 토요일 · 금요일에 시작하는 지역은 일요일로 둔다.
+const UI_WEEK_KEY = 'offidia:week-start'
+// 월요일에 시작하지 않는 지역(CLDR). Intl 주 정보를 주지 않는 브라우저에서만 쓴다
+const UI_WEEK_NOT_MON = new Set(('AG AS BD BR BS BT BW BZ CA CO DM DO ET GT GU HK HN ID IL IN JM JP KE KH KR LA MH MM MO MT MX MZ NI NP PA PE PH PK PR PT PY SA SG SV TH TT TW UM US VE VI WS YE ZA ZW'
+  + ' AF BH DJ DZ EG IQ IR JO KW LY OM QA SD SY MV').split(' '))
+const UI_WEEK_AUTO = (() => {
+  try {
+    const L = new Intl.Locale(UI_DATE_LOCALE), w = typeof L.getWeekInfo === 'function' ? L.getWeekInfo() : L.weekInfo
+    if (w && w.firstDay) return w.firstDay === 1 ? 1 : 0
+  } catch { /* Intl.Locale 없음 */ }
+  const r = (/-([A-Z]{2})(?:-|$)/.exec(String(UI_DATE_LOCALE)) || [])[1]
+  return r && UI_WEEK_NOT_MON.has(r) ? 0 : 1 // 지역이 없거나(es-419) 목록에 없으면 세계 기본(월요일)
+})()
+/** 고른 시작 요일('sun' · 'mon'). null = 자동(날짜 형식 따르기) */
+const uiWeekSaved = () => { try { const v = JSON.parse(localStorage.getItem(UI_WEEK_KEY) || 'null'); return v === 'sun' || v === 'mon' ? v : null } catch { return null } }
+const uiWeekOf = (v) => (v === 'mon' ? 1 : v === 'sun' ? 0 : UI_WEEK_AUTO)
+let UI_WEEK_START = uiWeekOf(uiWeekSaved())
+/** 요일(0 일 ~ 6 토)이 주의 몇 번째 칸인가(0~6). ws: 시작 요일(기본은 이 브라우저 설정) */
+const weekPos = (dow, ws = UI_WEEK_START) => (((dow - ws) % 7) + 7) % 7
+/** 주의 i번째 칸(0~6)의 요일 */
+const weekDow = (i, ws = UI_WEEK_START) => (i + ws) % 7
+function setUiWeekStart(v) {
+  const next = v === 'sun' || v === 'mon' ? v : null
+  lsSet(UI_WEEK_KEY, next)
+  UI_WEEK_START = uiWeekOf(next)
+  renderAll() // 달력은 다시 그릴 때 이 값을 읽는다(창을 다시 열 필요 없음)
+}

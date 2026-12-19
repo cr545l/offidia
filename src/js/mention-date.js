@@ -129,8 +129,8 @@ function openDateChipPop(chip) {
     // 시간은 칩에서 읽는다: 시간 칸에 친 것은 팝오버를 다시 그리지 않고 반영된다
     const withTime = (d) => { const t = (cur() || iso).slice(11); return d + (t ? 'T' + t : '') }
     const nav = (n) => { view = new Date(view.getFullYear(), view.getMonth() + n, 1); rebuildPop() }
-    const grid = h('div', { class: 'dc-grid' }, [0, 1, 2, 3, 4, 5, 6].map((i) => h('span', { class: 'dc-w' }, fmtDow(i))))
-    const first = plusDays(view, -view.getDay())
+    const grid = h('div', { class: 'dc-grid' }, [0, 1, 2, 3, 4, 5, 6].map((i) => h('span', { class: 'dc-w' }, fmtDow(weekDow(i)))))
+    const first = plusDays(view, -weekPos(view.getDay()))
     for (let i = 0; i < 42; i++) {
       const d = plusDays(first, i), k = ymd(d)
       grid.append(h('button', { type: 'button', class: 'dc-day' + (d.getMonth() !== view.getMonth() ? ' out' : '') + (k === today ? ' today' : '') + (k === day ? ' on' : ''),

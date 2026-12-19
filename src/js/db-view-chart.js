@@ -16,20 +16,21 @@ function chartCfg(dbp, view) {
   if (!props.some((p) => p.id === c.group) || c.group === c.x) c.group = ''
   if (!CHART_AGGS[c.agg]) c.agg = 'sum'
   if (!CHART_UNITS[c.xUnit]) c.xUnit = 'month'
+  c.weekStart = c.weekStart === 1 ? 1 : 0 // 주 단위의 시작 요일(1 월요일). 그룹의 weekStart와 같이 보기에 저장한다
   if (!CHART_SORTS[c.sort]) c.sort = 'default'
   if (!CHART_HEIGHTS[c.height]) c.height = 'medium'
   if (c.palette !== 'auto' && c.palette !== 'chart' && !COLOR_NAMES.includes(c.palette)) c.palette = 'auto'
   return c
 }
-function dateBucket(d, unit) {
+function dateBucket(d, unit, ws = 0) {
   const [y, m, dd] = [d.slice(0, 4), +d.slice(5, 7), +d.slice(8, 10)]
   if (unit === 'year') return { k: y, label: fmtYear(y), ord: y }
   if (unit === 'month') return { k: d.slice(0, 7), label: fmtYM(y, m), ord: d.slice(0, 7) }
-  if (unit === 'week') { const n = dayNum(d), s = dayStr(n - dayDate(n).getUTCDay()); return { k: s, label: tt('{date} 주', { date: fmtYMD(+s.slice(0, 4), +s.slice(5, 7), +s.slice(8, 10)) }), ord: s } }
+  if (unit === 'week') { const n = dayNum(d), s = dayStr(n - weekPos(dayDate(n).getUTCDay(), ws)); return { k: s, label: tt('{date} 주', { date: fmtYMD(+s.slice(0, 4), +s.slice(5, 7), +s.slice(8, 10)) }), ord: s } }
   return { k: d, label: fmtYMD(y, m, dd), ord: d }
 }
 /** 행이 속하는 묶음(들). 속성 유형을 가르지 않고 값 모양(옵션 · 날짜 · 숫자 · 글자)으로 읽는다. */
-function chartKeys(row, p, unit, byGroup = false) {
+function chartKeys(row, p, unit, byGroup = false, ws = 0) {
   const v = propVal(row, p)
   if (byGroup && p.type === 'status') { // 상태 그룹(할 일·진행 중·완료)으로 묶기
     const o = optOf(p, v), g = o && statusGroup(o)
@@ -42,7 +43,7 @@ function chartKeys(row, p, unit, byGroup = false) {
   if (p.type === 'relation') return relRows(row, p).map((r) => ({ k: 'r:' + r.id, label: r.title || tt('제목 없음'), ord: null })) // 관계형: 이어진 행마다
   if (p.type === 'files') return fileList(row, p).map((f) => ({ k: 'f:' + f.name, label: f.name, ord: null }))
   if (p.type === 'button') return []
-  if (opKind(p) === 'date') { const d = dateOf(row, p); return d ? [dateBucket(d, unit)] : [] }
+  if (opKind(p) === 'date') { const d = dateOf(row, p); return d ? [dateBucket(d, unit, ws)] : [] }
   if (effType(p) === 'checkbox') return [v ? { k: 'b:1', label: tt('체크됨'), ord: 0 } : { k: 'b:0', label: tt('체크 안 됨'), ord: 1 }]
   if (opKind(p) === 'number') { const n = Number(v); return v === '' || v == null || !Number.isFinite(n) ? [] : [{ k: 'n:' + n, label: valText(row, p) || String(n), ord: n }] }
   const t = valText(row, p)
@@ -66,9 +67,9 @@ function chartData(dbp, rows, c) {
   for (const row of rows) {
     let n = 1
     if (yp) { const raw = propVal(row, yp); n = typeof raw === 'number' ? raw : parseNum(valText(row, yp)); if (n == null || !Number.isFinite(n)) continue }
-    let xs = chartKeys(row, xp, c.xUnit, !!c.byGroup)
+    let xs = chartKeys(row, xp, c.xUnit, !!c.byGroup, c.weekStart)
     if (!xs.length) { if (c.omitEmpty) continue; xs = [{ k: '', label: tt('{prop} 없음', { prop: xp.name }), ord: null, empty: true }] }
-    let ss = gp ? chartKeys(row, gp, c.xUnit, !!c.byGroup) : [{ k: '', label: yLabel, ord: 0 }]
+    let ss = gp ? chartKeys(row, gp, c.xUnit, !!c.byGroup, c.weekStart) : [{ k: '', label: yLabel, ord: 0 }]
     if (!ss.length) ss = [{ k: '', label: tt('{prop} 없음', { prop: gp.name }), ord: null, empty: true }]
     for (const x of xs) {
       let cat = cats.get(x.k)
@@ -396,13 +397,22 @@ function chartView(dbp, view, rows, edit) {
 }
 function chartSettings(box, dbp, view, dbId, viewId) {
   const c = chartCfg(dbp, view), props = dbp.db.props
-  const set = (patch) => popCommit(() => { const d = dbPageOf(dbId), v = viewOf(dbId, viewId); if (v) v.chart = { ...chartCfg(d, v), ...patch } })
+  const set = (patch) => popCommit(() => {
+    const d = dbPageOf(dbId), v = viewOf(dbId, viewId)
+    if (!v) return
+    v.chart = { ...chartCfg(d, v), ...patch }
+    if (v.chart.weekStart !== 1) delete v.chart.weekStart // 일요일(기본)은 적지 않는다
+  })
   const xp = propById(dbp, c.x)
   box.append(h('div', { class: 'sec' }, tt('차트 종류')),
     h('div', { class: 'layouts' }, Object.entries(CHART_KINDS).map(([k, x]) => h('button', { class: 'lay' + (k === c.kind ? ' on' : ''), type: 'button', dataset: { kind: k }, onmousedown: (e) => e.preventDefault(), onclick: () => set({ kind: k }) }, h('span', null, svgIcon(x.icon)), x.label))),
     h('div', { class: 'sec' }, tt('데이터')),
     setRow(c.kind === 'donut' ? tt('조각 기준') : tt('X축'), popSel(propPairs(props.filter((p) => p.type !== 'button')), c.x, (x) => set({ x }))))
-  if (opKind(xp) === 'date') box.append(setRow(tt('날짜 단위'), popSel(Object.entries(CHART_UNITS), c.xUnit, (xUnit) => set({ xUnit }))))
+  if (opKind(xp) === 'date') {
+    // 새로 "주"를 고르면 이 브라우저의 주 시작 요일을 보기에 적는다(노션 차트 X축 "주별"과 같음)
+    box.append(setRow(tt('날짜 단위'), popSel(Object.entries(CHART_UNITS), c.xUnit, (xUnit) => set({ xUnit, weekStart: xUnit !== 'week' ? 0 : c.xUnit === 'week' ? c.weekStart : UI_WEEK_START }))))
+    if (c.xUnit === 'week') box.append(setRow(tt('시작 요일'), popSel([['0', fmtDow(0, 'long')], ['1', fmtDow(1, 'long')]], String(c.weekStart), (s) => set({ weekStart: +s }))))
+  }
   if (xp.type === 'status' || (propById(dbp, c.group) || {}).type === 'status') box.append(setToggle(tt('상태 그룹으로 묶기 (할 일·진행 중·완료)'), !!c.byGroup, (byGroup) => set({ byGroup })))
   box.append(setRow(c.kind === 'donut' ? tt('값') : tt('Y축'), popSel([['count', tt('개수')], ...propPairs(props.filter((p) => opKind(p) === 'number'))], c.y, (y) => set({ y }))))
   if (c.y !== 'count') box.append(setRow(tt('계산'), popSel(Object.entries(CHART_AGGS), c.agg, (agg) => set({ agg }))))

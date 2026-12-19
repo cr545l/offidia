@@ -27,9 +27,9 @@ function calendarView(dbp, view, rows, edit) {
   }
   const spanKey = (r) => { const v = propVal(r, dp), a = datePart(v); return a === dateEndPart(v) ? '9' : '0' + a } // 기간 일정을 위에, 먼저 시작한 것부터(띠가 날마다 같은 줄에 오게)
   for (const list of byDay.values()) list.sort((x, y) => spanKey(x).localeCompare(spanKey(y)))
-  const first = new Date(Y, M, 1), start = new Date(Y, M, 1 - first.getDay())
-  const weeks = Math.ceil((first.getDay() + new Date(Y, M + 1, 0).getDate()) / 7)
-  const grid = h('div', { class: 'db-cal' }, [0, 1, 2, 3, 4, 5, 6].map((i) => h('div', { class: 'dow' }, fmtDow(i))))
+  const lead = weekPos(new Date(Y, M, 1).getDay()), start = new Date(Y, M, 1 - lead) // 주 시작 요일은 이 브라우저 설정(일요일 · 월요일)
+  const weeks = Math.ceil((lead + new Date(Y, M + 1, 0).getDate()) / 7)
+  const grid = h('div', { class: 'db-cal' }, [0, 1, 2, 3, 4, 5, 6].map((i) => h('div', { class: 'dow' }, fmtDow(weekDow(i)))))
   const today = ymd(now)
   for (let i = 0; i < weeks * 7; i++) {
     const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i), k = ymd(d)

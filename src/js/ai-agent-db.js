@@ -629,7 +629,14 @@ function aiApplyView(dbp, v, s) {
   if (s.date) v.date = s.date
   if (s.hidden) v.hidden = s.hidden
   if (s.settings) {
+    const was = { groupCfg: v.groupCfg, subGroupCfg: v.subGroupCfg, chart: v.chart }
     for (const [k, x] of Object.entries(s.settings)) { if (x === null) delete v[k]; else v[k] = x }
+    for (const k of ['groupCfg', 'subGroupCfg', 'chart']) { // "주"로 묶는데 시작 요일을 안 주면: 이미 주로 묶여 있던 값, 아니면 이 브라우저 설정(사람이 고를 때와 같다)
+      const x = s.settings[k], unit = k === 'chart' ? 'xUnit' : 'by', old = was[k]
+      if (!isObj(x) || x[unit] !== 'week' || x.weekStart !== undefined) continue
+      const ws = isObj(old) && old[unit] === 'week' ? (old.weekStart === 1 ? 1 : 0) : UI_WEEK_START
+      if (ws === 1) v[k].weekStart = 1
+    }
     const nv = ((normalizeDb({ props: dbp.db.props, views: [cloneJson(v)] }) || {}).views || [])[0]
     if (nv) { for (const k of Object.keys(v)) delete v[k]; Object.assign(v, nv) }
   }
@@ -666,8 +673,8 @@ const AI_VIEW_ITEM = { type: 'object', properties: {
   hidden_properties: { type: 'array', items: { type: 'string' } },
   settings: { type: 'object', description: 'Other view settings, in the shape read_page shows (properties by name; null removes one): '
     + 'widths {Property: px}; order [Property…] (column order); calc {Property: count_all|count_values|unique|empty|not_empty|percent_empty|percent_not_empty|sum|average|median|min|max|range|earliest|latest|date_range|checked|unchecked|percent_checked|percent_unchecked} (footer); '
-    + 'groupCfg {by: relative|day|week|month|year|group|alpha, step, sort: asc|desc, hideEmpty, collapsed, hidden}; subGroup Property; subGroupCfg; open center|full (how rows open); card small|large and cover none|FilesProperty (gallery); feed {body: false}; '
-    + 'chart {kind: bar|hbar|line|donut, x: Property, xUnit: day|week|month|year, y: count|NumberProperty, agg: sum|avg|min|max, group: Property, sort: default|value_desc|value_asc|name_asc|name_desc, omitEmpty, legend, values, grid, height: small|medium|large}; '
+    + 'groupCfg {by: relative|day|week|month|year|group|alpha, weekStart: 0|1 (by week: week starts Sunday|Monday; omit to keep the current one or use the user\'s setting), step, sort: asc|desc, hideEmpty, collapsed, hidden}; subGroup Property; subGroupCfg; open center|full (how rows open); card small|large and cover none|FilesProperty (gallery); feed {body: false}; '
+    + 'chart {kind: bar|hbar|line|donut, x: Property, xUnit: day|week|month|year, weekStart: 0|1 (like groupCfg), y: count|NumberProperty, agg: sum|avg|min|max, group: Property, sort: default|value_desc|value_asc|name_asc|name_desc, omitEmpty, legend, values, grid, height: small|medium|large}; '
     + 'form {title, desc, fields: [{property, label?, desc?, required?}]}; timeline {unit: day|week|month|quarter|year, end: DateProperty, table: bool, cols: [Property…], deps: false}; sub parents|flat (sub-items display); '
     + 'limit 10|25|50|100 (load limit of a database placed in a page — table, board, list, gallery, feed, timeline: rows drawn before a "Load more" button, per group or board column; '
     + 'unset means 50, board 25, feed 10; a database opened as a full page always shows every row).' } } }
