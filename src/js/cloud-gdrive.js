@@ -53,7 +53,10 @@ async function gdStat(ref, signal) {
 /** 5MB가 넘는 파일: 이어 올리기 주소를 받아 내용을 한 번에 보낸다. onProgress(sent, total): 올린 바이트(저장 진행) */
 async function gdResumable(method, url, meta, text, onProgress) {
   const start = await gdCall(url, { method, headers: { 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': 'text/html' }, body: JSON.stringify(meta) }, tt('이어 올리기', null, 'op'))
-  const loc = start.headers.get('location')
+  // 이어 올리기 주소는 Location 머리글로 온다. 브라우저가 그 머리글을 못 읽으면(CORS로 내보이지 않으면) Google이 늘 내보이는
+  // X-GUploader-UploadID로 같은 주소(시작 주소 + upload_id)를 만든다 — 실제 API로 확인: tests/live/gdrive.js
+  const uid = start.headers.get('x-guploader-uploadid')
+  const loc = start.headers.get('location') || (uid ? url + '&upload_id=' + encodeURIComponent(uid) : '')
   if (!loc) throw new Error(tt('Google Drive가 이어 올리기 주소를 주지 않았습니다(5MB가 넘는 파일)'))
   return gdCheck(await cloudFetch(loc, { method: 'PUT', timeout: CLOUD_UPLOAD_TIMEOUT, progress: onProgress, headers: { 'Content-Type': 'text/html; charset=UTF-8' }, body: text }), tt('이어 올리기', null, 'op')).json()
 }

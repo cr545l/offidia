@@ -148,13 +148,13 @@ withDoc('demo-edited.html', DOC.replace('단순한 것이 오래 간다.', '단�
     // ---- 호스팅 데모도 브라우저 언어로 열린다(“브라우저 설정 따르기”) ----
     for (const file of ['hosted.html', 'hosted-old.html']) {
       const got = []
-      for (const locale of ['ko-KR', 'ja-JP', 'zh-CN', 'fr-FR']) {
+      for (const locale of ['ko-KR', 'ja-JP', 'zh-CN', 'es-ES', 'fr-FR', 'de-DE']) {
         const T = await open(file, locale)
         got.push([locale, ...(await T.ev('[UI_LANG, S.doc.pages[0].title]'))])
         await T.ctx.close()
       }
       eq(`${file}: 호스팅 데모는 브라우저 언어로(모르는 언어는 영어)`, got,
-        [['ko-KR', 'ko', '시작하기'], ['ja-JP', 'ja', 'はじめに'], ['zh-CN', 'zh', '快速上手'], ['fr-FR', 'en', 'Getting started']])
+        [['ko-KR', 'ko', '시작하기'], ['ja-JP', 'ja', 'はじめに'], ['zh-CN', 'zh', '快速上手'], ['es-ES', 'es', 'Primeros pasos'], ['fr-FR', 'fr', 'Premiers pas'], ['de-DE', 'en', 'Getting started']])
     }
     {
       // 언어를 영어로 골랐다가 “브라우저 설정 따르기”를 고르면 한국어 브라우저에서는 한국어로 돌아온다.

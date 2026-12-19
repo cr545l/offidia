@@ -72,8 +72,8 @@ const DOC = { format: 'offidia/notes', version: 1, title: 'Workspace', home: 'h'
       await T.ctx.close()
     }
     {
-      const T = await open('fr-FR')
-      eq('지원하지 않는 언어(프랑스어) → en', await T.ev(() => window.__ev('UI_LANG')), 'en')
+      const T = await open('de-DE')
+      eq('지원하지 않는 언어(독일어) → en', await T.ev(() => window.__ev('UI_LANG')), 'en')
       await T.ctx.close()
     }
     // ---- 지역 형식: 브라우저 지역(en-AU · en-GB)을 따르고, 고른 값이 앞선다 ----

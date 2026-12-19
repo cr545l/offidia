@@ -11,7 +11,7 @@ const GID = 'test-client.apps.googleusercontent.com', GSECRET = 'GOCSPX-test-sec
 const GID_WEB = 'web-client.apps.googleusercontent.com' // 있는 클라이언트지만 유형이 "웹 애플리케이션"
 const IGNORE = /ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED|ERR_FILE_NOT_FOUND|status of (400|401|404|409|428|503)/
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type, dropbox-api-arg, x-upload-content-type',
-  'access-control-allow-methods': 'GET, POST, PATCH, PUT, OPTIONS', 'access-control-expose-headers': 'dropbox-api-result, location' }
+  'access-control-allow-methods': 'GET, POST, PATCH, PUT, OPTIONS', 'access-control-expose-headers': 'dropbox-api-result, location, x-guploader-uploadid' }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 async function until(fn, ms = 8000) { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await fn()) return true; await sleep(40) } return false }
 const b64url = (buf) => buf.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
@@ -148,7 +148,9 @@ function fakeGoogle() {
       const uid = 'U' + G.seq++, id = mm[1] ? decodeURIComponent(mm[1]) : null
       if (id && !G.files.get(id)) return send(route, 404, notFound)
       G.sessions.set(uid, { id, md: JSON.parse(req.postData() || '{}') })
-      return route.fulfill({ status: 200, headers: { ...CORS, location: 'https://www.googleapis.com' + P + '?uploadType=resumable&upload_id=' + uid }, body: '' })
+      // 실제 Google은 X-GUploader-UploadID를 늘 내보인다. noLocation: 브라우저가 Location을 못 읽는 경우(앱은 upload_id로 주소를 만든다)
+      const loc = G.noLocation ? null : 'https://www.googleapis.com' + P + url.search + '&upload_id=' + uid
+      return route.fulfill({ status: 200, headers: { ...CORS, 'x-guploader-uploadid': uid, ...(loc ? { location: loc } : null) }, body: '' })
     }
     if (P === '/drive/v3/about') return send(route, 200, { user: { displayName: 'Me', emailAddress: 'me@gmail.com' } })
     if (P === '/drive/v3/files' && m === 'GET') {
@@ -642,12 +644,13 @@ function fakeGoogle() {
   ok((await gdoc()).includes('MARK-DRIVE-SEED'), 'google: its content is shown')
   eq('google: link kept under this HTML file\'s own start id', (await gls('offidia:cloud-link:' + gHome) || {}).id, gf.id)
 
-  // 편집 → 쓰기 직전 버전 확인 + media 업로드
+  // 편집 → 쓰기 직전 버전 확인 + 업로드. 5MB 이하는 media 한 번에, 넘으면 이어 올리기(resumable) — 앱만으로도 5MB를 넘을 수 있다(언어 사전이 늘면)
   await gadd('MARK-G1')
   ok(await until(() => gf.content.includes('MARK-G1')), 'google: edit uploaded')
   const lastPatch = G.log.map((l, i) => [l, i]).filter(([l]) => l.m === 'PATCH').pop()
   const before = G.log.slice(0, lastPatch[1]).reverse().find((l) => l.path === '/drive/v3/files/' + gf.id)
-  ok(lastPatch && /uploadType=media/.test(lastPatch[0].q) && before && /fields=/.test(before.q), 'google: version checked right before a media upload', lastPatch && lastPatch[0].q)
+  const upKind = Buffer.byteLength(gf.content, 'utf8') > 5 * 1024 * 1024 ? 'resumable' : 'media'
+  ok(lastPatch && lastPatch[0].q.includes('uploadType=' + upKind) && before && /fields=/.test(before.q), `google: version checked right before the upload (${upKind})`, lastPatch && lastPatch[0].q)
   // 다른 기기의 수정 → 반영
   G.change(gf, gf.content.replace('MARK-G1', 'MARK-G-REMOTE'))
   ok(await until(async () => (await gdoc()).includes('MARK-G-REMOTE')), 'google: remote change appears here')
@@ -672,13 +675,30 @@ function fakeGoogle() {
   eq('google reload: the linked Drive document is loaded', await gp.evaluate(() => window.offidia.doc().docId), 'drive-doc-1')
   ok((await gdoc()).includes('MARK-G-OTHER'), 'google reload: latest Drive content')
   eq('google reload: no dialog', await gp.evaluate(() => !!document.querySelector('.modal-back')), false)
+  // 5MB 아래 파일은 한 요청으로 올린다(만들기 multipart · 쓰기 media). 앱만으로 5MB를 넘으면 위의 편집은 이 길을 타지 않아 작은 파일로 따로 본다
+  const n0 = G.log.length
+  const smallId = await gev(`(async () => { const m = await CLOUD.gdrive.create('small.html', '<p>SMALL-1</p>'); await CLOUD.gdrive.write({ id: m.id }, '<p>SMALL-2</p>', m.rev); return m.id })()`)
+  const sLog = G.log.slice(n0)
+  ok(sLog.some((l) => l.m === 'POST' && /uploadType=multipart/.test(l.q)) && sLog.some((l) => l.m === 'PATCH' && /uploadType=media/.test(l.q)) && !sLog.some((l) => /uploadType=resumable/.test(l.q)),
+    'google: a file under 5MB goes up in one request (multipart create, media write)', sLog.map((l) => l.m + ' ' + l.q))
+  eq('google: the small file holds what was written', (G.files.get(smallId) || {}).content, '<p>SMALL-2</p>')
+  G.files.delete(smallId) // 다른 파일 목록에 섞이지 않게
   // 5MB가 넘는 파일(그림이 든 문서 등): 한 번에 올리지 않고 이어 올리기(resumable)로
   await gev('Object.assign(CLOUD_PACE, { write: 120, max: 500, again: 120, retry: 300, poll: 250 })')
+  const nBig = G.log.length // 앞의 보통 편집도 이어 올리기일 수 있어 큰 파일을 넣은 뒤의 기록만 본다
   await gp.evaluate(() => { const d = window.offidia.doc(); d.pages.push({ id: 'big-page', title: 'BIG', icon: '', parent: null, blocks: [{ id: 'big-1', type: 'p', html: 'MARK-BIG ' + 'x'.repeat(5400000) }] }); return window.offidia.loadDoc(d) })
   ok(await until(() => gf.content.includes('MARK-BIG'), 20000), 'google: a file over 5MB is saved')
-  const resum = G.log.filter((l) => /uploadType=resumable/.test(l.q))
+  const resum = G.log.slice(nBig).filter((l) => /uploadType=resumable/.test(l.q))
   ok(resum.some((l) => l.m === 'PATCH' && !/upload_id/.test(l.q)) && resum.some((l) => l.m === 'PUT' && /upload_id=/.test(l.q) && !l.auth), 'google: over 5MB uses resumable upload (session, then PUT without the token)', resum.map((l) => l.m + ' ' + l.q))
-  ok(!G.log.some((l) => l.m === 'PATCH' && /uploadType=media/.test(l.q) && l.at > resum[0].at), 'google: no simple upload for the big file')
+  ok(!G.log.slice(nBig).some((l) => l.m === 'PATCH' && /uploadType=media/.test(l.q)), 'google: no simple upload for the big file')
+  // 브라우저가 Location 머리글을 못 읽어도(CORS로 내보이지 않으면) X-GUploader-UploadID로 주소를 만들어 저장한다
+  G.noLocation = true
+  const nNoLoc = G.log.length
+  await gadd('MARK-NO-LOCATION')
+  ok(await until(() => gf.content.includes('MARK-NO-LOCATION'), 20000), 'google: saved even when the Location header is not readable')
+  const put = G.log.slice(nNoLoc).find((l) => l.m === 'PUT')
+  ok(put && /uploadType=resumable/.test(put.q) && /upload_id=U\d+/.test(put.q) && !put.auth, 'google: without Location the upload URL is built from X-GUploader-UploadID', put && put.q)
+  G.noLocation = false
   ok(!B.errs.length, 'no console errors (Google)', B.errs.slice(0, 6))
 
   // ================= 파일에 직접 쓸 수 있는 브라우저: 연결 안내에 "클라우드…" =================
