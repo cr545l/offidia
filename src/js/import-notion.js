@@ -1434,6 +1434,7 @@ function notionViewOf(C, nd, nv) {
     const c = {}
     if (g.group_by === 'group' && p.type === 'status') c.by = 'group'
     else if (NOTION_GROUP_BY[g.group_by] && p.type === 'date') c.by = NOTION_GROUP_BY[g.group_by]
+    if (c.by === 'week' && Number(g.start_day_of_week) === 1) c.weekStart = 1 // 0 일요일 · 1 월요일(노션 보기의 "한 주를 시작할 요일")
     if (Number(g.range_size) > 0) c.step = Number(g.range_size)
     const so = isObj(g.sort) ? g.sort.type : ''
     if (so === 'ascending') c.sort = 'asc'; else if (so === 'descending') c.sort = 'desc'

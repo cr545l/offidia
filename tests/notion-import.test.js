@@ -198,6 +198,7 @@ V(DB_TASKS, DS_TASKS, 'Cal', 'calendar', { date_property_id: 'du', view_range: '
 V(DB_TASKS, DS_TASKS, 'By project', 'table', { group_by: { type: 'relation', property_id: 'pr', sort: { type: 'ascending' }, hide_empty_groups: true } })
 V(DB_TASKS, DS_TASKS, 'Places', 'map', {})
 V(DB_TASKS, DS_TASKS, 'Plan', 'timeline', { date_property_id: 'du', preference: { zoom_level: 'week' }, show_table: true, table_properties: [{ property_id: 'st%3A', visible: true }, { property_id: 'title', visible: true }] })
+V(DB_TASKS, DS_TASKS, 'Weeks', 'list', { group_by: { type: 'date', property_id: 'du', group_by: 'week', start_day_of_week: 1, sort: { type: 'ascending' } } }) // 노션 보기의 "한 주를 시작할 요일"(이슈 #31)
 V(DB_PROJ, DS_PROJ, 'Projects', 'table', {})
 V(DB_PROJ, DS_TASKS, 'Tasks of projects', 'table', {}) // 다른 데이터베이스(Tasks)를 비추는 보기
 V(DB_LINK, DS_TASKS, 'Open tasks', 'table', {}, { filter: { property: 'Status', status: { does_not_equal: 'Done' } }, sorts: [{ property: 'Name', direction: 'ascending' }] })
@@ -420,7 +421,7 @@ function fakeNotion() {
 
   // ---- 보기 ----
   const tv = tasks.db.views, vb = (name) => tv.find((v) => v.name === name)
-  eq('views: names and types in Notion order (map → table)', tv.map((v) => [v.name, v.type]), [['All', 'table'], ['Board', 'board'], ['Cal', 'calendar'], ['By project', 'table'], ['Places', 'table'], ['Plan', 'timeline']])
+  eq('views: names and types in Notion order (map → table)', tv.map((v) => [v.name, v.type]), [['All', 'table'], ['Board', 'board'], ['Cal', 'calendar'], ['By project', 'table'], ['Places', 'table'], ['Plan', 'timeline'], ['Weeks', 'list']])
   const all = vb('All')
   eq('view: sort by name', all.sorts, [{ prop: props.Due.id, desc: true }])
   eq('view: "or" filter with a relative date and a checkbox (by property id)', [all.filterOp, all.filters], ['or', [{ prop: props.Due.id, op: 'after', value: 'one_week_ago' }, { prop: props.Done.id, op: 'unchecked', value: '' }]])
@@ -433,6 +434,7 @@ function fakeNotion() {
   eq('view: grouped by relation, ascending, empty groups hidden', [vb('By project').group, vb('By project').groupCfg], [props.Project.id, { sort: 'asc', hideEmpty: true }])
   const pl = vb('Plan')
   eq('view: timeline date · zoom · table columns', [pl.date, pl.timeline.unit, pl.timeline.cols], [props.Due.id, 'week', [props.Status.id]])
+  eq('view: grouped by week starting on Monday (start_day_of_week 1)', [vb('Weeks').group, vb('Weeks').groupCfg], [props.Due.id, { by: 'week', weekStart: 1, sort: 'asc' }])
   eq('views: other database keeps only its own views', projects.db.views.map((v) => v.name), ['Projects'])
 
   // ---- 구성원 · 작성자 · 멘션 · 댓글 ----

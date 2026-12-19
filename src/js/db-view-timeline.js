@@ -39,7 +39,7 @@ function tlSetSpan(row, dp, ep, s, e) {
 }
 function tlFloor(n, unit) {
   const d = dayDate(n), y = d.getUTCFullYear(), m = d.getUTCMonth()
-  if (unit === 'week') return n - d.getUTCDay()
+  if (unit === 'week') return n - weekPos(d.getUTCDay()) // 주 눈금은 이 브라우저의 주 시작 요일부터
   if (unit === 'month') return Math.round(Date.UTC(y, m, 1) / 864e5)
   if (unit === 'quarter') return Math.round(Date.UTC(y, m - (m % 3), 1) / 864e5)
   if (unit === 'year') return Math.round(Date.UTC(y, 0, 1) / 864e5)

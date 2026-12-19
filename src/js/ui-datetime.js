@@ -104,8 +104,8 @@ const calOk = (inp, k) => !((inp.min && k < inp.min) || (inp.max && k > inp.max)
 function calRender(direction = 0) {
   const st = dtMenu, inp = st.inp, view = st.view, today = ymd(new Date()), cur = inp.value
   const nav = (n) => { st.view = new Date(view.getFullYear(), view.getMonth() + n, 1); calRender(n) }
-  const grid = h('div', { class: 'dc-grid' }, [0, 1, 2, 3, 4, 5, 6].map((i) => h('span', { class: 'dc-w' }, fmtDow(i))))
-  const first = plusDays(view, -view.getDay())
+  const grid = h('div', { class: 'dc-grid' }, [0, 1, 2, 3, 4, 5, 6].map((i) => h('span', { class: 'dc-w' }, fmtDow(weekDow(i)))))
+  const first = plusDays(view, -weekPos(view.getDay()))
   for (let i = 0; i < 42; i++) {
     const d = plusDays(first, i), k = ymd(d)
     grid.append(h('button', { type: 'button', tabindex: '-1', disabled: !calOk(inp, k), 'data-day': k,
@@ -148,7 +148,7 @@ function calKeydown(e) {
     const n = e.key === 'PageUp' ? -1 : 1, d = new Date(at.getFullYear(), at.getMonth() + n, 1)
     d.setDate(Math.min(at.getDate(), new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()))
     move(d)
-  } else if (e.key === 'Home' || e.key === 'End') { stop(); move(plusDays(at, e.key === 'Home' ? -at.getDay() : 6 - at.getDay())) }
+  } else if (e.key === 'Home' || e.key === 'End') { stop(); move(plusDays(at, e.key === 'Home' ? -weekPos(at.getDay()) : 6 - weekPos(at.getDay()))) }
   else if (e.key === 'Enter' || e.key === ' ') { stop(); calPick(st.at) }
   else if (e.key === 'Escape') { stop(); closeMenu() }
   else if (e.key === 'Tab') closeMenu()

@@ -146,6 +146,7 @@ function normGroupCfg(c) {
   const out = {}
   if (typeof c.by === 'string' && c.by) out.by = c.by
   if (Number.isFinite(c.step) && c.step > 0) out.step = c.step
+  if (c.weekStart === 1 && c.by === 'week') out.weekStart = 1
   if (c.sort === 'asc' || c.sort === 'desc') out.sort = c.sort
   if (c.hideEmpty) out.hideEmpty = true
   for (const k of ['collapsed', 'hidden']) { const a = (Array.isArray(c[k]) ? c[k] : []).filter((x) => typeof x === 'string'); if (a.length) out[k] = a }
