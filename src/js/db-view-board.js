@@ -39,12 +39,14 @@ function boardColValue(gp, colId, cur = null) {
   return ((gp.options || []).find((x) => statusGroup(x) === g) || {}).id || null
 }
 function card(dbp, view, r, shown, edit, cls) {
-  const t = h('div', { class: 'ct' }, renderValue(r, propById(dbp, 'title'), { links: false })) // 카드를 누르면 행이 열린다(편집 모드에서는 끌기)
+  const tp = propById(dbp, 'title'), t = h('div', { class: 'ct' }, renderValue(r, tp, { links: false })) // 카드를 누르면 행이 열린다(편집 모드에서는 끌기)
   if (!r.title) t.append(h('span', { class: 'faint' }, tt('제목 없음')))
+  const tcopy = copyValueBtn(r, tp) // 줄마다 복사 단추(이슈 #30)
+  if (tcopy) t.append(tcopy)
   const el = h('div', { class: cls, dataset: { row: r.id } }, t)
   for (const p of shown) {
     if (isEmptyVal(r, p)) continue
-    el.append(h('div', { class: 'cp t-' + p.type, title: p.name }, renderValue(r, p)))
+    el.append(h('div', { class: 'cp t-' + p.type, title: p.name }, renderValue(r, p), copyValueBtn(r, p)))
   }
   hierBadge(dbp, r, el)
   if (edit) el.append(rowMoreBtn(r.id)) // 노션처럼 마우스를 올리면 오른쪽 위에 ⋯(복제·삭제 등)

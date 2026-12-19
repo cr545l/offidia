@@ -1497,6 +1497,8 @@ I18N.en = {
   '데이터베이스 검색': 'Search database',
   '+ 정렬 추가': '+ Add a sort',
   '그룹 {name}': '{name} group',
+  '클립보드에 복사': 'Copy to clipboard',
+  '클립보드에 복사했습니다': 'Copied to clipboard',
 
   // db-view-table.js
   '눌러서 속성 편집': 'Click to edit property',

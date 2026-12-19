@@ -1502,6 +1502,8 @@ I18N.es = {
   '데이터베이스 검색': 'Buscar en la base de datos',
   '+ 정렬 추가': '+ Añadir una ordenación',
   '그룹 {name}': 'Grupo {name}',
+  '클립보드에 복사': 'Copiar al portapapeles',
+  '클립보드에 복사했습니다': 'Copiado al portapapeles',
 
   // db-view-table.js
   '눌러서 속성 편집': 'Haz clic para editar la propiedad',
