@@ -4,7 +4,7 @@
 const modeKey = () => 'offidia:mode:' + S.doc.docId
 function setMode(m) {
   if (S.mode === m) return
-  endRun(); closeMenu(); closePop(); hideFmt(); clearBlockSel(); hideGutter()
+  endRun(); closeMenu(); closePop(); hideFmt(); hideLinkPop(); closeLinkEdit(); clearBlockSel(); hideGutter()
   S.mode = m
   // 파일에 연결된 편집만 기억한다: 다음에 열 때 권한이 살아 있으면 바로 편집 모드로 이어진다
   lsSet(modeKey(), m === 'edit' && (F.handle || window.offidiaMobile) ? 'edit' : null)

@@ -624,7 +624,7 @@ I18N.en = {
   '댓글 (Ctrl+Shift+M)': 'Comment (Ctrl+Shift+M)',
   '수식으로 (Ctrl+Shift+E) — 고른 글자를 TeX 수식으로': 'Equation (Ctrl+Shift+E) — turn the selected text into a TeX equation',
   '글자 색 · 배경 색': 'Text color · Background color',
-  '링크 주소 (비우면 링크 제거)': 'Link URL (leave empty to remove the link)',
+  '링크 주소 또는 페이지 검색 (비우면 링크 제거)': 'Paste a link or search pages (leave empty to remove the link)',
 
   // ui-color.js
   '회색': 'Gray',
@@ -2307,6 +2307,13 @@ I18N.en = {
   '“{title}” 새 페이지': 'New page “{title}”',
   '이 페이지 아래에 만들고 링크': 'Create inside this page and link to it',
 
+  // link-hover.js
+  '링크를 복사했습니다': 'Copied link.',
+  '다른 페이지나 주소로 바꾸기': 'Change to another page or URL',
+  '링크 주소 또는 페이지 검색': 'Paste a link or search pages',
+  '페이지 또는 URL': 'Page or URL',
+  '링크 제목': 'Link title',
+  '링크 제거': 'Remove link',
   // mention-date.js
   '당일 (오전 9시)': 'On the day (9 AM)',
   '하루 전 (오전 9시)': '1 day before (9 AM)',
@@ -3254,7 +3261,7 @@ I18N.en = {
   '문서를 나눴습니다': 'Document split',
   '새 문서 {n}개를 ‘{dir}’ 폴더에 저장했습니다.': 'Saved {n} new documents in the ‘{dir}’ folder.',
   '새 문서 {n}개를 내려받았습니다.': 'Downloaded {n} new documents.',
-  '이 문서는 {before}에서 {after}가 됐습니다. 옮긴 페이지 자리에는 그 파일로 가는 링크를 남겼습니다(편집 모드에서는 Ctrl+클릭으로 엽니다).': 'This document went from {before} to {after}. Each moved page was replaced with a link to its file (Ctrl+click to open it in edit mode).',
+  '이 문서는 {before}에서 {after}가 됐습니다. 옮긴 페이지 자리에는 그 파일로 가는 링크를 남겼습니다.': 'This document went from {before} to {after}. Each moved page was replaced with a link to its file.',
   '실행 취소(Ctrl+Z)로 이 문서의 변경은 되돌릴 수 있습니다. 저장한 파일은 그대로 남습니다.': 'Undo (Ctrl+Z) reverts the changes to this document. The saved files stay.',
 
   // drop-files.js

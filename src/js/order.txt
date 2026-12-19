@@ -111,6 +111,7 @@ code-highlight.js
 block-code.js
 block-mermaid.js
 mention-page.js
+link-hover.js
 mention-date.js
 backlinks.js
 block-extra-common.js

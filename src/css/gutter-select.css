@@ -19,7 +19,7 @@ body.sel-dragging .page,body.sel-dragging .page *,body.block-dragging .page,body
 .editing .txt:empty:focus::before,.editing .blk[data-type^=h] .txt:empty::before{content:attr(data-ph);color:var(--faint);pointer-events:none}
 :is(.txt,.fxr) a{color:inherit;text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:2px}
 :is(.txt,.fxr) a:hover{text-decoration-color:var(--fg)}
-.editing .txt a{cursor:text}
+.editing .txt a{cursor:pointer}
 :is(.txt,.fxr) code{font-family:var(--mono);font-size:.85em;background:var(--code-bg);color:#eb5757;padding:.15em .35em;border-radius:4px}
 .txt mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
 .blk[data-type=h1]{margin-top:1.6em}
