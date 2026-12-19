@@ -45,7 +45,8 @@ function onKeydown(e) {
   if (part && (BLOCK_DEFS[b.type] || {}).keydown) return BLOCK_DEFS[b.type].keydown(e, el, b, key)
   if ((e.ctrlKey || e.metaKey) && e.altKey && /^Digit\d$/.test(e.code) && !altGrText(e)) {
     const t = TURN_KEYS[e.code.slice(5)]
-    if (t) { e.preventDefault(); turnInto([b.id], t, { focusText: true }) }
+    if (t && b.type === 'callout') { e.preventDefault(); if (t !== 'p') calloutLineInto(b, el, t) } // 콜아웃의 글: 그 줄만 바뀐다(노션)
+    else if (t) { e.preventDefault(); turnInto([b.id], t, { focusText: true }) }
     return
   }
   // Shift+↑/↓ 를 블록의 처음/끝에서 누르면 블록 선택으로 넘어간다
@@ -138,6 +139,11 @@ function onEnter(e, el, b) {
   e.preventDefault()
   if (slash) closeSlash()
   const text = el.textContent
+  // 콜아웃 안 마지막 빈 줄에서 Enter: 그 줄이 콜아웃 밖(바로 아래)으로 나간다(노션)
+  if (b.type === 'p' && !text.trim() && !el.querySelector('br') && calloutLastLine(b)) {
+    commit(() => setIndent(b, indentOf(b) - 1), { focus: [b.id, 0] })
+    return
+  }
   // 빈 목록 항목에서 Enter: 내어쓰기, 이미 맨 왼쪽이면 문단으로
   if (LIST_TYPES.has(b.type) && !text.trim() && !el.querySelector('br')) {
     if (canShift(b.id, -1)) commit(() => shiftIndent(b.id, -1), { focus: [b.id, 0] })
@@ -146,6 +152,7 @@ function onEnter(e, el, b) {
   }
   const sel = getSelection()
   const cur = sel.getRangeAt(0)
+  if (b.type === 'callout') { calloutEnter(el, b, cur); return }
   // 내용이 있는 블록 맨 앞에서 Enter: 위에 빈 블록을 넣고 캐럿은 그대로
   if (cur.collapsed && caretOffset(el) === 0 && text) {
     const nb = newBlock(LIST_TYPES.has(b.type) && b.type !== 'toggle' ? b.type : 'p')
@@ -172,6 +179,55 @@ function onEnter(e, el, b) {
     } else insertAfter(b.id, nb, { asChild })
   }, { focus: [nb.id, 0] })
 }
+// ---- 콜아웃 안의 줄 -------------------------------------------------------------
+// 노션의 콜아웃에는 제 글이 없고 내용이 모두 안쪽 블록이다. offidia 콜아웃의 글은 상자 안 첫 줄이라, 그 줄에서의 편집을
+// 노션에서 첫 줄 블록을 편집한 결과와 같게 만든다(글이 비고 안쪽 블록이 있으면 그 줄은 그리지 않는다 — calloutTitled).
+/** b가 콜아웃의 마지막 안쪽 블록인가(그 아래에 같은 콜아웃 안의 블록이 없다). */
+function calloutLastLine(b) {
+  const c = calloutOf(b.id)
+  if (!c) return false
+  const blocks = curPage().blocks
+  return subtreeEnd(blocks, blocks.indexOf(c)) === blockIndex(b.id) + 1
+}
+/** 콜아웃의 글에서 Enter: 캐럿 뒤의 글로 상자 안 다음 줄을 만든다. 빈 콜아웃이면 그 줄이 밖으로 나간다(콜아웃은 빈 채로 남는다).
+ *  첫 줄 맨 앞이면 위에 빈 줄을 둔다 — 글을 비우고 빈 줄과 글을 안쪽 블록 두 개로. */
+function calloutEnter(el, b, cur) {
+  if (!cur.collapsed) cur.deleteContents()
+  const tail = document.createRange()
+  tail.setStart(cur.startContainer, cur.startOffset)
+  tail.setEnd(el, el.childNodes.length)
+  const box = document.createElement('div')
+  box.append(tail.extractContents())
+  const before = sanitizeInline(el.innerHTML), after = sanitizeInline(box.innerHTML)
+  const blocks = curPage().blocks, i = blockIndex(b.id), kids = subtreeEnd(blocks, i) > i + 1
+  const blank = (html) => !htmlToText(html).replace(/[\s\u200b]/g, '')
+  const nb = newBlock('p', { html: after })
+  if (!blank(before)) {
+    commit(() => { b.html = before; insertAfter(b.id, nb, { asChild: true }) }, { focus: [nb.id, 0] })
+    return
+  }
+  if (blank(after) && !kids) {
+    commit(() => { b.html = ''; insertAfter(b.id, nb) }, { focus: [nb.id, 0] })
+    return
+  }
+  const gap = newBlock('p')
+  commit(() => { b.html = ''; insertAfter(b.id, nb, { asChild: true }); insertAfter(b.id, gap, { asChild: true }) }, { focus: [nb.id, 0] })
+}
+/** 콜아웃의 글(상자 안 첫 줄)을 다른 종류로: 그 줄만 바뀐다 — 글을 안쪽 첫 블록으로 옮겨 바꾸고 콜아웃의 글은 비운다.
+ *  cut: 줄 앞에서 지울 글자 수(마크다운 단축키의 "- " 같은 표시). */
+function calloutLineInto(b, el, type, extra = null, cut = 0) {
+  const nb = newBlock('p')
+  commit(() => {
+    if (cut) rangeOf(el, 0, cut).deleteContents()
+    nb.html = sanitizeInline(el.innerHTML)
+    b.html = ''
+    convertBlock(nb, type)
+    Object.assign(nb, extra || {})
+    insertAfter(b.id, nb, { asChild: true })
+    if (type === 'divider') insertAfter(nb.id, newBlock('p'))
+  }, { focus: type === 'divider' ? null : [nb.id, 0] })
+  if (type === 'divider') { const next = visibleNeighbor(nb.id, 1); if (next) focusEditable(next, 0) }
+}
 function edgeLineBreak(el, end) {
   if (!el.querySelector('br')) return null
   const sel = getSelection()
@@ -197,29 +253,31 @@ function onBackspace(e, el, b) {
     return
   }
   e.preventDefault()
-  if (b.type !== 'p' && isRich(b.type)) { commit(() => convertBlock(b, 'p'), { focus: [b.id, 0] }); return }
-  if (canShift(b.id, -1)) { commit(() => shiftIndent(b.id, -1), { focus: [b.id, 0] }); return }
+  // 콜아웃의 글은 상자 안 첫 줄: 종류를 바꾸거나 내어쓰지 않고 앞 블록에 잇는다(노션). 지울 때는 글만 비운다(eraseLine).
+  const line = b.type === 'callout'
+  if (!line && b.type !== 'p' && isRich(b.type)) { commit(() => convertBlock(b, 'p'), { focus: [b.id, 0] }); return }
+  if (!line && canShift(b.id, -1)) { commit(() => shiftIndent(b.id, -1), { focus: [b.id, 0] }); return }
   const prevId = visibleNeighbor(b.id, -1)
   if (!prevId) {
-    if (!el.textContent && curPage().blocks.length > 1) commit(() => removeBlock(b.id), { focus: ['title', 'end'] })
+    if (!el.textContent && curPage().blocks.length > 1) commit(() => eraseLine(b), { focus: ['title', 'end'] })
     else focusEditable('title', 'end')
     return
   }
   const pb = blockById(prevId)
   if (BLOCK_DEFS[pb.type]) { // 표·수식 같은 블록은 바로 지우지 않고 먼저 선택한다(한 번 더 누르면 지워진다)
-    if (!el.textContent && curPage().blocks.length > 1 && subtreeEnd(curPage().blocks, blockIndex(b.id)) === blockIndex(b.id) + 1) commit(() => removeBlock(b.id))
+    if (!el.textContent && curPage().blocks.length > 1 && subtreeEnd(curPage().blocks, blockIndex(b.id)) === blockIndex(b.id) + 1) commit(() => eraseLine(b))
     selectBlocks([pb.id])
     return
   }
-  if (!isRich(pb.type) && pb.type !== 'code') { commit(() => removeBlock(pb.id), { focus: [b.id, 0] }); return }
+  if (!isRich(pb.type) && pb.type !== 'code') { commit(() => eraseLine(pb), { focus: [b.id, 0] }); return }
   const prevEl = editableEl(pb.id)
   if (pb.type === 'code') {
-    if (!el.textContent) commit(() => removeBlock(b.id), { focus: [pb.id, 'end'] })
+    if (!el.textContent) commit(() => eraseLine(b), { focus: [pb.id, 'end'] })
     else focusEditable(pb.id, 'end')
     return
   }
   const off = prevEl ? prevEl.textContent.length : 0
-  commit(() => { pb.html = sanitizeInline((pb.html || '') + (b.html || '')); removeBlock(b.id) }, { focus: [pb.id, off] })
+  commit(() => { pb.html = sanitizeInline((pb.html || '') + (b.html || '')); eraseLine(b) }, { focus: [pb.id, off] })
 }
 function onDelete(e, el, b) {
   const sel = getSelection()
@@ -232,12 +290,14 @@ function onDelete(e, el, b) {
   const nb = blockById(nextId)
   e.preventDefault()
   if (BLOCK_DEFS[nb.type]) { selectBlocks([nb.id]); return }
-  if (!isRich(nb.type)) { if (nb.type !== 'code') commit(() => removeBlock(nb.id), { focus: [b.id, off] }); return }
-  commit(() => { b.html = sanitizeInline((b.html || '') + (nb.html || '')); removeBlock(nb.id) }, { focus: [b.id, off] })
+  if (!isRich(nb.type)) { if (nb.type !== 'code') commit(() => eraseLine(nb), { focus: [b.id, off] }); return }
+  commit(() => { b.html = sanitizeInline((b.html || '') + (nb.html || '')); eraseLine(nb) }, { focus: [b.id, off] })
 }
 function onTab(e, el, b) {
   e.preventDefault()
   if (b.type === 'code') { if (!e.shiftKey) codeInsert(el, b, '  '); return }
+  if (b.type === 'callout') return // 콜아웃의 글은 상자 안 첫 줄: 들일 앞 줄도, 나갈 곳도 없다(노션). 콜아웃째 들이려면 블록을 골라서
+
   const off = caretOffset(el), d = e.shiftKey ? -1 : 1
   if (canShift(b.id, d)) commit(() => shiftIndent(b.id, d), { focus: [b.id, off] })
 }

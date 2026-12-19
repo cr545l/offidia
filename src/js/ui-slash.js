@@ -84,7 +84,26 @@ function applySlash(t, ctx) {
   if (!b || !document.contains(el)) return
   const end = Math.max(caretOffset(el), ctx.start + 1)
   rangeOf(el, ctx.start, end).deleteContents()
-  const empty = !el.textContent.trim()
+  const more = MORE_SLASH.find((it) => it.t === t)
+  if (b.type === 'callout' && t !== 'link' && !(more && more.run)) { calloutSlash(t, b, el); return }
+  slashInto(t, b, el, !el.textContent.trim())
+}
+/** 콜아웃의 글(상자 안 첫 줄)에서 고른 블록은 콜아웃 안에 들어간다(노션: 콜아웃의 내용은 모두 안쪽 블록).
+ *  빈 문단을 안쪽 첫 줄로 넣고 그 빈 줄에서 고른 것처럼 만든다. 글이 비었으면 그 줄은 보이지 않으니 노션처럼 고른 블록이 첫 줄이 된다.
+ *  실행 취소는 한 번에(파일 고르기처럼 나중에 끝나는 것은 빈 줄을 넣은 데서 한 번 더). */
+function calloutSlash(t, b, el) {
+  endRun()
+  checkpoint()
+  const mark = S.undo[S.undo.length - 1]
+  syncEditable(el)
+  const nb = insertAfter(b.id, newBlock('p'), { asChild: true })
+  touched()
+  slashInto(t, nb, el, true)
+  const k = S.undo.lastIndexOf(mark)
+  if (k >= 0) S.undo.length = k + 1
+}
+/** 고른 슬래시 항목을 블록 b에: empty면 b를 그 블록으로 바꾸고, 아니면 b 아래에 넣는다. el은 "/…"를 지운 편집 영역. */
+function slashInto(t, b, el, empty) {
   if (t.startsWith('db-')) { createDbFromSlash(t.slice(3), b, el, empty); return }
   if (XTYPE_INIT[t]) { slashExtra(t, b, el, empty); return }
   if (t === 'link') { syncEditable(el); touched(); openLinkMenu(el, b.id, caretOffset(el), '', true); return }

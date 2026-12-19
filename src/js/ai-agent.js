@@ -177,7 +177,7 @@ const aiIcon = (v) => { const s = str(v).trim(); return s && s.length <= 16 && /
 
 // ---- 도구 ----
 const AI_BLOCKS_DOC = 'Blocks as JSON, for what Markdown cannot express. A page is a flat list: nesting is "indent" (0–8; children follow their parent with a deeper indent). '
-  + 'Text blocks p, h1, h2, h3, bullet, number, todo ("checked"), toggle ("open"), quote, callout ("icon": emoji) hold "html": inline HTML with <b> <i> <u> <s> <code> <mark> <br>, <a href="…">, '
+  + 'Text blocks p, h1, h2, h3, bullet, number, todo ("checked"), toggle ("open"), quote, callout ("icon": emoji; blocks with indent +1 after it sit inside its box) hold "html": inline HTML with <b> <i> <u> <s> <code> <mark> <br>, <a href="…">, '
   + 'colored text <span data-color="red"> or background <span data-color="red_bg"> (gray, brown, orange, yellow, green, blue, purple, pink, red), a page mention <a href="#p/PAGE_ID" data-page="PAGE_ID">title</a>, '
   + 'inline math <span data-tex="x^2">x^2</span>, a date <time data-date="2026-12-20">. Any block takes "color" (the same names, or NAME_bg for a background). Headings take "toggle": true to fold their children. '
   + 'Others: code {text, lang, caption?, wrap?}; divider; equation {tex}; table {rows: [[cell html…]…], hrow?: header row, hcol?: header column, bg?: cell colors}; image {src, caption, width?, align?: center|right}; '

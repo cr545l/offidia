@@ -33,13 +33,19 @@ function pageToMarkdown(p) {
   const props = isRowPage(p) ? rowPropsMarkdown(p) : ''
   return head + (props ? props + '\n\n' : '') + blocksToMarkdown(p.blocks) + '\n'
 }
+/** list[i]의 자식(더 깊이 들여쓴 블록)이 끝나는 자리 */
+function kidsEnd(list, i) {
+  let j = i + 1
+  while (j < list.length && indentOf(list[j]) > indentOf(list[i])) j++
+  return j
+}
 function blocksToMarkdown(list) {
   list = flattenBoxes(exportFlatten(list))
   const base = list.length ? Math.min(...list.map(indentOf)) : 0, all = list
   const out = []
   let prevList = false
-  for (const b of list) {
-    const pad = '  '.repeat(Math.max(0, indentOf(b) - base)), t = inlineMd(b.html)
+  for (let i = 0; i < all.length; i++) {
+    const b = all[i], pad = '  '.repeat(Math.max(0, indentOf(b) - base)), t = inlineMd(b.html)
     let line, list = false
     switch (b.type) {
       case 'h1': line = '# ' + t; break
@@ -49,7 +55,12 @@ function blocksToMarkdown(list) {
       case 'number': line = pad + '1. ' + mdLineEsc(t, true); list = true; break
       case 'todo': line = pad + `- [${b.checked ? 'x' : ' '}] ` + t; list = true; break
       case 'quote': line = pad + '> ' + t; break
-      case 'callout': line = pad + `> ${iconText(b.icon, '💡')} ` + t; break
+      case 'callout': { // 안쪽 블록도 인용 안에(노션의 콜아웃은 상자 안에 어떤 블록이든 둔다). 글 다음 빈 인용 줄로 나눈다
+        const j = kidsEnd(all, i), q = (s) => s.split('\n').map((l) => pad + (l ? '> ' + l : '>')).join('\n')
+        line = q(`${iconText(b.icon, '💡')} ` + mdLineEsc(t)) + (j > i + 1 ? '\n' + pad + '>\n' + q(blocksToMarkdown(all.slice(i + 1, j))) : '')
+        i = j - 1
+        break
+      }
       case 'code': line = '```' + (b.lang || '') + '\n' + (b.text || '') + '\n```' + (b.caption ? '\n\n' + inlineMd(b.caption) : ''); break
       case 'divider': line = '---'; break
       case 'button': line = pad + '`[' + buttonText(b) + ']`'; break
@@ -78,8 +89,8 @@ function blocksToHtml(list) {
       else break
     }
   }
-  for (const b of list) {
-    const ind = Math.max(0, indentOf(b) - base), html = b.html || ''
+  for (let i = 0; i < list.length; i++) {
+    const b = list[i], ind = Math.max(0, indentOf(b) - base), html = b.html || ''
     const tag = b.type === 'number' ? 'ol' : LIST_TYPES.has(b.type) ? 'ul' : ''
     if (tag) {
       closeTo(ind, tag)
@@ -91,7 +102,12 @@ function blocksToHtml(list) {
     switch (b.type) {
       case 'h1': case 'h2': case 'h3': out += `<${b.type}>${html}</${b.type}>`; break
       case 'quote': out += `<blockquote>${html}</blockquote>`; break
-      case 'callout': out += `<aside>${escapeHtml(iconText(b.icon, '💡'))} ${html}</aside>`; break
+      case 'callout': { // 안쪽 블록은 상자 안에(가져오기의 wrap이 .kids를 자식 블록으로 읽는다)
+        const j = kidsEnd(list, i)
+        out += `<aside>${escapeHtml(iconText(b.icon, '💡'))} ${html}${j > i + 1 ? `<div class="kids">${blocksToHtml(list.slice(i + 1, j))}</div>` : ''}</aside>`
+        i = j - 1
+        break
+      }
       case 'code': out += `<pre><code${b.lang ? ` class="language-${escapeHtml(b.lang)}"` : ''}>${escapeHtml(b.text || '')}</code></pre>${b.caption ? `<p><small>${b.caption}</small></p>` : ''}`; break
       case 'divider': out += '<hr>'; break
       case 'button': out += `<p>[${escapeHtml(buttonText(b))}]</p>`; break

@@ -7,6 +7,8 @@ const blockRows = () => (ui.blocks ? $$('.blk[data-id]', ui.blocks) : [])
 const rowEl = (id) => blockRows().find((r) => r.dataset.id === id) || null
 /** 줄 안의 열 상자들(다단 블록). 보통 블록은 빈 배열. 상자의 자식은 모두 블록 줄이다. */
 const rowBoxes = (row) => (row.dataset.type === 'columns' ? $$(':scope > .cols > .col', row) : [])
+/** 콜아웃 줄 안의 자식 상자(상자 안 글 아래의 블록 줄들). 자식이 없으면 null. */
+const calloutBox = (row) => (row.dataset.type === 'callout' && row.querySelector(':scope > .body > .c-main > .c-kids')) || null
 const COL_GAP = 46 // 열 사이 틈: 오른쪽 열의 손잡이(＋ ⋮⋮)가 놓이는 자리
 /** x 위치의 열. 열 왼쪽의 틈은 그 열에 속한다. */
 function boxAtX(boxes, x) {
@@ -22,7 +24,12 @@ function rowAt(x, y, box = ui.blocks) {
     const mid = (lo + hi) >> 1, r = rows[mid].getBoundingClientRect()
     if (y < r.top - 2) hi = mid - 1
     else if (y >= r.bottom + 2) lo = mid + 1
-    else { const boxes = rowBoxes(rows[mid]); return (boxes.length && rowAt(x, y, boxAtX(boxes, x))) || rows[mid] }
+    else {
+      const boxes = rowBoxes(rows[mid]), kids = calloutBox(rows[mid])
+      // 콜아웃: 안쪽 줄 위(그 줄의 손잡이 자리까지)면 그 줄, 상자 왼쪽 바깥이면 콜아웃 — 글 줄이 없는 콜아웃도 통째로 잡을 수 있게
+      const inKids = kids && x >= kids.getBoundingClientRect().left - 52 // 안쪽 줄의 손잡이는 줄 왼쪽 48px에 놓인다
+      return (boxes.length && rowAt(x, y, boxAtX(boxes, x))) || (inKids && rowAt(x, y, kids)) || rows[mid]
+    }
   }
   return null
 }
@@ -31,8 +38,8 @@ function rowNear(y, x = null, box = ui.blocks) {
   const rows = box ? Array.from(box.children) : []
   let best = rows[0] || null
   for (const r of rows) { if (r.getBoundingClientRect().top - 2 <= y) best = r; else break }
-  const boxes = best && x != null ? rowBoxes(best) : []
-  return (boxes.length && rowNear(y, x, boxAtX(boxes, x))) || best
+  const boxes = best && x != null ? rowBoxes(best) : [], kids = best && x != null ? calloutBox(best) : null
+  return (boxes.length && rowNear(y, x, boxAtX(boxes, x))) || (kids && y >= kids.getBoundingClientRect().top - 2 && rowNear(y, x, kids)) || best
 }
 function onScrollerMove(e) {
   if (S.mode !== 'edit' || e.buttons || BD || !ui.blocks) return
@@ -68,8 +75,10 @@ function showGutter(row, at = null) {
   const scale = getViewerZoom() / 100
   let mid = row.getBoundingClientRect().top + 14 * scale
   // 첫 줄 글자의 가운데에 맞춘다(제목은 글자가 크고 콜아웃은 안쪽 여백이 있다)
-  const t = b.type !== 'code' && b.type !== 'image' && row.querySelector(':scope > .txt, :scope > .body > .txt')
-  if (b.type === 'synced') mid = row.getBoundingClientRect().top + row.getBoundingClientRect().height / 2 // 동기화 블록 전체의 손잡이: 테두리 윗변에
+  const t = b.type !== 'code' && b.type !== 'image' && row.querySelector(':scope > .txt, :scope > .body > .txt, :scope > .body > .c-main > .txt')
+  const ic = !t && b.type === 'callout' && row.querySelector(':scope > .body > .c-icon') // 글 없는 콜아웃: 아이콘 줄에
+  if (ic) { const r = ic.getBoundingClientRect(); mid = r.top + r.height / 2 }
+  else if (b.type === 'synced') mid = row.getBoundingClientRect().top + row.getBoundingClientRect().height / 2 // 동기화 블록 전체의 손잡이: 테두리 윗변에
   else if (t) { const cs = getComputedStyle(t); mid = t.getBoundingClientRect().top + (parseFloat(cs.paddingTop) + (parseFloat(cs.lineHeight) || 24) / 2) * scale }
   const left = Math.max(sc.left + 2, row.getBoundingClientRect().left + (parseFloat(row.style.getPropertyValue('--indent')) || 0) * 26 * scale - 48)
   ui.gutter.style.top = Math.round(mid - 12 - sc.top + ui.scroller.scrollTop) + 'px'
