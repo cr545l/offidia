@@ -1,5 +1,5 @@
 // 검색(종류 · 날짜 · 페이지 안) · Ctrl+/ 명령 · 단축키 · 글 입력/실행 취소/왕복 회귀
-const H = require('./lib/harness'), { chromium, ok } = H
+const H = require('./lib/harness'), { chromium, ok, eq } = H
 H.prep({'test-w08.html':'empty'})
 const URL = H.url('test-w08.html')
 const errs = []
@@ -243,9 +243,31 @@ const errs = []
   const opened = await ev(() => window.__opened)
   ok(opened.length === 1 && opened[0][0].endsWith('#p/' + encodeURIComponent(madeId)) && opened[0][1] === '_blank' && /(^|,)popup(,|$)/.test(opened[0][2]) && /noopener/.test(opened[0][2]), 'Ctrl+Alt+Shift+N opens this page in a new window', opened)
   await ev(() => location.hash = '#p/p-start'); await page.waitForTimeout(100)
+  // ---- Ctrl+Alt+E: 편집 ↔ 보기(상단 단추와 같다). 글 블록에 캐럿이 있어도, 막 친 글도 남긴 채로
+  const mode = () => ev(() => offidia.status().mode)
+  const modeBtn = () => ev(() => { const b = document.querySelector('.mode-btn'); return { text: b.textContent, title: b.title } })
+  ok((await modeBtn()).title.endsWith(' · Ctrl+Alt+E'), 'mode button tooltip shows Ctrl+Alt+E (edit)', await modeBtn())
+  await page.click(`.blk[data-id="${sb[0].id}"] .txt`); await page.keyboard.press('End')
+  const html0 = (await blocks())[0].html
+  await page.keyboard.type(' 모드')
+  await page.keyboard.press('Control+Alt+KeyE')
+  await page.waitForFunction(() => offidia.status().mode === 'view')
+  ok((await blocks())[0].html === html0 + ' 모드' && !(await blocks())[0].html.includes('<code>'), 'Ctrl+Alt+E from a text block: view mode, typed text kept, no inline code', (await blocks())[0].html.slice(-40))
+  ok(await ev(() => !document.body.classList.contains('editing') && !document.activeElement?.closest('[data-edit]')), 'view mode: body not editing, focus left the block')
+  ok((await modeBtn()).text === '✏️ 편집' && (await modeBtn()).title.endsWith(' · Ctrl+Alt+E'), 'mode button: Edit label, tooltip shows Ctrl+Alt+E (view)', await modeBtn())
+  await ev(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', code: 'KeyE', ctrlKey: true, altKey: true, repeat: true, bubbles: true, cancelable: true })))
+  await page.waitForTimeout(100)
+  eq('Ctrl+Alt+E auto-repeat does not toggle', await mode(), 'view')
+  await page.keyboard.press('Control+Alt+KeyE')
+  await page.waitForFunction(() => offidia.status().mode === 'edit')
+  ok(await ev(() => document.body.classList.contains('editing')) && (await modeBtn()).text === '완료', 'Ctrl+Alt+E in view mode: back to edit mode')
+  await page.click(`.blk[data-id="${sb[0].id}"] .txt`); await page.keyboard.press('End')
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Backspace')
+  eq('cleanup: typed text removed', (await blocks())[0].html, html0)
   // ---- help
   await page.keyboard.press('Control+Shift+Slash')
   ok(await ev(() => document.querySelectorAll('.modal .keys .kr').length) > 20, 'shortcut help opens')
+  ok(await ev(() => [...document.querySelectorAll('.modal .keys .kr')].some((r) => r.textContent === '편집 모드 켜기/끄기Ctrl+Alt+E')), 'shortcut help lists Ctrl+Alt+E for edit mode')
   await page.keyboard.press('Escape')
   await page.click('.ws-actions .ws-settings'); await page.waitForSelector('.modal.st')
   await page.click('.st-item[data-page="keys"]')

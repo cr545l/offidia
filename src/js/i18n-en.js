@@ -704,6 +704,7 @@ I18N.en = {
 
   // shortcuts.js
   '이동 · 보기': 'Navigation · View',
+  '편집 모드 켜기/끄기': 'Toggle edit mode',
   'Ctrl+P · Ctrl+K(고른 글자가 없을 때)': 'Ctrl+P · Ctrl+K (when no text is selected)',
   '뒤로 / 앞으로': 'Back / Forward',
   '상위 페이지로': 'Go to parent page',
