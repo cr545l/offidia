@@ -41,6 +41,15 @@
 .property-main{width:244px}
 .property-name{display:flex;align-items:center;gap:6px;margin-bottom:6px}
 .property-name .pname{margin:0}
+/* 속성 설명: 이름 칸 안 오른쪽 ⓘ 단추, 누르면 이름 아래 설명 칸(Enter 저장 · Shift+Enter 줄바꿈) */
+.pname-wrap{position:relative;flex:1;min-width:0;display:flex}
+.pname-wrap .pname{padding-right:30px}
+.pdesc-btn{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:24px;height:24px;padding:0;border:0;border-radius:4px;background:none;color:var(--faint);display:grid;place-items:center;cursor:pointer}
+.pdesc-btn:hover{background:var(--hover);color:var(--muted)}
+.pdesc-btn.on,.pdesc-btn[aria-expanded=true]{color:var(--muted)}
+.pdesc-btn .icn{width:15px;height:15px}
+.dbpop .pdesc{display:block;width:100%;box-sizing:border-box;margin:0 0 6px;min-height:30px;padding:5px 8px;font:inherit;font-size:13px;line-height:1.45;color:var(--fg);background:var(--side);border:1px solid var(--line);border-radius:5px;outline:none;resize:none;overflow:hidden;overflow-wrap:anywhere}
+.dbpop .pdesc:focus{border-color:var(--accent)}
 .property-type-icon{display:grid;place-items:center;width:28px;height:28px;flex:none;border:1px solid var(--line);border-radius:5px;color:var(--muted)}
 .property-main .pb,.status-option-detail .pb{color:var(--fg);min-height:28px}
 .property-main .pb.danger,.status-option-detail .pb.danger{color:var(--danger)}

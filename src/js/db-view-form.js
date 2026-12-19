@@ -162,7 +162,7 @@ function formFill(dbp, view, { full = false } = {}) {
     const p = propById(dbp, q.prop), err = st.errs[p.id]
     card.append(h('div', { class: 'fm-field' + (err ? ' err' : ''), dataset: { prop: p.id } },
       h('div', { class: 'fm-label' }, q.label || p.name, q.required ? h('span', { class: 'req', title: tt('필수') }, ' *') : null),
-      q.desc ? h('div', { class: 'fm-help' }, q.desc) : null,
+      q.desc || p.desc ? h('div', { class: 'fm-help' }, q.desc || p.desc) : null, // 질문 설명이 없으면 속성 설명(이슈 #29)
       formWidget(p, st.vals, { onEnter: can ? submit : null }),
       err ? h('div', { class: 'fm-err', role: 'alert' }, err) : null))
   }
@@ -198,7 +198,8 @@ function formBuild(dbp, view) {
         i < f.fields.length - 1 && h('button', { class: 'fm-x', type: 'button', title: tt('아래로'), onclick: () => formEdit(dbId, viewId, (x) => { const k = x.fields.findIndex((y) => y.prop === p.id); if (k >= 0 && k < x.fields.length - 1) x.fields.splice(k + 1, 0, x.fields.splice(k, 1)[0]) }) }, svgIcon('arrow-down')),
         h('button', { class: 'fm-x', type: 'button', title: tt('질문 빼기 (속성은 남습니다)'), onclick: () => formEdit(dbId, viewId, (x) => { x.fields = x.fields.filter((y) => y.prop !== p.id) }) }, svgIcon('x'))),
       formText(h('input', { class: 'fm-ql', type: 'text', value: str(q.label), placeholder: p.name, 'aria-label': tt('질문 문구') }), dbId, viewId, () => str(Q(p.id).label), (x, v) => { const t = x.fields.find((y) => y.prop === p.id); if (t) { if (v.trim()) t.label = v.trim(); else delete t.label } }),
-      formText(h('input', { class: 'fm-qd', type: 'text', value: str(q.desc), placeholder: tt('설명 (선택)'), 'aria-label': tt('질문 설명') }), dbId, viewId, () => str(Q(p.id).desc), (x, v) => { const t = x.fields.find((y) => y.prop === p.id); if (t) { if (v.trim()) t.desc = v.trim(); else delete t.desc } }),
+      // 질문 설명을 비워 두면 속성 설명이 도움말로 보인다(이슈 #29): 자리 표시 글로 알린다
+      formText(h('input', { class: 'fm-qd', type: 'text', value: str(q.desc), placeholder: p.desc ? p.desc.replace(/\s*\n\s*/g, ' ') : tt('설명 (선택)'), 'aria-label': tt('질문 설명') }), dbId, viewId, () => str(Q(p.id).desc), (x, v) => { const t = x.fields.find((y) => y.prop === p.id); if (t) { if (v.trim()) t.desc = v.trim(); else delete t.desc } }),
       h('div', { class: 'fm-prev', 'aria-hidden': 'true' }, formWidget(p, {}, { disabled: true })))
     list.append(el)
   })

@@ -32,6 +32,7 @@ function aiProp(dbp, key) {
 const aiOptNames = (p) => propOpts(p).map((o) => o.name).join(', ') || '(none)'
 function aiPropInfo(p, dbp) {
   const o = { id: p.id, name: p.name, type: p.type }
+  if (p.desc) o.description = p.desc
   if (p.options) o.options = p.options.map((x) => (p.type === 'status' ? { name: x.name, group: statusGroup(x) } : x.name))
   if (p.type === 'person') o.people = peopleOf().slice(0, 100).map((x) => x.name) // 고를 수 있는 사람(문서의 구성원)
   if (p.format && p.format !== 'number') o.number_format = p.format
@@ -326,6 +327,7 @@ function aiOptions(list, p, keep = []) {
 const AI_PROP_PARAMS = {
   name: { type: 'string' },
   type: { type: 'string', enum: AI_DB_PROP_TYPES },
+  description: { type: 'string', description: `Optional guidance shown to people next to the property name, e.g. what to enter (up to ${PROP_DESC_MAX} characters; on update "" removes it).` },
   options: { type: 'array', description: 'For select, multi_select and status: the options (group for status: todo | doing | done). On update this is the complete new list: options left out are deleted.', items: { type: 'object', required: ['name'], properties: { name: { type: 'string' }, color: { type: 'string', enum: OPT_COLORS }, group: { type: 'string', enum: ['todo', 'doing', 'done'] } } } },
   number_format: { type: 'string', enum: Object.keys(NUM_FORMATS) },
   expression: { type: 'string', description: 'Formula in Notion formula 2.0 syntax, e.g. prop("Price") * prop("Qty"), if(prop("Done"), "✓", ""), let(x, prop("Qty"), x * 2), or prop("Tasks").filter(current.prop("Status") == "Done").length() (a relation is a list of pages; current and index inside map/filter/find/findIndex/some/every).' },
@@ -359,6 +361,7 @@ function aiNewProp(s, c) {
 /** 속성의 유형별 필드를 s대로 채운다(p는 초안 또는 바꿀 속성의 사본). fresh: 새 속성(유형별 기본값을 넣는다) */
 function aiPropFields(p, s, c, fresh) {
   const type = p.type
+  if (s.description != null) { const d = cleanPropDesc(str(s.description)); if (d) p.desc = d; else delete p.desc }
   if (s.options != null) { if (!OPTION_TYPES.has(type)) throw aiErr(`options apply only to select, multi_select and status ("${p.name}" is ${type}).`); p.options = aiOptions(s.options, p, p.options || []) }
   else if (fresh && OPTION_TYPES.has(type)) p.options = type === 'status' ? statusDefault() : []
   if (s.number_format != null) {
@@ -802,7 +805,7 @@ aiAddTools([
     parameters: { type: 'object', required: ['database_id'], properties: {
       database_id: { type: 'string' },
       add: { type: 'array', description: 'New properties, each like a create_database properties item.', items: { type: 'object', required: ['name', 'type'], properties: { name: { type: 'string' }, type: { type: 'string', enum: AI_DB_PROP_TYPES } } } },
-      update: { type: 'array', description: 'property (current name or id) plus the fields to change: name (new name), type (converts values), and the type fields of a create_database properties item (options = the complete new list, number_format, expression, relation_database_id, two_way, rollup_*, prefix, button_label, button_action).', items: { type: 'object', required: ['property'], properties: { property: { type: 'string' } } } },
+      update: { type: 'array', description: 'property (current name or id) plus the fields to change: name (new name), description, type (converts values), and the type fields of a create_database properties item (options = the complete new list, number_format, expression, relation_database_id, two_way, rollup_*, prefix, button_label, button_action).', items: { type: 'object', required: ['property'], properties: { property: { type: 'string' } } } },
       delete: { type: 'array', items: { type: 'string' }, description: 'Names or ids of properties to delete.' } } },
     prep(a) {
       const dbp = aiDb(a.database_id, { structure: true })
@@ -851,6 +854,7 @@ aiAddTools([
         if (s.two_way != null) bits.push(s.two_way ? tt('양방향') : tt('한쪽 방향(상대 속성 삭제)'))
         if (x.type === 'rollup' && (s.rollup_relation != null || s.rollup_property != null || s.rollup_calc != null)) bits.push(tt('롤업 → {calc}', { calc: ROLLUP_CALCS[x.calc] }))
         if (s.prefix != null) bits.push(tt('접두사 → {prefix}', { prefix: x.prefix || tt('(없음)') }))
+        if (s.description != null && (x.desc || '') !== (p.desc || '')) bits.push(x.desc ? tt('설명 → {desc}', { desc: aiClip(x.desc.replace(/\s*\n\s*/g, ' '), 60) }) : tt('설명 지움'))
         lines.push('- ' + tt('고침: {item}', { item: p.name + (bits.length ? ' — ' + bits.join(' · ') : '') }))
       }
       for (const g of gone) lines.push('- ' + tt('삭제: {name} (값 {n}개 지워짐)', { name: g.name, n: aiCountRows(dbp, (r) => !isEmptyVal(r, g)) }))
@@ -883,6 +887,7 @@ aiAddTools([
               if (s.two_way === false) unpairRelation(dbp, p, true)
               if (x.type === 'rollup') { p.rel = x.rel; p.target = x.target; p.calc = x.calc }
               if (s.prefix != null) p.prefix = x.prefix
+              if (s.description != null) { if (x.desc) p.desc = x.desc; else delete p.desc }
               if (x.type === 'button' && (s.button_label != null || s.button_action != null)) { p.label = x.label; p.action = x.action }
             }
             for (const g of gone) deleteProp(dbp.id, g.id)

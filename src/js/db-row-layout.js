@@ -268,8 +268,11 @@ function rowPropValue(row, dbp, p, edit) {
   return v
 }
 function rowPropKey(dbp, p, edit) {
-  return h('div', { class: 'k', title: edit ? tt('눌러서 속성 편집') : p.name, onclick: edit ? (e) => openPropMenu(dbp.id, p.id, e.currentTarget, null) : null },
+  const k = h('div', { class: 'k', title: edit ? tt('눌러서 속성 편집') : p.name, onclick: edit ? (e) => openPropMenu(dbp.id, p.id, e.currentTarget, null) : null },
     h('span', { class: 'pi' }, typeIcon(p.type)), h('span', { class: 'pn' }, p.name))
+  const di = propDescMark(k, p, 'left', edit) // 설명: 이름 뒤 ⓘ, 마우스를 올리면 노션처럼 이름 왼쪽에 말풍선(이슈 #29)
+  if (di) k.append(di)
+  return k
 }
 const rowPropLine = (row, dbp, p, edit) => h('div', { class: 'db-prop', dataset: { pid: p.id } }, rowPropKey(dbp, p, edit), rowPropValue(row, dbp, p, edit))
 /** 속성 그룹(섹션 밖 · 이름 있는 섹션 · 숨긴 속성 · 하위 항목) */

@@ -2,7 +2,7 @@
 // E2. 데이터베이스: 속성, 보기(표·보드·목록·갤러리·캘린더), 필터·정렬·검색, 행 페이지, CSV
 // ===================================================================
 // 모델
-//  - DB = "db" 필드가 있는 페이지: { props: [{id, name, type, options?, format?}], views: [{id, name, type, sorts, filters, hidden, widths, group?, date?}] }
+//  - DB = "db" 필드가 있는 페이지: { props: [{id, name, type, options?, format?, desc?}], views: [{id, name, type, sorts, filters, hidden, widths, group?, date?}] }
 //  - 행 = parent가 DB 페이지인 페이지. 속성 값은 행의 props[속성 id]. 제목 속성(id "title")은 페이지 제목이다.
 //  - 행 순서 = 문서 pages 배열에서의 순서(정렬이 없으면 이 순서로 보인다). 행 본문은 보통 페이지처럼 blocks.
 //  - 인라인 DB = 블록 { type: 'database', db: DB 페이지 id }. 그 DB 페이지의 parent는 블록이 있는 페이지.
@@ -29,6 +29,10 @@ const ROLLUP_CALCS = { show: tt('원본 표시'), show_unique: tt('고유한 값
   earliest: tt('가장 이른 날짜'), latest: tt('가장 늦은 날짜'), date_range: tt('날짜 범위(일)') }
 /** 속성 종류 아이콘(SVG) */
 const typeIcon = (t) => svgIcon((DB_TYPES[t] || {}).icon || 'text')
+// 속성 설명(이슈 #29, 노션의 property description): p.desc = 줄바꿈이 든 글자. 노션처럼 280자까지, 비었으면 필드를 두지 않는다.
+// 표 · 타임라인 표 머리와 행 페이지 속성 이름에 ⓘ와 마우스 올림 설명(propDescMark — db-popovers.js), 양식 질문 설명이 비었을 때 도움말.
+const PROP_DESC_MAX = 280
+const cleanPropDesc = (s) => (typeof s === 'string' ? s.replace(/\r\n?/g, '\n').trim().slice(0, PROP_DESC_MAX) : '')
 const VIEW_TYPES = { table: { label: tt('표'), icon: 'table' }, board: { label: tt('보드'), icon: 'square-kanban' }, list: { label: tt('목록'), icon: 'list' },
   gallery: { label: tt('갤러리'), icon: 'layout-grid' }, calendar: { label: tt('캘린더'), icon: 'calendar-days' } }
 // 처음 불러오기(노션의 Load limit): 페이지 안에 넣은 데이터베이스(인라인 · 링크된 보기)는 처음에 이만큼만 그리고 "더 불러오기"로 더 — db-render.js loadCut.
@@ -60,6 +64,8 @@ function normalizeDb(raw) {
     while (seen.has(id)) id += '~'
     seen.add(id)
     const out = { ...p, id, name: str(p.name) || DB_TYPES[type].label, type }
+    const desc = cleanPropDesc(p.desc)
+    if (desc) out.desc = desc; else delete out.desc
     if (OPTION_TYPES.has(type)) {
       const oseen = new Set()
       out.options = (Array.isArray(p.options) ? p.options : []).filter(isObj).map((o, k) => {

@@ -111,7 +111,7 @@ const DSPROPS_TASKS = {
   Tags: { id: 'tg', name: 'Tags', type: 'multi_select', multi_select: { options: [{ id: 't1', name: 'red', color: 'red' }, { id: 't2', name: 'ux', color: 'purple' }] } },
   Due: { id: 'du', name: 'Due', type: 'date', date: {} },
   Done: { id: 'dn', name: 'Done', type: 'checkbox', checkbox: {} },
-  Est: { id: 'es', name: 'Est', type: 'number', number: { format: 'number_with_commas' } },
+  Est: { id: 'es', name: 'Est', type: 'number', description: null, number: { format: 'number_with_commas' } },
   Link: { id: 'ln', name: 'Link', type: 'url', url: {} },
   Owner: { id: 'ow', name: 'Owner', type: 'people', people: {} },
   Attach: { id: 'at', name: 'Attach', type: 'files', files: {} },
@@ -119,7 +119,7 @@ const DSPROPS_TASKS = {
   Project: { id: 'pr', name: 'Project', type: 'relation', relation: { data_source_id: DS_PROJ, database_id: DB_PROJ, type: 'dual_property', dual_property: { synced_property_id: 'tk', synced_property_name: 'Tasks' } } },
   'Proj count': { id: 'pc', name: 'Proj count', type: 'rollup', rollup: { relation_property_id: 'pr', relation_property_name: 'Project', rollup_property_id: 'title', rollup_property_name: 'Name', function: 'count' } },
   ID: { id: 'id', name: 'ID', type: 'unique_id', unique_id: { prefix: 'T' } },
-  Note: { id: 'nt', name: 'Note', type: 'rich_text', rich_text: {} },
+  Note: { id: 'nt', name: 'Note', type: 'rich_text', description: ' What went well\nand why ', rich_text: {} },
   Created: { id: 'cr', name: 'Created', type: 'created_time', created_time: {} },
   Kind: { id: 'kd', name: 'Kind', type: 'select', select: { options: [{ id: 'k1', name: 'Bug', color: 'red' }] } },
   Btn: { id: 'bt', name: 'Btn', type: 'button', button: {} },
@@ -392,6 +392,7 @@ function fakeNotion() {
     [['p', 'button'], 'Add task', 'insert', 'below', [['todo', 'New task', 0], ['p', 'Notes', 0], ['p', 'Deep', 1]]])
   ok(tpl && tpl.blocks[3] && tpl.blocks[3].html.includes(`data-page="${child.id}"`) && !tpl.blocks[3].html.includes('data-notion'), 'block: a page mention inside the template points to the imported page', tpl && tpl.blocks[3])
   eq('db: status groups and colors', props.Status.options.map((o) => [o.name, o.group, o.color]), [['Not started', 'todo', 'default'], ['In progress', 'doing', 'blue'], ['Done', 'done', 'green']])
+  eq('db: property description (이슈 #29) — string kept, null → none', [props.Note.desc, 'desc' in props.Est, 'desc' in props.Name], ['What went well\nand why', false, false])
   eq('db: number format · ID prefix and next', [props.Est.format, props.ID.prefix, props.ID.next], ['comma', 'T', 4])
   ok(props.Project.db === projects.id && props.Project.pair === pprops.Tasks.id && pprops.Tasks.type === 'relation' && pprops.Tasks.pair === props.Project.id, 'db: dual relation keeps its pair', [props.Project, pprops.Tasks])
   eq('db: rollup through the relation', [props['Proj count'].rel, props['Proj count'].target, props['Proj count'].calc], [props.Project.id, 'title', 'count'])
