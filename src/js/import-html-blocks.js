@@ -435,8 +435,9 @@ function onPageClick(e) {
   if (dateChipClick(e)) return
   const a =e.target.closest && e.target.closest('a[href]')
   if (a && !a.classList.contains('plink') && a.closest('.txt')) {
-    // 노션처럼 편집 중에도 한 번 누르면 이동한다(link-hover.js). 끌어서 고른 글자 · Shift+클릭(고르기 넓히기)만 편집으로 둔다
-    if (S.mode === 'edit' && !a.hasAttribute('data-page') && (e.shiftKey || !getSelection().isCollapsed)) return
+    // 노션처럼 편집 중에도 한 번 누르면 이동한다(link-hover.js). 끌어서 고른 글자 · Shift+클릭(고르기 넓히기)만 편집으로 둔다.
+    // 고칠 수 없는 글(표 칸의 서식 제목 · 잠긴 페이지)의 링크는 늘 연다
+    if (S.mode === 'edit' && !a.hasAttribute('data-page') && a.isContentEditable && (e.shiftKey || !getSelection().isCollapsed)) return
     e.preventDefault()
     followLink(a.getAttribute('href') || '')
     return

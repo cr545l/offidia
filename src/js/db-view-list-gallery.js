@@ -3,7 +3,7 @@ function listView(dbp, view, rows, edit) {
   const body = h('div', { class: 'db-body db-list' })
   const shown = visibleProps(dbp, view).filter((p) => p.type !== 'title')
   const mkRow = (r) => {
-    const t = h('span', { class: 'lt' }, r.title || h('span', { class: 'faint' }, tt('제목 없음')))
+    const t = h('span', { class: 'lt' }, titleView(r) || h('span', { class: 'faint' }, tt('제목 없음')))
     const li = h('div', { class: 'db-li', dataset: { row: r.id }, onclick: (e) => rowClick(e, r.id, e.currentTarget) },
       h('span', { class: 'li-ic' }, pageIcon(r)), t,
       h('span', { class: 'lp' }, shown.filter((p) => !isEmptyVal(r, p)).map((p) => h('span', { class: 'cp t-' + p.type, title: p.name }, renderValue(r, p)))),

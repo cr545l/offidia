@@ -1,5 +1,5 @@
 DEMO_I18N.fr = {
-  src: '144969:1ipvaxbjh16',
+  src: '146659:1n0zo52sz7y',
   t: {
     // 문서
     'offidia 데모': 'Démo offidia',
@@ -27,7 +27,7 @@ DEMO_I18N.fr = {
     '파일에 직접 쓰는 API(File System Access)가 없어서 <code>Ctrl+S</code> 로 새 파일을 내려받습니다. 저장 전 변경은 이 브라우저에 임시로 보관됩니다.': 'Ils n\'ont pas l\'API pour écrire directement dans les fichiers (File System Access), donc <code>Ctrl+S</code> télécharge un nouveau fichier. Les modifications non enregistrées sont conservées temporairement dans ce navigateur.',
     '더 알아보기': 'En savoir plus',
     '아래 페이지에 기능별 안내와 예시가 있습니다. 편집 모드에서 직접 고쳐 보세요. 잘못 지워도 휴지통과 버전 기록에서 되살릴 수 있습니다.': 'Les pages ci-dessous contiennent des guides et des exemples pour chaque fonctionnalité. Essayez de les modifier en mode édition — si vous supprimez quelque chose par erreur, vous pouvez le récupérer depuis la corbeille ou l\'historique des versions.',
-    '이 문서는 데모입니다. <a href="#p/p-dm-proj" data-page="p-dm-proj">데모: 웹사이트 리뉴얼</a>에는 데이터베이스의 모든 속성 유형과 보기가, <a href="#p/p-help-page" data-page="p-help-page">페이지 기능</a> 아래에는 커버 · 글꼴 · 잠금 · 댓글 · 버전 기록 예시가 들어 있습니다. 사이드바의 <b>템플릿</b>과 <b>휴지통</b>에도 예시가 하나씩 있어요.': 'Ce document est une démo. <a href="#p/p-dm-proj" data-page="p-dm-proj">Démo : Refonte du site web</a> contient tous les types de propriétés et de vues de base de données, et <a href="#p/p-help-page" data-page="p-help-page">Fonctionnalités de la page</a> contient des exemples de couvertures · polices · verrouillage · commentaires · historique des versions. <b>Modèles</b> et <b>Corbeille</b> dans la barre latérale contiennent aussi chacun un exemple.',
+    '이 문서는 데모입니다. <a href="#p/p-dm-proj" data-page="p-dm-proj">데모: 웹사이트 리뉴얼</a>에는 데이터베이스의 모든 속성 유형과 보기가, <a href="#p/p-help-page" data-page="p-help-page">페이지 기능</a> 아래에는 커버 · 글꼴 · 잠금 · 제목 서식 · 댓글 · 버전 기록 예시가 들어 있습니다. 사이드바의 <b>템플릿</b>과 <b>휴지통</b>에도 예시가 하나씩 있어요.': 'Ce document est une démo. <a href="#p/p-dm-proj" data-page="p-dm-proj">Démo : Refonte du site web</a> contient tous les types de propriétés et de vues de base de données, et <a href="#p/p-help-page" data-page="p-help-page">Fonctionnalités de la page</a> contient des exemples de couvertures · polices · verrouillage · mise en forme du titre · commentaires · historique des versions. <b>Modèles</b> et <b>Corbeille</b> dans la barre latérale contiennent aussi chacun un exemple.',
 
     // p-demo 블록 둘러보기
     '블록 둘러보기': 'Visite des blocs',
@@ -228,8 +228,9 @@ DEMO_I18N.fr = {
     '콘텐츠 이전': 'Migration du contenu',
     '예전 사이트의 글 120개를 새 구조로 옮긴다. 선행 작업(프런트엔드 구현)이 끝나야 시작할 수 있다.': 'Transférer les 120 articles de l\'ancien site dans la nouvelle structure. Ne peut commencer qu\'une fois la tâche bloquante (Développement front-end) terminée.',
 
-    // p-dm-t8 공개 전 점검
-    '공개 전 점검': 'QA avant lancement',
+    // p-dm-t8 공개 전 점검 — 킥오프 회의록 결정 3
+    '공개 전 점검 — 킥오프 회의록 결정 3': 'QA avant lancement — Notes de la réunion de lancement, décision 3',
+    '공개 전 점검 — <a href="#p/p-dm-kickoff" data-page="p-dm-kickoff">킥오프 회의록</a> 결정 3': 'QA avant lancement — <a href="#p/p-dm-kickoff" data-page="p-dm-kickoff">Notes de la réunion de lancement</a>, décision 3',
     '링크 깨짐 검사': 'Vérifier les liens cassés',
     '속도 측정': 'Mesurer la vitesse',
     '공개 공지 준비': 'Préparer l\'annonce du lancement',
@@ -291,6 +292,10 @@ DEMO_I18N.fr = {
     '<b>⋯ → 스타일</b>: 기본 · 세리프 · 고정폭 글꼴, <b>작은 텍스트</b>, <b>전체 너비</b>.': '<b>⋯ → Style</b> : polices par défaut · serif · mono, <b>Petit texte</b>, <b>Pleine largeur</b>.',
     '<b>페이지 잠금</b>: 실수로 고치지 못하게 막습니다. 위쪽의 🔒 잠김 을 누르면 풀립니다. 데이터베이스를 잠그면 보기와 속성 구조만 잠기고 행은 고칠 수 있습니다.': '<b>Verrouiller la page</b> : empêche les modifications accidentelles. Cliquez sur 🔒 Verrouillé en haut pour déverrouiller. Verrouiller une base de données verrouille seulement ses vues et la structure de ses propriétés ; les lignes restent modifiables.',
     '⋯ 메뉴 맨 아래에 단어 수 · 글자 수 · 예상 읽기 시간이 나옵니다.': 'Le bas du menu ⋯ affiche le nombre de mots · le nombre de caractères · le temps de lecture.',
+    '제목 서식 · 멘션': 'Mise en forme du titre · mentions',
+    '페이지 제목에서도 글자를 고르면 서식 도구가 나옵니다. <code>Ctrl+B</code> · <code>Ctrl+E</code> · <code>Ctrl+K</code>(링크), <code>**굵게**</code> · <code>`코드`</code> · <code>$$수식$$</code> 도 본문처럼 됩니다.': 'Sélectionnez du texte dans le titre d’une page : la barre de mise en forme apparaît aussi. <code>Ctrl+B</code> · <code>Ctrl+E</code> · <code>Ctrl+K</code> (lien) ainsi que <code>**gras**</code> · <code>`code`</code> · <code>$$maths$$</code> fonctionnent comme dans le corps du texte.',
+    '<code>[[</code> 또는 <code>@</code> 로 제목에 페이지 · 날짜 · 사람을 멘션합니다. 멘션한 페이지의 이름이 바뀌면 제목도 따라 바뀌고, 사이드바 · 검색 · 정렬에는 서식을 뺀 글자로 나옵니다.': 'Tapez <code>[[</code> ou <code>@</code> pour mentionner une page · une date · une personne dans le titre. Si la page mentionnée est renommée, le titre suit ; la barre latérale · la recherche · le tri utilisent le titre en texte brut.',
+    '데이터베이스 행의 제목도 표 · 보드 · 캘린더 · 타임라인에 서식째 보입니다. 서식이 있는 제목 칸을 고치면 행이 열리고, 그 제목에서 고칩니다. 예시는 <a href="#p/p-dm-tasks" data-page="p-dm-tasks">작업</a>의 <b>공개 전 점검</b> 행입니다.': 'Les titres des lignes d’une base de données gardent aussi leur mise en forme dans les vues tableau · kanban · calendrier · chronologie. Modifier une cellule de titre mise en forme ouvre la ligne, et vous le modifiez dans le titre de la ligne. Voir la ligne <b>QA avant lancement</b> dans <a href="#p/p-dm-tasks" data-page="p-dm-tasks">Tâches</a>.',
     '댓글': 'Commenter',
     'b-help052::댓글': 'Commentaires',
     '글자를 고른 뒤 서식 도구의 💬, 블록에서는 <code>Ctrl+Shift+M</code> 또는 블록 메뉴의 <b>댓글</b>, 페이지 전체에는 제목 위 <b>댓글 추가</b>': 'Pour du texte, sélectionnez-le et cliquez sur 💬 dans la barre de mise en forme ; pour un bloc, <code>Ctrl+Shift+M</code> ou <b>Commenter</b> dans le menu du bloc ; pour toute la page, <b>Ajouter un commentaire</b> au-dessus du titre',
@@ -353,6 +358,12 @@ DEMO_I18N.fr = {
     '잠긴 페이지': 'Page verrouillée',
     '이 페이지는 잠겨 있습니다. 편집 모드에서도 글을 고칠 수 없고, 위쪽의 <b>🔒 잠김</b>을 누르면 풀립니다.': 'Cette page est verrouillée. Son texte ne peut pas être modifié, même en mode édition ; cliquez sur <b>🔒 Verrouillé</b> en haut pour la déverrouiller.',
     '회사 규정처럼 실수로 바뀌면 안 되는 문서를 잠가 두세요.': 'Verrouillez les documents qui ne doivent pas être modifiés par accident, comme les règlements de l\'entreprise.',
+
+    // p-look-title 킥오프 회의록 다시 보기 — 금요일까지
+    '킥오프 회의록 다시 보기 — 금요일까지': 'Relire les Notes de la réunion de lancement — d’ici vendredi',
+    '<a href="#p/p-dm-kickoff" data-page="p-dm-kickoff">킥오프 회의록</a> 다시 보기 — <span data-color="red">금요일</span>까지': 'Relire les <a href="#p/p-dm-kickoff" data-page="p-dm-kickoff">Notes de la réunion de lancement</a> — d’ici <span data-color="red">vendredi</span>',
+    '이 페이지의 제목에는 <b>페이지 멘션</b>과 <b>글자 색</b>이 들어 있습니다. 제목 안의 <b>킥오프 회의록</b>을 누르면 그 페이지로 갑니다.': 'Le titre de cette page contient une <b>mention de page</b> et du <b>texte en couleur</b>. Cliquez sur <b>Notes de la réunion de lancement</b> dans le titre pour aller à cette page.',
+    '편집 모드에서 제목의 글자를 골라 서식 도구를 쓰거나, 제목 끝에 <code>@오늘</code> 을 쳐 날짜를 넣어 보세요. <a href="#p/p-dm-kickoff" data-page="p-dm-kickoff">킥오프 회의록</a>의 이름을 바꾸면 이 제목도 따라 바뀝니다.': 'En mode édition, sélectionnez du texte du titre pour utiliser la barre de mise en forme, ou tapez <code>@aujourd’hui</code> à la fin du titre pour ajouter une date. Renommez <a href="#p/p-dm-kickoff" data-page="p-dm-kickoff">Notes de la réunion de lancement</a> et ce titre suivra.',
 
     // p-help-db 데이터베이스
     '데이터베이스': 'Bases de données',

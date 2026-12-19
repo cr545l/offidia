@@ -103,6 +103,9 @@ I18N.en = {
   '저장': 'Save',
   '구성원 {n}명의 이름을 바꿨습니다': { one: 'Renamed {n} member', other: 'Renamed {n} members' },
 
+  // page-title.js
+  '제목 없음': 'Untitled',
+
   // view-shell.js
   "'/'를 입력해 명령어 사용": "Type '/' for commands",
   '제목 1': 'Heading 1',
@@ -127,7 +130,6 @@ I18N.en = {
   '더 보기': 'More',
   '새 채팅': 'New chat',
   '새 데이터베이스': 'New database',
-  '제목 없음': 'Untitled',
   '사이드바 너비': 'Sidebar width',
   '끌어서 너비 조절\n클릭해서 접기': 'Drag to resize\nClick to collapse',
   '문서 아이콘 바꾸기': 'Change workspace icon',

@@ -96,6 +96,15 @@ function onKeydown(e) {
 function titleKeydown(e, el) {
   if (e.key === 'Escape') { el.blur(); return }
   if (curPage().db) { if (e.key === 'Enter') { e.preventDefault(); el.blur() } return }
+  if ((e.ctrlKey || e.metaKey) && !e.altKey) { // 서식(page-title.js): 표의 칸과 같은 단축키. 제목은 이미 굵어서 굵게는 <b>로 감싼다
+    const k = e.key.toLowerCase()
+    if (e.shiftKey && k === 'e') { e.preventDefault(); inlineMathCommand(); return }
+    if (k === 'e') { e.preventDefault(); toggleInline('code'); return }
+    if (k === 'b' && !e.shiftKey) { e.preventDefault(); toggleInline('b'); return }
+    if (k === 'k' && !getSelection().isCollapsed) { e.preventDefault(); e.stopPropagation(); startLink(); return }
+    if (e.shiftKey && (k === 's' || k === 'x')) { e.preventDefault(); document.execCommand('strikeThrough'); return }
+    if (e.shiftKey && k === 'h') { e.preventDefault(); toggleInline('mark'); return }
+  }
   if (e.key === 'Enter' || (e.key === 'ArrowDown' && onEdgeLine(el, 1))) {
     e.preventDefault()
     const blocks = curPage().blocks

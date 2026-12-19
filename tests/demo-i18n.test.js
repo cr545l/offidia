@@ -35,6 +35,16 @@ withDoc('demo-edited.html', DOC.replace('단순한 것이 오래 간다.', '단�
   // 수식 열의 값(행 다섯 개씩): 언어가 달라도 숫자는 같고 글은 옮겨져야 한다
   const FX = `JSON.stringify(S.doc.pages.filter((p) => p.db).flatMap((dbp) => dbp.db.props.filter((p) => p.type === 'formula').map((p) =>
     S.doc.pages.filter((r) => r.parent === dbp.id && !r.db).slice(0, 5).map((r) => { const v = formulaRaw(r, p, dbp); return v == null ? null : String(v) }))))`
+  // 제목 서식 예시(이슈 #19): 어느 언어로 옮겨도 titleHtml의 글자가 title과 같아야 서식째 보인다(다르면 일반 글자로 떨어진다)
+  const RICH = `(async () => {
+    const wait = () => new Promise((r) => setTimeout(r, 250))
+    location.hash = '#p/p-look-title'; await wait()
+    const h1 = document.querySelector('h1.page-title'), a = h1 && h1.querySelector('a[data-page="p-dm-kickoff"]')
+    const head = [!!richTitle(pageById('p-look-title')), !!richTitle(pageById('p-dm-t8')), !!a && a.textContent.includes(pageById('p-dm-kickoff').title), !!(h1 && h1.querySelector('span[data-color="red"]'))]
+    location.hash = '#p/p-dm-tasks'; await wait()
+    const cell = document.querySelector('.db-tr[data-row="p-dm-t8"] .rt a[data-page="p-dm-kickoff"]')
+    return [...head, !!cell]
+  })()`
   try {
     let fxKo
     {
@@ -42,6 +52,7 @@ withDoc('demo-edited.html', DOC.replace('단순한 것이 오래 간다.', '단�
       eq('ko: 시작 문서는 한국어 그대로', await T.ev('[S.doc.title, S.doc.pages[0].title, docText(S.doc) === docText(normalizeDoc(JSON.parse(BOOT_BLOCK)))]'), ['offidia 데모', '시작하기', true])
       fxKo = JSON.parse(await T.ev(FX))
       ok(fxKo.flat().length > 5 && fxKo.flat().every((v) => v != null), 'ko: 수식 값이 나온다', fxKo)
+      eq('ko: 제목 서식 예시(페이지 · DB 행)가 서식째 보인다', await T.ev(RICH), [true, true, true, true, true])
       ok(!T.errs.length, 'ko: no console errors', T.errs)
       await T.ctx.close()
     }
@@ -55,11 +66,12 @@ withDoc('demo-edited.html', DOC.replace('단순한 것이 오래 간다.', '단�
       const fxEn = JSON.parse(await T.ev(FX))
       eq('en: 수식(prop 이름을 옮긴 식)의 숫자는 한국어와 같다', fxEn.map((col) => col.map((v) => (v != null && /^[\d.]+$/.test(v) ? v : typeof v))), fxKo.map((col) => col.map((v) => (v != null && /^[\d.]+$/.test(v) ? v : typeof v))))
       ok(fxEn.flat().some((v) => /Past halfway|Approved/.test(v)), 'en: 수식의 글도 옮긴다', fxEn)
+      eq('en: 옮긴 제목 서식 예시도 서식째 보인다', await T.ev(RICH), [true, true, true, true, true])
       const asset = await T.ev(`[atob(S.doc.assets['img-hero'].split(',')[1]), atob(S.doc.assets['avatar-1'].split(',')[1]).includes('>H<')]`)
       ok(asset[0].includes('Notes in a single file') && asset[1], 'en: 글자가 든 그림도 영어판으로 바꾼다', asset[0].slice(-120))
       // 페이지를 열어 보아도 본문에 한글이 없다
       const bad = []
-      for (const id of ['p-start', 'p-demo', 'p-dm-proj', 'p-dm-tasks', 'p-help-page', 'p-help-db', 'p-help-keys']) {
+      for (const id of ['p-start', 'p-demo', 'p-dm-proj', 'p-dm-tasks', 'p-help-page', 'p-look-title', 'p-help-db', 'p-help-keys']) {
         await T.page.evaluate((id) => { location.hash = '#p/' + id }, id)
         await T.page.waitForTimeout(250)
         const lines = (await T.page.evaluate(() => document.body.innerText)).split('\n').filter((l) => HANGUL.test(l))
@@ -93,10 +105,11 @@ withDoc('demo-edited.html', DOC.replace('단순한 것이 오래 간다.', '단�
       const fxZh = JSON.parse(await T.ev(FX))
       eq('zh: 수식(prop 이름을 옮긴 식)의 숫자는 한국어와 같다', fxZh.map((col) => col.map((v) => (v != null && /^[\d.]+$/.test(v) ? v : typeof v))), fxKo.map((col) => col.map((v) => (v != null && /^[\d.]+$/.test(v) ? v : typeof v))))
       ok(fxZh.flat().some((v) => /已过半|已验收/.test(v)), 'zh: 수식의 글도 옮긴다', fxZh)
+      eq('zh: 옮긴 제목 서식 예시도 서식째 보인다', await T.ev(RICH), [true, true, true, true, true])
       const asset = await T.ev(`[decodeURIComponent(escape(atob(S.doc.assets['img-hero'].split(',')[1]))), decodeURIComponent(escape(atob(S.doc.assets['avatar-1'].split(',')[1]))).includes('>晓<'), decodeURIComponent(escape(atob(S.doc.assets['file-csv'].split(',')[1])))]`)
       ok(asset[0].includes('装在一个文件里的笔记') && asset[1] && asset[2].includes('林晓天') && !HANGUL.test(asset.join('')), 'zh: 글자가 든 그림 · CSV도 중국어판으로 바꾼다', asset[0].slice(-120))
       const bad = []
-      for (const id of ['p-start', 'p-demo', 'p-dm-proj', 'p-dm-tasks', 'p-help-page', 'p-help-db', 'p-help-keys']) {
+      for (const id of ['p-start', 'p-demo', 'p-dm-proj', 'p-dm-tasks', 'p-help-page', 'p-look-title', 'p-help-db', 'p-help-keys']) {
         await T.page.evaluate((id) => { location.hash = '#p/' + id }, id)
         await T.page.waitForTimeout(250)
         const lines = (await T.page.evaluate(() => document.body.innerText)).split('\n').filter((l) => HANGUL.test(l))
@@ -114,6 +127,7 @@ withDoc('demo-edited.html', DOC.replace('단순한 것이 오래 간다.', '단�
       const fxJa = JSON.parse(await T.ev(FX))
       eq('ja: 수식(prop 이름을 옮긴 식)의 숫자는 한국어와 같다', fxJa.map((col) => col.map((v) => (v != null && /^[\d.]+$/.test(v) ? v : typeof v))), fxKo.map((col) => col.map((v) => (v != null && /^[\d.]+$/.test(v) ? v : typeof v))))
       ok(fxJa.flat().some((v) => /半分超え|検収済み/.test(v)), 'ja: 수식의 글도 옮긴다', fxJa)
+      eq('ja: 옮긴 제목 서식 예시도 서식째 보인다', await T.ev(RICH), [true, true, true, true, true])
       const asset = await T.ev(`[decodeURIComponent(escape(atob(S.doc.assets['img-hero'].split(',')[1]))), decodeURIComponent(escape(atob(S.doc.assets['avatar-1'].split(',')[1]))).includes('>空<'), decodeURIComponent(escape(atob(S.doc.assets['file-csv'].split(',')[1])))]`)
       ok(asset[0].includes('ファイルひとつに収まるノート') && asset[1] && asset[2].includes('高橋 空') && !HANGUL.test(asset.join('')), 'ja: 글자가 든 그림 · CSV도 일본어판으로 바꾼다', asset[0].slice(-120))
       // 시작 문서가 알려 주는 슬래시 명령은 일본어 화면의 이름으로 찾아진다
@@ -121,7 +135,7 @@ withDoc('demo-edited.html', DOC.replace('단순한 것이 오래 간다.', '단�
       const notFound = await T.ev(`${JSON.stringify(slash)}.filter((q) => !slashItems(q, {}).some((it) => !it.section))`)
       ok(slash.length > 15 && !notFound.length, 'ja: 시작 문서의 /명령을 일본어 슬래시 메뉴가 찾는다', { slash, notFound })
       const bad = []
-      for (const id of ['p-start', 'p-demo', 'p-dm-proj', 'p-dm-tasks', 'p-help-page', 'p-help-db', 'p-help-keys']) {
+      for (const id of ['p-start', 'p-demo', 'p-dm-proj', 'p-dm-tasks', 'p-help-page', 'p-look-title', 'p-help-db', 'p-help-keys']) {
         await T.page.evaluate((id) => { location.hash = '#p/' + id }, id)
         await T.page.waitForTimeout(250)
         const lines = (await T.page.evaluate(() => document.body.innerText)).split('\n').filter((l) => HANGUL.test(l))

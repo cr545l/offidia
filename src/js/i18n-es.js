@@ -625,7 +625,7 @@ I18N.es = {
   '댓글 (Ctrl+Shift+M)': 'Comentario (Ctrl+Shift+M)',
   '수식으로 (Ctrl+Shift+E) — 고른 글자를 TeX 수식으로': 'Ecuación (Ctrl+Shift+E): convierte el texto seleccionado en una ecuación TeX',
   '글자 색 · 배경 색': 'Color de texto · Color de fondo',
-  '링크 주소 (비우면 링크 제거)': 'URL del enlace (déjala vacía para quitar el enlace)',
+  '링크 주소 또는 페이지 검색 (비우면 링크 제거)': 'Pega un enlace o busca páginas (déjalo vacío para quitar el enlace)',
 
   // ui-color.js
   '회색': 'Gris',
@@ -2366,6 +2366,14 @@ I18N.es = {
   '“{title}” 새 페이지': 'Página nueva “{title}”',
   '이 페이지 아래에 만들고 링크': 'Crear dentro de esta página y enlazarla',
 
+  // link-hover.js
+  '링크를 복사했습니다': 'Enlace copiado.',
+  '다른 페이지나 주소로 바꾸기': 'Cambiar a otra página o URL',
+  '링크 주소 또는 페이지 검색': 'Pega un enlace o busca páginas',
+  '페이지 또는 URL': 'Página o URL',
+  '링크 제목': 'Título del enlace',
+  '링크 제거': 'Quitar enlace',
+
   // mention-date.js
   '당일 (오전 9시)': 'El mismo día (9:00)',
   '하루 전 (오전 9시)': '1 día antes (9:00)',
@@ -3310,7 +3318,7 @@ I18N.es = {
   '문서를 나눴습니다': 'Documento dividido',
   '새 문서 {n}개를 ‘{dir}’ 폴더에 저장했습니다.': 'Se guardaron {n} documentos nuevos en la carpeta ‘{dir}’.',
   '새 문서 {n}개를 내려받았습니다.': 'Se descargaron {n} documentos nuevos.',
-  '이 문서는 {before}에서 {after}가 됐습니다. 옮긴 페이지 자리에는 그 파일로 가는 링크를 남겼습니다(편집 모드에서는 Ctrl+클릭으로 엽니다).': 'Este documento pasó de {before} a {after}. Cada página movida se reemplazó por un enlace a su archivo (Ctrl+clic para abrirlo en modo de edición).',
+  '이 문서는 {before}에서 {after}가 됐습니다. 옮긴 페이지 자리에는 그 파일로 가는 링크를 남겼습니다.': 'Este documento pasó de {before} a {after}. Cada página movida se reemplazó por un enlace a su archivo.',
   '실행 취소(Ctrl+Z)로 이 문서의 변경은 되돌릴 수 있습니다. 저장한 파일은 그대로 남습니다.': 'Deshacer (Ctrl+Z) revierte los cambios de este documento. Los archivos guardados se conservan.',
 
   // drop-files.js

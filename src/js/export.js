@@ -56,9 +56,12 @@ function exportLinked(set) {
     if (html.includes('data-page')) { d.innerHTML = html; for (const a of d.querySelectorAll('a[data-page]')) add(a.getAttribute('data-page')) }
     return html
   }
-  for (const p of set) for (const b of p.blocks || []) {
-    if (b.type === 'page') add(b.page)
-    mapBlockHtml(b, scan) // 글 · 캡션 · 표의 칸(exportRelink가 링크를 바꾸는 자리와 같다)
+  for (const p of set) {
+    scan(richTitle(p)) // 제목 안 멘션(page-title.js)
+    for (const b of p.blocks || []) {
+      if (b.type === 'page') add(b.page)
+      mapBlockHtml(b, scan) // 글 · 캡션 · 표의 칸(exportRelink가 링크를 바꾸는 자리와 같다)
+    }
   }
   return out
 }
@@ -129,7 +132,7 @@ function exportTagsYaml(p) {
   return '---\ntags:\n' + tags.map(item).join('\n') + '\n---\n\n'
 }
 function exportPageMd(p, ctx) {
-  const head = exportTagsYaml(p) + '# ' + (p.title || tt('제목 없음')) + '\n\n'
+  const head = exportTagsYaml(p) + '# ' + (richTitle(p) ? inlineMd(exportRelink(richTitle(p), (id) => (ctx && ctx.link ? ctx.link(id) : null))) : p.title || tt('제목 없음')) + '\n\n' // 서식 제목은 Markdown 서식 · 링크로
   if (p.db) return head + dbToMarkdown(p) + '\n'
   const dbp = isRowPage(p) ? dbPageOf(p.parent) : null // 행의 속성은 노션처럼 "이름: 값" 줄로
   // 파일 속성: 파일에 담긴 것은 zip 안의 파일로 꺼내 링크한다(이미지를 빼고 내보내면 이름만)
@@ -240,6 +243,12 @@ function exportCover(p, ctx) {
   const src = safeSrc(resolveSrc(c))
   return src ? `<img class="page-cover-image" src="${escapeHtml(src)}" alt="" style="object-position:center ${Number.isFinite(Number(p.coverPos)) ? Number(p.coverPos) : 50}%">` : ''
 }
+const exportNotionColor = (c) => c.replace(/_bg$/, '_background') // 노션식 클래스 이름: 다시 가져올 때 색으로 읽힌다
+/** 글 안의 인라인 HTML → 내보낼 HTML: 멘션은 내보낸 페이지로 가는 링크, 색은 노션식 클래스, 수식은 MathML */
+function exportInlineHtml(html, ctx) {
+  return exportRelink(html, ctx.link).replace(/<span data-color="([a-z_]+)">/g, (m0, c) => `<span data-color="${c}" class="highlight-${exportNotionColor(c)}">`)
+    .replace(/<span data-tex="([^"]*)">[^<]*<\/span>/g, (m0, t) => `<span class="imath" data-tex="${t}">${texToMathML(htmlToText(t), false)}</span>`) // 글 안의 수식은 MathML로
+}
 function exportBlocksHtml(blocks, ctx) {
   // 들여쓰기 → 나무: 더 깊이 들여쓴 뒤따르는 블록이 자식
   const root = { kids: [] }, stack = [{ ind: -1, node: root }]
@@ -250,9 +259,8 @@ function exportBlocksHtml(blocks, ctx) {
     stack[stack.length - 1].node.kids.push(node)
     stack.push({ ind, node })
   }
-  const nc = (c) => c.replace(/_bg$/, '_background') // 노션식 클래스 이름: 다시 가져올 때 색으로 읽힌다
-  const inline = (html) => exportRelink(html, ctx.link).replace(/<span data-color="([a-z_]+)">/g, (m0, c) => `<span data-color="${c}" class="highlight-${nc(c)}">`)
-    .replace(/<span data-tex="([^"]*)">[^<]*<\/span>/g, (m0, t) => `<span class="imath" data-tex="${t}">${texToMathML(htmlToText(t), false)}</span>`) // 글 안의 수식은 MathML로
+  const nc = exportNotionColor
+  const inline = (html) => exportInlineHtml(html, ctx)
   const anchors = blocks.some((b) => b.type === 'toc') // 목차가 있으면 제목에 닻(id)을 단다
   const col = (b, cls = '') => { const c = [cls, b.color ? 'block-color-' + nc(b.color) : ''].filter(Boolean).join(' '); return (b.color ? ` data-color="${b.color}"` : '') + (c ? ` class="${c}"` : '') }
   const kids = (n) => (n.kids.length ? `<div class="kids">${list(n.kids)}</div>` : '')
@@ -340,7 +348,7 @@ function exportPageHtml(p, ctx) {
   return `<article class="xp" id="x-${escapeHtml(p.id)}">${trail.length ? `<nav class="xcrumbs">${trail.join(' / ')}</nav>` : ''}<header>`
     + exportCover(p, ctx)
     + (p.icon ? `<div class="page-header-icon"><span class="icon">${exportIcon(p.icon, '', ctx)}</span></div>` : '')
-    + `<h1 class="page-title">${escapeHtml(p.title || tt('제목 없음'))}</h1>`
+    + `<h1 class="page-title">${richTitle(p) ? exportInlineHtml(richTitle(p), ctx) : escapeHtml(p.title || tt('제목 없음'))}</h1>` // 서식 제목(page-title.js)
     + exportTagsHtml(p)
     + (props.length ? `<table class="properties"><tbody>${props.map((q) => `<tr><th>${escapeHtml(q.name)}</th><td>${exportValHtml(p, q, ctx)}</td></tr>`).join('')}</tbody></table>` : '')
     + `</header><div class="page-body">${p.db ? exportDbHtml(p, ctx) : exportBlocksHtml(p.blocks, { ...ctx, page: p })}</div></article>`

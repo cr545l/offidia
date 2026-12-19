@@ -28,7 +28,7 @@ function inlineMd(html) {
   return walk(d)
 }
 function pageToMarkdown(p) {
-  const head = '# ' + (p.title || tt('제목 없음')) + '\n\n'
+  const head = '# ' + (richTitle(p) ? inlineMd(richTitle(p)) : p.title || tt('제목 없음')) + '\n\n' // 서식 제목(page-title.js)
   if (p.db) return head + dbToMarkdown(p) + '\n'
   const props = isRowPage(p) ? rowPropsMarkdown(p) : ''
   return head + (props ? props + '\n\n' : '') + blocksToMarkdown(p.blocks) + '\n'

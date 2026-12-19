@@ -100,6 +100,7 @@ function normalizeExtras(doc, raw, fixId) {
     if ('comments' in p) { const cm = normalizeComments(p.comments); if (cm) page.comments = cm; else delete page.comments }
     normalizePageLook(page)
     normalizePageTags(page)
+    normalizeTitleHtml(page)
     return page
   })
   const trash = (Array.isArray(raw.trash) ? raw.trash : []).filter(isObj).map((t, i) => {
@@ -137,6 +138,7 @@ function normalizeExtras(doc, raw, fixId) {
     const out = { ...s, id: str(s.id) || `h${i}`, page: s.page, at: isoOf(s.at), kind: HIST_KINDS[s.kind] ? s.kind : 'auto', title: str(s.title), icon: str(s.icon) }
     out.blocks = (Array.isArray(s.blocks) ? s.blocks : []).filter(isObj).map((b, j) => normalizeBlock(b, str(b.id) || `${out.id}-b${j}`))
     if (isObj(s.props)) out.props = { ...s.props }; else delete out.props
+    normalizeTitleHtml(out) // 버전의 제목 서식(규칙은 페이지와 같다)
     return out
   })
   if (history.length) doc.history = history; else delete doc.history

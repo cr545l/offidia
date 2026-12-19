@@ -25,6 +25,7 @@ page-tags.js
 block-registry.js
 core-state.js
 people.js
+page-title.js
 core-caret.js
 view-shell.js
 view-sidebar.js

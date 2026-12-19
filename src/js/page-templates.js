@@ -55,6 +55,7 @@ function clonePageTree(pages, rootId, rootAs = null) {
     if (isObj(c.db) && isObj(c.db.layout)) c.db.layout = rowLayoutRemapped(c.db.layout, ref) // 레이아웃 탭: 함께 찍어 낸 DB는 사본으로
     if (isObj(c.props)) for (const [k, v] of Object.entries(c.props)) c.props[k] = Array.isArray(v) ? v.map(ref) : ref(v)
     c.blocks = (c.blocks || []).map(block)
+    mapTitleHtml(c, fix) // 제목 안 멘션도 사본끼리(page-title.js)
     cmStripPage(c)
     return c
   })
@@ -197,7 +198,7 @@ function fillFromTemplate(tpl, pageId, blockId = null) {
       if (anchor && isRich(anchor.type) && !htmlToText(anchor.html)) p.blocks.splice(i, 1, ...list); else p.blocks.splice(i + 1, 0, ...list)
     } else {
       p.blocks = list
-      if (!p.title) p.title = root.title
+      if (!p.title) { p.title = root.title; if (!asDb && richTitle(root)) p.titleHtml = richTitle(root) } // 서식 제목째(page-title.js)
       if (!p.icon) p.icon = root.icon
       if (!asDb) for (const k of ['cover', 'coverPos', 'font', 'smallText', 'fullWidth']) if (root[k] != null && p[k] == null) p[k] = root[k]
       if (!asDb && pageTags(root).length) setPageTags(p, [...pageTags(p), ...pageTags(root)]) // 템플릿의 태그는 더한다

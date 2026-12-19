@@ -115,6 +115,7 @@ function normalizeDoc(raw) {
     if ('comments' in p) { const cm = normalizeComments(p.comments); if (cm) page.comments = cm; else delete page.comments }
     normalizePageLook(page)
     normalizePageTags(page)
+    normalizeTitleHtml(page) // 제목의 서식(page-title.js) — db를 정한 뒤에
     return page
   })
   const byId = new Map(doc.pages.map((p) => [p.id, p]))

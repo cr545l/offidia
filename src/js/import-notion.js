@@ -230,13 +230,15 @@ const notionId = (s) => { const x = str(s).replace(/-/g, '').toLowerCase(); retu
 const notionUrl = (nid) => 'https://www.notion.so/' + nid
 const notionPlain = (arr) => (Array.isArray(arr) ? arr.map((r) => str(isObj(r) ? r.plain_text : '')).join('') : '')
 const notionLive = (o) => isObj(o) && !o.in_trash && !o.archived
-/** 페이지 · 데이터베이스 · 데이터 소스의 제목 */
-function notionTitleOf(o) {
-  if (!isObj(o)) return ''
-  if (Array.isArray(o.title)) return notionPlain(o.title)
-  for (const v of Object.values(isObj(o.properties) ? o.properties : {})) if (isObj(v) && v.type === 'title') return notionPlain(v.title)
-  return ''
+/** 페이지 · 데이터베이스 · 데이터 소스의 제목(서식 있는 글 배열) */
+function notionTitleArr(o) {
+  if (!isObj(o)) return []
+  if (Array.isArray(o.title)) return o.title
+  for (const v of Object.values(isObj(o.properties) ? o.properties : {})) if (isObj(v) && v.type === 'title') return Array.isArray(v.title) ? v.title : []
+  return []
 }
+/** 페이지 · 데이터베이스 · 데이터 소스의 제목 */
+function notionTitleOf(o) { return notionPlain(notionTitleArr(o)) }
 /** 'red' · 'red_background' → 블록 · 글자 색 이름('red' · 'red_bg'). 'default'는 null */
 const notionColor = (c) => { c = str(c); return !c || c === 'default' ? null : validColor(c.replace(/_background$/, '_bg')) }
 const notionOptColor = (c) => (COLOR_NAMES.includes(c) ? c : 'default')
@@ -791,6 +793,7 @@ async function notionPage(C, nid, parentNid, title0 = '', obj = null) {
   }
   if (!notionLive(p)) { notionDrop(C, nid); return null }
   const nd = notionNode(C, 'page', nid, parentNid, notionTitleOf(p) || title0)
+  nd.tarr = notionTitleArr(p) // 제목의 멘션 · 링크 · 서식(notionBuild가 titleHtml로)
   await notionTick(C, nd.title)
   await notionLook(C, nd, p)
   await notionBody(C, nd)
@@ -1125,7 +1128,7 @@ async function notionSource(C, dsId, parentNid, db, name) {
     const rid = notionId(r.id)
     let rn = C.nodes.get(rid)
     if (rn) { if (!rn.root || rn.kind !== 'page') continue; rn.kind = 'row'; rn.root = false; rn.parentNid = dsId } // 맨 위 항목으로 먼저 읽은 행
-    else { rn = notionNode(C, 'row', rid, dsId, notionTitleOf(r)); rn.fresh = true }
+    else { rn = notionNode(C, 'row', rid, dsId, notionTitleOf(r)); rn.fresh = true; rn.tarr = notionTitleArr(r) }
     rn.raw = r
     nd.rows.push(rn)
   }
@@ -1484,6 +1487,11 @@ function notionBuild(C, o) {
       page.comments = nd.cms.map((t) => ({ id: uid('cm'), ...(t.block ? { block: t.block } : null),
         items: t.items.map((c) => ({ id: uid('ci'), text: c.text, created: c.created || nowIso(), ...(c.by ? { by: C.member(c.by) } : null) })) }))
       C.stats.comments += page.comments.reduce((n, t) => n + t.items.length, 0)
+    }
+    // 제목의 멘션 · 링크 · 서식(page-title.js). 멘션 글자는 함께 들어온 페이지의 제목이 된다(문서에 넣은 뒤 refreshRichTitles가 한 번 더 맞춘다)
+    if (nd.kind !== 'db' && Array.isArray(nd.tarr) && nd.tarr.length) {
+      const html = fix(notionRich(nd.tarr))
+      if (titleHasMarkup(html.replace(/<br>/g, ''))) setTitleHtml(page, html) // 줄바꿈뿐이면 서식이 아니다
     }
     page.blocks = nd.blocks.map((b) => normalizeBlock(mapBlockHtml(b, fix), b.id))
     tidyColumns(page.blocks)

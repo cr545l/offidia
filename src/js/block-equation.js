@@ -79,7 +79,7 @@ function editInlineMath(span) {
 /** 서식바의 √x · Ctrl+Shift+E · /인라인 수식: 고른 글자를 수식으로 바꾼다. 고른 글자가 없으면 빈 수식을 넣고 편집을 연다. */
 function inlineMathCommand() {
   const el = selectionEditable(), sel = getSelection()
-  if (!el || !sel.rangeCount || el.dataset.edit === 'title' || el.contentEditable === 'plaintext-only') return
+  if (!el || !sel.rangeCount || el.contentEditable === 'plaintext-only') return
   const r = sel.getRangeAt(0), tex = r.toString().trim()
   let span = null
   domEdit(el, () => {

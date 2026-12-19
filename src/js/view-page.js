@@ -57,9 +57,10 @@ function renderPageBody() {
   if (tools) head.append(tools)
   ui.page.append(head)
   applyPageLook(p, edit)
-  const title = h('h1', { class: 'page-title', dataset: { mo: 'title' }, 'data-edit': 'title', 'data-ph': tt('제목 없음'), spellcheck: 'false' })
-  title.textContent = p.title
-  if (edit) title.contentEditable = 'plaintext-only'
+  // 제목: 서식 · 멘션 · 링크를 담는다(page-title.js). 데이터베이스 페이지의 제목은 글자만
+  const title = h('h1', { class: 'page-title txt', dataset: { mo: 'title' }, 'data-edit': 'title', 'data-ph': tt('제목 없음'), spellcheck: 'false' })
+  fillTitle(title, p, edit)
+  if (edit) title.contentEditable = p.db ? 'plaintext-only' : 'true'
   head.append(title)
   const tags = renderPageTags(p, edit) // 제목 아래 태그 줄(page-tags.js)
   if (tags) head.append(tags)

@@ -107,6 +107,12 @@ function editCell(dbId, rowId, propId, cell) {
   if (c.p.type === 'relation') return openRelationPop(dbId, rowId, propId, cell)
   if (c.p.type === 'files') return openFilesPop(dbId, rowId, propId, cell)
   if (c.p.type === 'checkbox') { dbCommit(() => { const x = ctx(); if (x) setPropVal(x.row, x.p, !propVal(x.row, x.p)) }); return }
+  // 서식 · 멘션이 있는 제목(page-title.js)은 칸의 글자 입력으로 고치면 서식이 사라진다: 행을 열어 제목에서 고친다
+  if (c.p.type === 'title' && richTitle(c.row)) {
+    const root = cell.closest('.db')
+    openRow(rowId, { dbId: root ? root.dataset.db : dbId, viewId: root ? root.dataset.view || '' : '', focusTitle: true })
+    return
+  }
   const old = String(c.p.type === 'number' ? (propVal(c.row, c.p) ?? '') : str(propVal(c.row, c.p)))
   const input = h('input', { type: 'text', class: 'db-cell-input', value: old, spellcheck: 'false', inputmode: c.p.type === 'number' ? 'decimal' : null })
   const tableKey = cell.closest('.db-table') && cell.closest('.db') ? cselKeyOf(cell.closest('.db')) : null

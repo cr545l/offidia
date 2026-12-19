@@ -129,7 +129,7 @@ function timelineView(dbp, view, rows, edit) {
       const bar = h('div', { class: 'tl-barx' + (edit ? ' ed' : ''), dataset: { row: r.id }, title: `${r.title || tt('제목 없음')}\n${tlFmt(sp.s)}${sp.e > sp.s ? ' → ' + tlFmt(sp.e) : ''}`,
         style: `left:${X(sp.s)}px;width:${Math.max(8, (sp.e - sp.s + 1) * ppd)}px` + (color && color !== 'default' ? `;--pc:var(--t-${color})` : '') },
       edit && sp.resizable && h('i', { class: 'rz l', dataset: { rz: 'l' } }),
-      h('span', { class: 'tl-bt' }, r.icon ? [iconNode(r.icon), ' '] : '', r.title || h('span', { class: 'faint' }, tt('제목 없음'))),
+      h('span', { class: 'tl-bt' }, r.icon ? [iconNode(r.icon), ' '] : '', titleView(r, { links: false }) || h('span', { class: 'faint' }, tt('제목 없음'))),
       edit && sp.resizable && h('i', { class: 'rz r', dataset: { rz: 'r' } }))
       if (edit) bar.addEventListener('pointerdown', (e) => tlDrag(e, ctx, r.id, bar, sp))
       else bar.addEventListener('click', (e) => rowClick(e, r.id, bar))

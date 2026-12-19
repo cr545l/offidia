@@ -39,7 +39,7 @@ function boardColValue(gp, colId, cur = null) {
   return ((gp.options || []).find((x) => statusGroup(x) === g) || {}).id || null
 }
 function card(dbp, view, r, shown, edit, cls) {
-  const t = h('div', { class: 'ct' }, renderValue(r, propById(dbp, 'title')))
+  const t = h('div', { class: 'ct' }, renderValue(r, propById(dbp, 'title'), { links: false })) // 카드를 누르면 행이 열린다(편집 모드에서는 끌기)
   if (!r.title) t.append(h('span', { class: 'faint' }, tt('제목 없음')))
   const el = h('div', { class: cls, dataset: { row: r.id } }, t)
   for (const p of shown) {

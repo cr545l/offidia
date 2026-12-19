@@ -135,6 +135,7 @@ function offidiaSubset(doc, ids, opt, R) {
     if (q.db) q.db.props = btnRemapProps(q.db.props, (id) => (byId.has(id) && !known.has(id) ? '' : id)) // 버튼 단계: 고르지 않은 DB · 페이지는 비운다
     if (q.db && isObj(q.db.layout)) q.db.layout = rowLayoutRemapped(q.db.layout, (id) => (byId.has(id) && !known.has(id) ? '' : id)) // 레이아웃 탭: 고르지 않은 DB의 탭은 뺀다
     q.blocks = (q.blocks || []).map((b) => block(b, q)).filter(Boolean)
+    mapTitleHtml(q, unlink) // 제목 안 멘션(page-title.js)
     return q
   }
   const raw = { ...doc, pages: doc.pages.filter((p) => ids.has(p.id)).map((p) => prune(p, (id) => ids.has(id))) }

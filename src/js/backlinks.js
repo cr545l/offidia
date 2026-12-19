@@ -1,13 +1,14 @@
 // ---- 백링크 ----------------------------------------------------------------------
-/** 이 페이지를 가리키는 다른 페이지: 글 안의 링크·멘션, 페이지 링크 블록(부모가 가진 하위 페이지 블록은 빼고) */
+/** 이 페이지를 가리키는 다른 페이지: 제목 · 글 안의 링크·멘션, 페이지 링크 블록(부모가 가진 하위 페이지 블록은 빼고) */
 function backlinksOf(id) {
   const target = pageById(id)
   if (!target) return []
   const needle = `href="#p/${id}"`
   const tplEd = tplEditIds() // 템플릿 편집용 페이지의 링크는 세지 않는다
-  return S.doc.pages.filter((p) => p.id !== id && !tplEd.has(p.id) && (p.blocks || []).some((b) =>
+  const hit = (s) => s.includes(needle) || s.includes(`href="#p/${id}/b/`)
+  return S.doc.pages.filter((p) => p.id !== id && !tplEd.has(p.id) && (hit(richTitle(p)) || (p.blocks || []).some((b) =>
     (b.type === 'page' && b.page === id && target.parent !== p.id) ||
-    blockHtmls(b).some((s) => s.includes(needle) || s.includes(`href="#p/${id}/b/`))))
+    blockHtmls(b).some(hit))))
 }
 // 접혀 있으면 제목 위 단추 줄의 "백링크 N개"(blToolButton) 하나뿐이고, 펼치면 그 단추가 제목 아래 목록의 머리로 내려간다.
 // 두 단추는 같은 움직임 열쇠(bl-btn)라 펼치고 접을 때 서로의 자리로 미끄러진다(motion.js 자리 옮김).
