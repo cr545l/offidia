@@ -116,8 +116,9 @@ function timelineView(dbp, view, rows, edit) {
     if (unit === 'day' && (d.getUTCDay() === 0 || d.getUTCDay() === 6)) grid.append(h('i', { class: 'wk', style: `left:${X(n)}px;width:${ppd}px` }))
   }
   grid.append(h('i', { class: 'now', title: tt('오늘'), style: `left:${X(today + 0.5)}px` }))
-  const sideHead = c.table ? h('div', { class: 'tl-side tl-sh', style: `width:${sideW}px` }, h('div', { class: 'tl-c', style: `width:${TL_TITLE_W}px` }, propById(dbp, 'title').name),
-    cols.map((p) => h('div', { class: 'tl-c', style: `width:${TL_COL_W}px`, title: p.name }, h('span', { class: 'pi' }, typeIcon(p.type)), ' ', p.name))) : null
+  const headCell = (cell, p) => { const di = propDescMark(cell, p, 'top', false); if (di) cell.append(di); return cell } // 속성 설명 ⓘ(이슈 #29) — 이 머리는 눌러도 메뉴가 없어 ⓘ를 누르면 설명
+  const sideHead = c.table ? h('div', { class: 'tl-side tl-sh', style: `width:${sideW}px` }, headCell(h('div', { class: 'tl-c', style: `width:${TL_TITLE_W}px` }, propById(dbp, 'title').name), propById(dbp, 'title')),
+    cols.map((p) => headCell(h('div', { class: 'tl-c', style: `width:${TL_COL_W}px`, title: p.name }, h('span', { class: 'pi' }, typeIcon(p.type)), ' ', p.name), p))) : null
   inner.append(h('div', { class: 'tl-hrow' }, sideHead, scale), grid)
 
   const ctx = { dbId, viewId, lo, ppd, sc }

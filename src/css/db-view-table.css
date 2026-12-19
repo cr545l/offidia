@@ -13,6 +13,10 @@
 .editing .db-th:hover{background:var(--hover)}
 .db-th .pi,.db-prop .k .pi,.dbpop .pi{font-size:12px;color:var(--faint);width:16px;text-align:center;flex:none}
 .db-th .pn{overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* 속성 설명(이슈 #29): 이름 뒤 옅은 ⓘ. 마우스를 올리면 말풍선(propDescMark), 보기 모드에서는 눌러도 뜬다 */
+.db-th .pdi,.db-prop .k .pdi{flex:none;display:inline-grid;place-items:center;margin-left:-2px;color:var(--faint)}
+.db-th .pdi .icn,.db-prop .k .pdi .icn,.tl-c .pdi .icn{width:12px;height:12px}
+.tl-c .pdi{display:inline-grid;vertical-align:-1px;margin-left:4px;color:var(--faint)}
 .db-th.add{width:44px;border-right:0;justify-content:center;color:var(--faint);cursor:pointer;font-size:16px}
 .db-table>.db-add-row{width:fit-content}
 .db-th .rz{position:absolute;right:-4px;top:0;bottom:0;width:8px;cursor:col-resize;z-index:2}

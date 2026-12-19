@@ -50,25 +50,31 @@ function copyText(text, msg) {
 
 
 // ---- 안내 말풍선(노션처럼 어두운 두어 줄): 마우스를 올려 두면 잠시 뒤 그 아래에 뜬다 ------------------------------
-// html은 코드에 적은 고정 문구만 넘긴다(<b>로 강조). 누르거나 끌기 시작하면 바로 걷는다.
+// 글자열이면 코드에 적은 고정 문구만 넘긴다(<b>로 강조). 사용자가 쓴 글(속성 설명 등)은 DOM 노드를 만드는 함수로 넘긴다.
+// opts.place: 'top'(요소 위, 왼쪽 맞춤) | 'left'(요소 왼쪽) — 자리가 모자라면 기본 자리(아래 가운데)로. opts.cls: 말풍선에 더할 클래스.
+// 누르거나 끌기 시작하면 바로 걷는다.
 let tipEl = null, tipTimer = 0
-function hoverTip(el, html) {
+function hoverTip(el, html, opts) {
   el.addEventListener('pointerenter', (e) => {
     if (e.pointerType === 'touch' || e.buttons) return
     clearTimeout(tipTimer)
-    tipTimer = setTimeout(() => showTip(el, html), 400)
+    tipTimer = setTimeout(() => showTip(el, html, opts), 400)
   })
   el.addEventListener('pointerleave', hideTip)
 }
-function showTip(el, html) {
+function showTip(el, html, opts = {}) {
   hideTip()
   if (!el.isConnected) return
-  tipEl = h('div', { class: 'hint-tip', role: 'tooltip' })
-  tipEl.innerHTML = html
+  tipEl = h('div', { class: 'hint-tip' + (opts.cls ? ' ' + opts.cls : ''), role: 'tooltip' })
+  if (typeof html === 'function') tipEl.append(html())
+  else tipEl.innerHTML = html
   document.body.append(tipEl)
   const r = el.getBoundingClientRect(), w = tipEl.offsetWidth, ht = tipEl.offsetHeight
-  const top = r.bottom + 8 + ht > innerHeight - 8 ? r.top - ht - 8 : r.bottom + 8
-  tipEl.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))) + 'px'
+  const clampX = (x) => Math.round(Math.max(8, Math.min(innerWidth - w - 8, x)))
+  let left = clampX(r.left + r.width / 2 - w / 2), top = r.bottom + 8 + ht > innerHeight - 8 ? r.top - ht - 8 : r.bottom + 8
+  if (opts.place === 'top' && r.top - ht - 6 >= 8) { left = clampX(r.left); top = r.top - ht - 6 }
+  else if (opts.place === 'left' && r.left - w - 8 >= 8) { left = Math.round(r.left - w - 8); top = Math.max(8, Math.min(innerHeight - ht - 8, r.top + r.height / 2 - ht / 2)) }
+  tipEl.style.left = left + 'px'
   tipEl.style.top = Math.round(top) + 'px'
   for (const t of ['pointerdown', 'keydown', 'wheel']) addEventListener(t, hideTip, { capture: true, once: true })
 }

@@ -10,6 +10,8 @@ function tableView(dbp, view, rows, edit) {
     const th = h('div', { class: 'db-th', style: `width:${colW(view, p)}px`, dataset: { prop: p.id }, title: edit ? tt('눌러서 속성 편집') : p.name,
       onclick: (e) => { if (edit && Date.now() - resizedAt > 300 && !e.target.classList.contains('rz')) openPropMenu(dbp.id, p.id, e.currentTarget, view.id) } },
     h('span', { class: 'pi' }, typeIcon(p.type)), h('span', { class: 'pn' }, p.name))
+    const di = propDescMark(th, p, 'top', edit) // 설명이 있으면 이름 뒤 ⓘ + 마우스 올림 설명(이슈 #29)
+    if (di) th.append(di)
     if (edit) th.append(h('div', { class: 'rz', title: tt('끌어서 너비 조절\n더블클릭해서 내용에 맞추기'), onpointerdown: (e) => startResize(e, dbp.id, view.id, p.id, th), ondblclick: (e) => fitCol(e, dbp.id, view.id, p.id, th) }))
     if (edit) bindColDrag(th, dbp.id, view.id, p.id)
     head.append(th)

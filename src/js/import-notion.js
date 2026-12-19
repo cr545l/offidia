@@ -1222,6 +1222,8 @@ function notionDbProps(C, nd) {
     const t = str(s.type), cfg = isObj(s[t]) ? s[t] : {}
     let how = t
     const p = { id: t === 'title' ? 'title' : uid('c'), name: str(s.name) || name, type: 'text' }
+    const desc = cleanPropDesc(Array.isArray(s.description) ? notionPlain(s.description) : s.description) // 속성 설명(문자열 | null — 이슈 #29)
+    if (desc) p.desc = desc
     switch (t) {
       case 'title': p.type = 'title'; break
       case 'number': p.type = 'number'; p.format = NOTION_NUM[cfg.format] || 'number'; break

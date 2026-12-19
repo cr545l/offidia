@@ -68,7 +68,7 @@ function focusPop() {
   const f = pop && pop.focus && pop.el.querySelector(pop.focus)
   if (!f) return
   f.focus({ preventScroll: true })
-  if (f.type === 'text') { const n = f.value.length; f.setSelectionRange(n, n) }
+  if (f.type === 'text' || f.type === 'textarea') { const n = f.value.length; f.setSelectionRange(n, n) }
 }
 function closePop() { if (!pop) return; const p = pop; pop = null; p.el.remove(); if (p.onClose) p.onClose() }
 /** 단추: '🗑 삭제'처럼 기호로 시작하는 글은 고정 폭 아이콘 칸 + 글로 그린다(ico) */
@@ -381,11 +381,26 @@ function openDatePop(dbId, rowId, propId, anchor) {
   }, { focus: '.dq' })
 }
 
-/** 속성 메뉴: 이름, 유형, 형식·옵션, 정렬·필터·숨기기, 삽입·복제·삭제 */
+/** 속성 설명 말풍선의 내용: 이름(굵게) 아래 설명(줄바꿈 그대로). 사용자가 쓴 글이라 DOM 노드로 만든다 */
+const propDescNode = (p, name = true) => h('div', { class: 'pd-tip' }, name ? h('b', null, p.name) : null, h('div', { class: 'pd-text' }, p.desc))
+/** 속성 이름 자리(표 머리 · 행 페이지 속성 이름)에 설명을 단다: 마우스를 올리면 이름 + 설명 말풍선(노션처럼), 이름 뒤에 넣을 ⓘ를 돌려준다.
+ *  편집 모드에서 누르면 그 자리의 원래 동작(속성 메뉴)이고, 보기 모드에서는 ⓘ를 누르면(터치 포함) 말풍선이 뜬다. 설명이 없으면 아무것도 하지 않는다. */
+function propDescMark(el, p, place, edit) {
+  if (!p.desc) return null
+  const opts = { place, cls: 'pd' }, show = () => propDescNode(p)
+  el.removeAttribute('title') // 브라우저 기본 말풍선이 겹쳐 뜨지 않게
+  el.setAttribute('aria-description', p.desc)
+  hoverTip(el, show, opts)
+  const icon = h('span', { class: 'pdi', 'aria-hidden': 'true' }, svgIcon('info'))
+  if (!edit) icon.addEventListener('click', (e) => { e.stopPropagation(); showTip(el, show, opts) })
+  return icon
+}
+
+/** 속성 메뉴: 이름 · 설명, 유형, 형식·옵션, 정렬·필터·숨기기, 삽입·복제·삭제 */
 function openPropMenu(dbId, propId, anchor, viewId) {
   if (dbLockGuard(dbId)) return
   const rect = anchor.getBoundingClientRect()
-  let optionSettingsOpen = !viewId, typePanelOpen = false, selectedOption = ''
+  let optionSettingsOpen = !viewId, typePanelOpen = false, selectedOption = '', descOpen = false
   const refresh = (focus) => {
     if (!pop) return
     pop.focus = focus
@@ -404,7 +419,29 @@ function openPropMenu(dbId, propId, anchor, viewId) {
     const panels = h('div', { class: 'property-panels' }, box)
     const name = h('input', { type: 'text', class: 'pname', value: p.name, placeholder: tt('속성 이름'), 'aria-label': tt('속성 이름') })
     bindTextCommit(name, () => (P() || {}).name, (v) => { const x = P(); if (x) renameProp(dbPageOf(dbId), x, v.trim() || DB_TYPES[x.type].label) })
-    box.append(h('div', { class: 'property-name' }, h('span', { class: 'property-type-icon' }, typeIcon(p.type)), name))
+    // 설명(노션처럼): 이름 칸 안 오른쪽 ⓘ — 마우스를 올리면 설명(없으면 "속성 설명 추가"), 누르면 이름 아래 설명 칸을 펴고 접는다.
+    // 메뉴를 다시 열면 접혀 있다. Enter는 저장, Shift+Enter는 줄바꿈.
+    const descBtn = h('button', { type: 'button', class: 'pdesc-btn' + (p.desc ? ' on' : ''), 'aria-label': tt('속성 설명'), 'aria-expanded': String(descOpen),
+      onclick: () => { descOpen = !descOpen; hideTip(); refresh(descOpen ? '.pdesc' : '.pname') } }, svgIcon('info'))
+    hoverTip(descBtn, () => { const x = P(); return x && x.desc ? propDescNode(x, false) : document.createTextNode(tt('속성 설명 추가')) }, { cls: 'pd' })
+    box.append(h('div', { class: 'property-name' }, h('span', { class: 'property-type-icon' }, typeIcon(p.type)), h('div', { class: 'pname-wrap' }, name, descBtn)))
+    if (descOpen) {
+      const desc = h('textarea', { class: 'pdesc', rows: '1', maxlength: String(PROP_DESC_MAX), placeholder: tt('설명 추가…'), 'aria-label': tt('속성 설명'), spellcheck: 'false' })
+      desc.value = p.desc || ''
+      const fit = () => { desc.style.height = 'auto'; desc.style.height = desc.scrollHeight + 2 + 'px' }
+      const run = () => {
+        const v = cleanPropDesc(desc.value)
+        if (v === ((P() || {}).desc || '')) return
+        commit(() => { const x = P(); if (!x) return; if (v) x.desc = v; else delete x.desc })
+        descBtn.classList.toggle('on', !!v)
+      }
+      desc.addEventListener('input', fit)
+      desc.addEventListener('change', run)
+      desc.addEventListener('keydown', (e) => { if (e.isComposing || e.keyCode === 229) return; if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); run() } })
+      box.append(desc)
+      requestAnimationFrame(fit)
+      pop.onClose = run // 바깥을 누르거나 Esc로 닫아도(칸이 change 없이 사라진다) 쓴 설명을 남긴다
+    } else pop.onClose = null
     if (p.type === 'status') {
       box.append(h('button', { type: 'button', class: 'pb property-settings property-status-settings', 'aria-expanded': String(optionSettingsOpen),
         onclick: () => { optionSettingsOpen = !optionSettingsOpen; typePanelOpen = false; selectedOption = ''; refresh('.property-status-settings') } },
