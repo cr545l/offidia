@@ -38,6 +38,26 @@ function insertAfter(id, nb, { asChild = false } = {}) {
   return nb
 }
 function removeBlock(id) { const i = blockIndex(id); if (i >= 0) curPage().blocks.splice(i, 1) }
+/** 블록 id의 부모가 콜아웃이면 그 콜아웃(아니면 null). */
+function calloutOf(id) {
+  const blocks = curPage().blocks, i = blockIndex(id)
+  if (i < 0) return null
+  const ind = indentOf(blocks[i])
+  for (let j = i - 1; j >= 0; j--) if (indentOf(blocks[j]) < ind) return blocks[j].type === 'callout' ? blocks[j] : null
+  return null
+}
+/** 글도 안쪽 블록도 없는 콜아웃을 지운다(노션: 콜아웃의 마지막 줄을 Backspace로 지우면 콜아웃도 사라진다). */
+function dropEmptyCallout(c) {
+  const blocks = curPage().blocks, i = blocks.indexOf(c)
+  if (i >= 0 && subtreeEnd(blocks, i) === i + 1 && !calloutTitled(c)) blocks.splice(i, 1)
+}
+/** Backspace·Delete로 블록을 지운다. 콜아웃의 글이면 글만 비운다. 그래서 빈 콜아웃이 남으면 그것도 지운다. */
+function eraseLine(b) {
+  const box = b.type === 'callout' ? b : calloutOf(b.id)
+  if (b.type === 'callout') b.html = ''
+  else removeBlock(b.id)
+  if (box) dropEmptyCallout(box)
+}
 function canShift(id, d) {
   const blocks = curPage().blocks, i = blockIndex(id)
   if (i < 0) return false
@@ -94,7 +114,8 @@ function moveBlockBy(id, dir) {
 }
 /** 화면에 보이는 이웃 블록의 id (숨은 토글 자식은 건너뜀). */
 function visibleNeighbor(id, dir) {
-  const rows = $$('.blk[data-id]', ui.blocks).filter((r) => r.dataset.id === id || !(BLOCK_DEFS[r.dataset.type] || {}).container) // 다단 껍데기는 건너뛴다(피드 안의 줄은 data-id가 없다)
+  // 다단 껍데기와 글 줄이 없는 콜아웃(안쪽 블록만 보인다)은 건너뛴다(피드 안의 줄은 data-id가 없다)
+  const rows = $$('.blk[data-id]', ui.blocks).filter((r) => r.dataset.id === id || !((BLOCK_DEFS[r.dataset.type] || {}).container || r.classList.contains('c-notitle')))
   const i = rows.findIndex((r) => r.dataset.id === id)
   const r = rows[i + dir]
   return r ? r.dataset.id : null

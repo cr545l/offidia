@@ -98,12 +98,13 @@ const MD_RULES = [
   [/^"\s/, 'quote'], [/^```$/, 'code'], [/^(---|\*\*\*)$/, 'divider'],
 ]
 function markdownShortcut(b, el) {
-  if (b.type !== 'p') return false
+  if (b.type !== 'p' && b.type !== 'callout') return false
   const text = el.textContent.replace(/ /g, ' ')
   const off = caretOffset(el)
   for (const [re, type, extra] of MD_RULES) {
     const m = text.match(re)
     if (!m || off !== m[0].length) continue
+    if (b.type === 'callout') { calloutLineInto(b, el, type, extra, m[0].length); return true } // 콜아웃의 글: 그 줄만 바뀐다(노션)
     commit(() => {
       rangeOf(el, 0, m[0].length).deleteContents()
       b.html = sanitizeInline(el.innerHTML)

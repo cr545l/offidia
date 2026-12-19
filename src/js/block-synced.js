@@ -137,9 +137,10 @@ function syncRepaint(p, head) {
     const fresh = renderBlock(b, 1, edit)
     const m0 = row.querySelector(':scope > .marker'), m1 = fresh.querySelector(':scope > .marker')
     if (b.type === 'number' && m0 && m1) m1.textContent = m0.textContent
-    if (def && def.container) { // 다단: 그 안의 줄까지 한꺼번에 다시 그린다
+    if ((def && def.container) || b.type === 'callout') { // 다단 · 콜아웃: 그 안의 줄까지 한꺼번에 다시 그린다
       const stop = Math.min(r[1], subtreeEnd(p.blocks, i))
-      def.renderKids(b, fresh, p.blocks, i + 1, stop, edit)
+      if (b.type === 'callout') calloutKids(b, fresh, p.blocks, i + 1, stop, edit)
+      else def.renderKids(b, fresh, p.blocks, i + 1, stop, edit)
       i = stop - 1
     }
     row.replaceWith(fresh)
@@ -230,7 +231,7 @@ function syncShiftAt(blocks, i, ind) {
     const ix = indentOf(blocks[j])
     if (ix >= ind) continue
     if (blocks[j].type === 'synced') return 1
-    if (blocks[j].type === 'column') return 0
+    if (blocks[j].type === 'column' || blocks[j].type === 'callout') return 0 // 상자 안은 상자 기준으로 그린다
     ind = ix
   }
   return 0

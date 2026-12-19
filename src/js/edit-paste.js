@@ -114,8 +114,21 @@ function mdToBlocks(text, opt = {}) {
     else if ((m = line.match(/^>\s?(.*)$/))) {
       const inner = mdInline(m[1], !!opt.join)
       if (opt.join && prev && prev.quoted) { prev.b.html = sanitizeInline(prev.b.html + '<br>' + inner); prevRaw = raw; continue } // 이어지는 인용 줄은 한 블록
-      const em = opt.join ? inner.match(EMOJI_HEAD) : null // "> 💡 …" 는 offidia가 콜아웃을 내보내는 모양
-      b = em ? newBlock('callout', { html: inner.slice(em[0].length), icon: em[1] }) : newBlock('quote', { html: inner })
+      const em = opt.join ? (inner + ' ').match(EMOJI_HEAD) : null // "> 💡 …" 는 offidia가 콜아웃을 내보내는 모양(글이 빈 콜아웃은 "> 💡")
+      if (em) {
+        // 콜아웃: 이어지는 ">" 줄은 모두 콜아웃 안이다. 첫 문단은 콜아웃의 글, 나머지(빈 ">" 줄 뒤 · 목록 · "> >" …)는 안쪽 블록
+        const body = [(m[1] + ' ').replace(EMOJI_HEAD, '').slice(0, -1)]
+        while (i + 1 < lines.length && /^\s*>/.test(lines[i + 1])) body.push(lines[++i].replace(/^\s*>\s?/, ''))
+        const kids = mdToBlocks(body.join('\n'), { ...opt, breaks: true }) // 콜아웃 안 이어지는 줄은 줄바꿈(전에도 <br>로 이었다)
+        const first = kids[0] && kids[0].type === 'p' && !indentOf(kids[0]) && body[0].trim() ? kids.shift() : null
+        for (const k of kids) setIndent(k, indentOf(k) + 1)
+        b = newBlock('callout', { html: first ? first.html : '', icon: em[1] })
+        addAll([b, ...kids], lead)
+        prev = kids.length ? null : { b, quoted: true }
+        prevRaw = lines[i]
+        continue
+      }
+      b = newBlock('quote', { html: inner })
       addAll([b], lead)
       prev = { b, quoted: true }
       prevRaw = raw

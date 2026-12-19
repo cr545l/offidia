@@ -380,12 +380,22 @@ function pasteBlocks(list, el, b) {
   const box = document.createElement('div')
   box.append(tail.extractContents())
   const after = sanitizeInline(box.innerHTML), before = sanitizeInline(el.innerHTML)
-  const base = indentOf(b)
+  const inBox = b.type === 'callout' // 콜아웃의 글(상자 안 첫 줄)에 붙이면 블록은 상자 안으로(노션)
+  const base = indentOf(b) + (inBox ? 1 : 0)
   for (const nb of list) setIndent(nb, indentOf(nb) + base)
   const first = list[0]
   let caret = null
   commit(() => {
     const blocks = curPage().blocks
+    if (inBox && !before) {
+      // 빈 첫 줄이면 그 줄 대신(글이 빈 콜아웃은 첫 줄을 그리지 않는다), 글 맨 앞이면 그 위에: 글은 붙인 블록들 다음 줄로
+      const rest = after ? [...list, newBlock('p', { html: after, indent: base })] : list
+      b.html = ''
+      blocks.splice(blockIndex(b.id) + 1, 0, ...rest)
+      const last = rest[rest.length - 1]
+      caret = after ? [last.id, 0] : isRich(last.type) || last.type === 'code' ? [last.id, 'end'] : null
+      return
+    }
     if (!before && !after) {
       // 빈 블록(종류는 상관없이): 붙여 넣은 첫 블록으로 바꾼다
       for (const k of Object.keys(b)) if (k !== 'id') delete b[k]

@@ -392,9 +392,11 @@ function startRubber(e) {
       for (const row of box.children) {
         const rr = row.getBoundingClientRect()
         if (!(rr.bottom >= top && rr.top <= bottom) || (inCol && !(rr.right >= left && rr.left <= right))) continue
-        const boxes = rowBoxes(row)
+        const boxes = rowBoxes(row), kids = calloutBox(row), whole = top <= rr.top && bottom >= rr.bottom
         // 다단: 사각형이 통째로 덮으면 다단 자체를, 일부만 닿으면 닿은 열 안의 줄을 고른다
-        if (boxes.length && !(top <= rr.top && bottom >= rr.bottom)) boxes.forEach((c) => scan(c, true))
+        if (boxes.length && !whole) boxes.forEach((c) => scan(c, true))
+        // 콜아웃: 안쪽 블록에만 닿으면 그 블록들을, 첫 줄(글·아이콘)까지 닿으면 콜아웃을
+        else if (kids && !whole && top >= kids.getBoundingClientRect().top) scan(kids, inCol)
         else ids.push(row.dataset.id)
       }
     }

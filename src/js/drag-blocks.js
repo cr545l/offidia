@@ -109,6 +109,16 @@ function blockDropAt(st, hit, again) {
     const over = rows.find((r) => { const q = r.getBoundingClientRect(); return st.y >= q.top && st.y < q.bottom })
     if (!over) break
     const boxes = st.hasBox ? [] : rowBoxes(over), q = over.getBoundingClientRect()
+    // 콜아웃: 글 줄의 아래 절반부터는 상자 안(안쪽 블록 사이)에 놓는다. 맨 바깥 콜아웃의 양옆 끝은 아래처럼 새 열 자리.
+    const kids = calloutBox(over)
+    if (kids && !(boxEl === ui.blocks && !st.hasBox && (st.x > q.right - 40 || sideLeftAt(st, q)))) {
+      const tl = over.querySelector(':scope > .body > .c-main > .txt'), tr = tl && tl.getBoundingClientRect()
+      const c = blockById(over.dataset.id)
+      if (c && st.y >= (tr ? tr.top + tr.height / 2 : kids.getBoundingClientRect().top - 4)) {
+        boxEl = kids; rows = free(kids); base = indentOf(c) + 1; tailOf = c.id
+        continue
+      }
+    }
     if (!boxes.length) {
       // 맨 바깥 블록의 오른쪽 끝이나 왼쪽 바깥으로 끌면 그 옆에 새 열을 만든다(다단 만들기)
       if (boxEl === ui.blocks && !st.hasBox && over.dataset.type !== 'columns' && !indentOf(blockById(over.dataset.id))) {
@@ -145,7 +155,7 @@ function blockDropAt(st, hit, again) {
     const left = r.left + (parseFloat(row.style.getPropertyValue('--indent')) || 0) * 26
     // 블록 안쪽으로 끌면 높이의 절반보다 위에 있어도 그 블록의 자식 자리를 가리킨다.
     if (dx > 30 && st.x >= left + 26 && st.x < r.right && st.y >= r.top + edge && st.y < r.bottom - edge
-      && row.dataset.type !== 'database' && !(BLOCK_DEFS[row.dataset.type] || {}).container) {
+      && row.dataset.type !== 'database' && !(BLOCK_DEFS[row.dataset.type] || {}).container && !calloutBox(row)) {
       g = i + 1
       inside = true
       break
