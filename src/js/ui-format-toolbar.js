@@ -95,11 +95,15 @@ function startLink() {
   if (!fmtEl) updateFmt()
   if (!fmtEl) return
   fmtLink = { range, el }
-  const input = h('input', { placeholder: tt('링크 주소 (비우면 링크 제거)'), spellcheck: 'false' })
+  const input = h('input', { placeholder: tt('링크 주소 또는 페이지 검색 (비우면 링크 제거)'), spellcheck: 'false' })
   input.value = existing ? existing.getAttribute('href') || '' : ''
+  // 제목이 맞는 페이지를 아래에 보인다: 고르면 그 페이지로 가는 보통 링크(#p/ID — 글자는 그대로, 멘션이 아니다)
+  const list = h('div', { class: 'lnk-sug fmt-sug', role: 'listbox' })
+  const sug = linkSuggest(input, list, (p) => apply('#p/' + p.id))
+  input.addEventListener('input', () => sug.refresh())
   const back = () => { el.focus({ preventScroll: true }); sel.removeAllRanges(); sel.addRange(range) }
-  const apply = () => {
-    const url = input.value.trim()
+  const apply = (to) => {
+    const url = typeof to === 'string' ? to : input.value.trim()
     fmtLink = null
     back()
     domEdit(el, () => {
@@ -110,10 +114,11 @@ function startLink() {
   }
   input.addEventListener('keydown', (e) => {
     if (e.isComposing) return
+    if (sug.key(e)) return
     if (e.key === 'Enter') { e.preventDefault(); apply() }
     else if (e.key === 'Escape') { e.preventDefault(); fmtLink = null; back(); updateFmt() }
   })
-  fmtEl.replaceChildren(input, h('button', { onmousedown: (e) => { e.preventDefault(); apply() } }, tt('적용')))
+  fmtEl.replaceChildren(input, h('button', { onmousedown: (e) => { e.preventDefault(); apply() } }, tt('적용')), list)
   input.focus()
 }
 

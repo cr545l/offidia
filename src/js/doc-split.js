@@ -358,7 +358,7 @@ async function splitFlow() {
   await modal({ title: tt('문서를 나눴습니다'), body: h('div', null,
     h('p', null, out.dir ? tt('새 문서 {n}개를 ‘{dir}’ 폴더에 저장했습니다.', { n: out.files.length, dir: out.dir }) : tt('새 문서 {n}개를 내려받았습니다.', { n: out.files.length })),
     h('ul', null, out.files.map((f, i) => h('li', null, `${f} · ${fmtBytes(out.sizes[i])}`))),
-    h('p', null, tt('이 문서는 {before}에서 {after}가 됐습니다. 옮긴 페이지 자리에는 그 파일로 가는 링크를 남겼습니다(편집 모드에서는 Ctrl+클릭으로 엽니다).', { before: fmtBytes(size), after: fmtBytes(after) })),
+    h('p', null, tt('이 문서는 {before}에서 {after}가 됐습니다. 옮긴 페이지 자리에는 그 파일로 가는 링크를 남겼습니다.', { before: fmtBytes(size), after: fmtBytes(after) })),
     h('p', { class: 'x-note' }, tt('실행 취소(Ctrl+Z)로 이 문서의 변경은 되돌릴 수 있습니다. 저장한 파일은 그대로 남습니다.'))) })
   return { files: out.files, dir: out.dir }
 }

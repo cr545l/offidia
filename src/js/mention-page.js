@@ -42,15 +42,20 @@ function updateLinkMenu(composingNow = false) {
   if (ctx.trig === '@' && ctx.miss > 2) return closeMenu() // 이메일·일반 글자의 @
   fillMenu(items)
 }
-function linkItems(q, ctx) {
-  const ql = q.trim().toLowerCase()
+/** 제목으로 페이지 찾기: 같음 → 앞부분 → 들어 있음, 같은 점수는 최근에 바뀐 차례. q가 비면 최근 차례. 행 템플릿 · 템플릿 편집용 페이지는 뺀다 */
+function pageMatches(q, n = 8) {
+  const ql = str(q).trim().toLowerCase()
   const score = (p) => { const t = (p.title || tt('제목 없음')).toLowerCase(); return !ql ? 0 : t === ql ? 3 : t.startsWith(ql) ? 2 : t.includes(ql) ? 1 : -1 }
   const tplEd = tplEditIds()
-  const found = S.doc.pages.filter((p) => !p.tpl && !tplEd.has(p.id)).map((p) => [p, score(p)]).filter(([, s]) => s >= 0)
+  return S.doc.pages.filter((p) => !p.tpl && !tplEd.has(p.id)).map((p) => [p, score(p)]).filter(([, s]) => s >= 0)
     .sort((a, b) => b[1] - a[1] || str(b[0].updated || b[0].created).localeCompare(str(a[0].updated || a[0].created)))
-    .slice(0, 8)
+    .slice(0, n).map(([p]) => p)
+}
+function linkItems(q, ctx) {
+  const ql = q.trim().toLowerCase()
+  const found = pageMatches(q, 8)
   const out = [{ section: ctx.block ? tt('페이지 링크 블록') : tt('페이지 링크') },
-    ...found.map(([p]) => ({ page: p.id, label: p.title || tt('제목 없음'), icon: pageIcon(p), hint: pathHint(p) || null, action: () => pickLink(ctx, p.id) }))]
+    ...found.map((p) => ({ page: p.id, label: p.title || tt('제목 없음'), icon: pageIcon(p), hint: pathHint(p) || null, action: () => pickLink(ctx, p.id) }))]
   if (ctx.trig === '@') {
     const days = mentionDateItems(q, ctx)
     if (days.length) out.unshift({ section: tt('날짜') }, ...days)

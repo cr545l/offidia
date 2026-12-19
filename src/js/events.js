@@ -16,6 +16,7 @@ function bindEvents() {
   ui.page.addEventListener('keydown', onKeydown)
   ui.page.addEventListener('paste', onPaste)
   ui.page.addEventListener('click', onPageClick)
+  bindLinkPop()
   ui.page.addEventListener('dragstart', (e) => { if (S.mode === 'edit' && e.target.nodeType === 1 && e.target.closest('img')) e.preventDefault() }) // 블록은 손잡이로 옮긴다
   ui.page.addEventListener('beforeinput', (e) => {
     if (e.target.tagName === 'INPUT') return

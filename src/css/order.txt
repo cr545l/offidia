@@ -53,6 +53,7 @@ db-formula-editor.css
 db-filter-group-calc.css
 code-syntax.css
 mentions.css
+links.css
 people.css
 backlinks.css
 comments.css

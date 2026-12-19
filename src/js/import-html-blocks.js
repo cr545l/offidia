@@ -435,11 +435,10 @@ function onPageClick(e) {
   if (dateChipClick(e)) return
   const a =e.target.closest && e.target.closest('a[href]')
   if (a && !a.classList.contains('plink') && a.closest('.txt')) {
-    const href = a.getAttribute('href') || ''
-    if (S.mode === 'edit' && !(e.ctrlKey || e.metaKey) && !a.hasAttribute('data-page')) return
+    // 노션처럼 편집 중에도 한 번 누르면 이동한다(link-hover.js). 끌어서 고른 글자 · Shift+클릭(고르기 넓히기)만 편집으로 둔다
+    if (S.mode === 'edit' && !a.hasAttribute('data-page') && (e.shiftKey || !getSelection().isCollapsed)) return
     e.preventDefault()
-    if (href.startsWith('#')) location.hash = href
-    else window.open(href, '_blank', 'noopener')
+    followLink(a.getAttribute('href') || '')
     return
   }
   if (pageLocked()) return
