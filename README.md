@@ -28,7 +28,7 @@ no server, no install, no account, no subscription.
 </div>
 
 > [!NOTE]
-> The interface comes in English, Korean, Simplified Chinese and Japanese. It follows your browser's language; to switch, open
+> The interface comes in English, Korean, Simplified Chinese, Japanese, Spanish and French. It follows your browser's language; to switch, open
 > **Settings** (the gear at the bottom of the sidebar, or **Ctrl+,**) and choose **Language** under **Preferences**.
 
 ## Why offidia
