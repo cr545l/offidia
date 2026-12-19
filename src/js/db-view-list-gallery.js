@@ -36,7 +36,7 @@ function galleryView(dbp, view, rows, edit) {
   const grouped = groupedBody(dbp, view, rows, edit, body, mkRow, { drag: true, itemsClass: 'db-gallery' })
   if (edit) { if (!groupHasAdd(body, grouped)) body.append(h('div', { class: 'db-gcard add', onclick: () => addRow(dbp.id, view.id, { edit: true }) }, ico(tt('+ 새로 만들기')))) }
   else if (!rows.length) body.append(h('div', { class: 'db-empty' }, tt('행이 없습니다')))
-  const more = body.querySelector(':scope > .db-load-more')
+  const more = body.querySelector(':scope > .db-load-row')
   if (more) body.append(more) // 격자 맨 아래 한 줄로(새로 만들기 카드 뒤)
   return body
 }

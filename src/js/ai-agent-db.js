@@ -669,7 +669,8 @@ const AI_VIEW_ITEM = { type: 'object', properties: {
     + 'groupCfg {by: relative|day|week|month|year|group|alpha, step, sort: asc|desc, hideEmpty, collapsed, hidden}; subGroup Property; subGroupCfg; open center|full (how rows open); card small|large and cover none|FilesProperty (gallery); feed {body: false}; '
     + 'chart {kind: bar|hbar|line|donut, x: Property, xUnit: day|week|month|year, y: count|NumberProperty, agg: sum|avg|min|max, group: Property, sort: default|value_desc|value_asc|name_asc|name_desc, omitEmpty, legend, values, grid, height: small|medium|large}; '
     + 'form {title, desc, fields: [{property, label?, desc?, required?}]}; timeline {unit: day|week|month|quarter|year, end: DateProperty, table: bool, cols: [Property…], deps: false}; sub parents|flat (sub-items display); '
-    + 'limit 10|25|50|100 (load limit for table, board, list, gallery and feed: rows shown before a "Load more" button, per group or board column; null shows all).' } } }
+    + 'limit 10|25|50|100 (load limit of a database placed in a page — table, board, list, gallery, feed, timeline: rows drawn before a "Load more" button, per group or board column; '
+    + 'unset means 50, board 25, feed 10; a database opened as a full page always shows every row).' } } }
 
 aiAddTools([
   {

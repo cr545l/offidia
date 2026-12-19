@@ -273,7 +273,7 @@ function cselPaste(text, r) {
   })
   cselSet(key, { row: rows[0], prop: props[0] }, { row: rows[rows.length - 1], prop: props[props.length - 1] })
 }
-/** count줄을 붙일 자리 사이에 "더 불러오기"(db-render.js loadMoreBtn)가 있으면 — 그룹 끝에서 가려진 행을 건너뛰거나 표 끝에서 잘리지 않게 —
+/** count줄을 붙일 자리 사이에 "더 불러오기"(db-render.js loadMoreRow)가 있으면 — 그룹 끝에서 가려진 행을 건너뛰거나 표 끝에서 잘리지 않게 —
  *  그 단추들을 count개만큼 넓혀 다시 그린다. 돌려줌: 새 본문의 범위(넓힐 것이 없으면 null) */
 function cselLoadFor(r, count) {
   const F = Node.DOCUMENT_POSITION_FOLLOWING, start = r.allTrs[r.r0], over = r.r0 + count > r.allTrs.length

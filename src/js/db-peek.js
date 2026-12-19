@@ -172,7 +172,7 @@ changeHooks.push(() => {
       const d = dbPageOf(row.parent), b = el.querySelector(':scope > .db-body')
       if (!d || !b) continue
       const keep = Array.from(b.querySelectorAll('.db-table, .tl-scroll, .db-board')).concat(b).map((x) => x.scrollLeft)
-      const nb = renderDbBody(d, activeView(d, (el._opts || {}).lk), S.mode === 'edit')
+      const nb = renderDbBody(d, activeView(d, (el._opts || {}).lk), S.mode === 'edit', !!(el._opts || {}).inline)
       b.replaceWith(nb)
       Array.from(nb.querySelectorAll('.db-table, .tl-scroll, .db-board')).concat(nb).forEach((x, i) => { if (keep[i]) x.scrollLeft = keep[i] })
     }

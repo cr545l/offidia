@@ -162,6 +162,8 @@ function timelineView(dbp, view, rows, edit) {
     track.addEventListener('click', (e) => add(dayAt(track, e.clientX)))
     return h('div', { class: 'tl-row addrow' }, c.table ? h('div', { class: 'tl-side', style: `width:${sideW}px` }, h('div', { class: 'tl-c tl-new', style: `width:${sideW}px`, onclick: () => add(today) }, ico(tt('+ 새로 만들기')))) : null, track)
   }
+  // 처음 불러오기(db-render.js loadCut): 그룹마다 "↓ 더 불러오기" 줄. 그룹 머리줄처럼 왼쪽 칸에 둔다
+  const moreEl = (cut) => cut.more && h('div', { class: 'tl-row tl-more' }, h('div', { class: 'tl-side' + (c.table ? '' : ' bare'), style: c.table ? `width:${sideW}px` : null }, cut.more), h('div', { class: 'tl-track', style: `width:${c.table ? W : 0}px` }))
   if (gp) {
     const itemOf = new Map(items.map((it) => [it.r, it]))
     for (const g of buildGroups(gp, view.groupCfg || {}, rows)) {
@@ -171,12 +173,16 @@ function timelineView(dbp, view, rows, edit) {
         groupLabel(gp, g, true), h('span', { class: 'cnt' }, groupCalcText(dbp, view, g.rows))]
       inner.append(h('div', { class: 'tl-row tl-g' + (folded ? ' folded' : ''), dataset: { group: g.key } }, h('div', { class: 'tl-side tl-gl', style: c.table ? `width:${sideW}px` : null }, lab), h('div', { class: 'tl-track', style: `width:${c.table ? W : 0}px` })))
       if (folded) continue
-      for (const s of subSeq(dbp, view, g.rows, false)) inner.append(subEl(dbp, view, s, (r) => rowEl(itemOf.get(r), g.opt ? g.opt.color : ''), edit))
+      const cut = loadCutSeq(dbId, view, 'g\u0001' + g.key, subSeq(dbp, view, g.rows, false))
+      for (const s of cut.items) inner.append(subEl(dbp, view, s, (r) => rowEl(itemOf.get(r), g.opt ? g.opt.color : ''), edit))
+      if (cut.more) inner.append(moreEl(cut))
       if (edit) inner.append(addEl(groupPreset(dbp, view, g.key)))
     }
   } else {
     const itemOf = new Map(items.map((it) => [it.r, it]))
-    for (const s of subSeq(dbp, view, rows, true)) inner.append(subEl(dbp, view, s, (r) => rowEl(itemOf.get(r) || { r, span: tlSpan(r, dp, ep) }, ''), edit))
+    const cut = loadCutSeq(dbId, view, '', subSeq(dbp, view, rows, true))
+    for (const s of cut.items) inner.append(subEl(dbp, view, s, (r) => rowEl(itemOf.get(r) || { r, span: tlSpan(r, dp, ep) }, ''), edit))
+    if (cut.more) inner.append(moreEl(cut))
     if (edit) inner.append(addEl({}))
   }
   if (!items.length && !edit) inner.append(h('div', { class: 'db-empty' }, tt('행이 없습니다')))
