@@ -111,12 +111,7 @@ function offidiaSubset(doc, ids, opt, R) {
       }
       if (views) { b.views = views; if (!known.has(b.db)) b.db = views[0].db }
     }
-    if (b.type === 'button' && Array.isArray(b.actions)) b.actions = b.actions.map((a) => {
-      const n = { ...a }
-      for (const k of ['page', 'parent', 'db']) if (n[k] && !known.has(n[k])) n[k] = ''
-      if (Array.isArray(n.blocks)) n.blocks = n.blocks.map((t) => mapBlockHtml({ ...t }, unlink))
-      return n
-    })
+    if (b.type === 'button' && Array.isArray(b.actions)) b.actions = btnRemapSteps(b.actions, (id) => (byId.has(id) && !known.has(id) ? '' : id), (t) => mapBlockHtml({ ...t }, unlink)) // 고르지 않은 페이지 · DB는 비운다
     return mapBlockHtml(b, unlink)
   }
   const prune = (p, keepParent) => {

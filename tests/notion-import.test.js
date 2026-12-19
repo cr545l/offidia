@@ -93,7 +93,10 @@ setKids(CHILD, [B('synced_block', { synced_from: { type: 'block_id', block_id: s
   B('child_database', { title: '' }, null, { id: DB_LINK }), B('child_database', { title: '' }, null, { id: DB_LINK2 })], 'page_id')
 // 전체 페이지 데이터베이스(is_inline: false): 부모 페이지에는 링크만 남는다
 setKids(COLPAGE, [para('In column'), B('child_database', { title: 'Notes' }, null, { id: DB_NOTES })], 'page_id')
-setKids(LOOSE, [para('Loose body')], 'page_id')
+// 예전 템플릿 버튼(template: 안의 블록이 템플릿) · 지금의 버튼 블록(API는 unsupported로만 준다)
+setKids(LOOSE, [para('Loose body'), B('template', { rich_text: [rt('Add task')] }, [B('to_do', { rich_text: [rt('New task')], checked: false, color: 'default' }), para('Notes', [para('Deep')]),
+  para([rt('See '), men({ type: 'page', page: { id: CHILD } }, 'Child')])]),
+  B('unsupported', { block_type: 'button' })], 'page_id')
 pageObj(HOME, { type: 'workspace', workspace: true }, 'Home', { icon: { type: 'emoji', emoji: '🏠' }, cover: { type: 'external', external: { url: 'https://example.com/home-cover.jpg' } } })
 pageObj(CHILD, { type: 'page_id', page_id: HOME }, 'Child', { icon: hosted('icon.png'), cover: { type: 'external', external: { url: 'https://example.com/cover.jpg' } }, last_edited_by: { object: 'user', id: GUEST } })
 // 노션 기본 아이콘: 지금 모양({type:'icon'}), 예전 모양(notion.so/icons 주소), 비슷한 것이 없는 이름
@@ -304,7 +307,7 @@ function fakeNotion() {
   const summary = await page.textContent('.modal')
   ok(/페이지 4개/.test(summary) && /데이터베이스 3개\(행 5개\)/.test(summary) && /파일 4개/.test(summary) && /구성원 3명/.test(summary) && /댓글 5개/.test(summary), 'summary: counts pages · databases · rows · files · members · comments', summary)
   ok(/댓글 첨부 파일 1개/.test(summary) && !/사용자 정보 읽기 권한/.test(summary), 'summary: comment attachment not imported · no missing-capability note', summary)
-  ok(/form/.test(summary) && /expired\.bin/.test(summary) && /Btn/.test(summary), 'summary: lists skipped block · failed file · button property', summary)
+  ok(/form/.test(summary) && /expired\.bin/.test(summary) && /Btn — 노션 API가 버튼 동작을 알려 주지 않아/.test(summary) && /Loose — 버튼 블록\(노션 API가/.test(summary), 'summary: lists skipped block · failed file · empty button property · button block', summary)
   ok(/노션 기본 아이콘 2개/.test(summary) && /qqzx-blorp/.test(summary), 'summary: counts native icons and lists the one with no match', summary)
   ok(/Places.*map 보기는 표 보기로/.test(summary) && /Board.*옮기지 못한 조건이 있습니다\(필터\)/.test(summary), 'summary: view type fallback · dropped filter condition', summary)
   ok(/Tasks of projects.*다른 데이터베이스를 보여 주는 보기/.test(summary), 'summary: a view of another database inside a database is listed', summary)
@@ -383,7 +386,11 @@ function fakeNotion() {
   const pprops = Object.fromEntries(projects.db.props.map((p) => [p.name, p]))
   eq('db: property types', ['Name', 'Status', 'Tags', 'Due', 'Done', 'Est', 'Link', 'Owner', 'Attach', 'Score', 'Project', 'Proj count', 'ID', 'Note', 'Created', 'Kind', 'Author'].map((n) => props[n] && props[n].type),
     ['title', 'status', 'multi_select', 'date', 'checkbox', 'number', 'url', 'person', 'files', 'number', 'relation', 'rollup', 'unique_id', 'text', 'created_time', 'select', 'created_by'])
-  ok(!props.Btn, 'db: button property left out')
+  ok(props.Btn && props.Btn.type === 'button' && !props.Btn.action.steps.length && !d.pages.some((q) => q.parent === tasks.id && q.props && props.Btn.id in q.props), 'db: button property kept as an empty button (no row values)', props.Btn)
+  const tb = loose.blocks.find((b) => b.type === 'button'), tpl = tb && tb.actions[0]
+  eq('block: old template button → button block inserting its children', [loose.blocks.map((b) => b.type), tb && tb.label, tpl && tpl.type, tpl && tpl.where, tpl && tpl.blocks.slice(0, 3).map((b) => [b.type, b.html, b.indent || 0])],
+    [['p', 'button'], 'Add task', 'insert', 'below', [['todo', 'New task', 0], ['p', 'Notes', 0], ['p', 'Deep', 1]]])
+  ok(tpl && tpl.blocks[3] && tpl.blocks[3].html.includes(`data-page="${child.id}"`) && !tpl.blocks[3].html.includes('data-notion'), 'block: a page mention inside the template points to the imported page', tpl && tpl.blocks[3])
   eq('db: status groups and colors', props.Status.options.map((o) => [o.name, o.group, o.color]), [['Not started', 'todo', 'default'], ['In progress', 'doing', 'blue'], ['Done', 'done', 'green']])
   eq('db: number format · ID prefix and next', [props.Est.format, props.ID.prefix, props.ID.next], ['comma', 'T', 4])
   ok(props.Project.db === projects.id && props.Project.pair === pprops.Tasks.id && pprops.Tasks.type === 'relation' && pprops.Tasks.pair === props.Project.id, 'db: dual relation keeps its pair', [props.Project, pprops.Tasks])

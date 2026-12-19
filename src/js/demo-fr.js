@@ -1,5 +1,5 @@
 DEMO_I18N.fr = {
-  src: '146659:1n0zo52sz7y',
+  src: '146845:144a2381kp2',
   t: {
     // 문서
     'offidia 데모': 'Démo offidia',

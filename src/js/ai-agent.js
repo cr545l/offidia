@@ -90,10 +90,24 @@ function aiBlockRefs(b, where, fresh = true) {
     }
   }
   if (b.type === 'button') for (const a of b.actions || []) {
-    if (a.type === 'open' && a.page && !pageById(a.page)) throw aiErr(`${where}: button action "open" needs an existing page id.`)
-    if (a.type === 'addrow' && a.db && !dbPageOf(a.db)) throw aiErr(`${where}: button action "addrow" needs an existing database id.`)
+    if (a.type === 'open' && a.target === 'page' && a.page && !pageById(a.page)) throw aiErr(`${where}: button step "open" needs an existing page id.`)
+    if ((a.type === 'add' || a.target === 'db') && a.db && !dbPageOf(a.db)) throw aiErr(`${where}: button step "${a.type}" needs an existing database id.`)
     if (a.type === 'insert') for (const k of a.blocks) { if (fresh) k.id = uid('b'); aiBlockRefs(k, where + ' (button)', fresh) }
   }
+}
+/** 버튼 블록의 단계: 데이터베이스 단계는 버튼 속성의 button_action.steps와 같은 이름 형식(database_id · property · …)도 받는다.
+ *  그런 단계가 하나라도 있으면 그 형식으로 읽는다(insert · newpage · 예전 단계는 그대로 둔다). dbp: 버튼이 놓일 페이지가 행이면 그 DB */
+function aiButtonBlockSteps(raw, where, dbp = null) {
+  const acts = raw.actions
+  if (!Array.isArray(acts)) return
+  const named = (x) => isObj(x) && (x.database_id != null || x.page_id != null || x.message != null || x.open_as != null || ['created', 'related', 'database'].includes(x.target) ||
+    (Array.isArray(x.sets) && x.sets.some((y) => isObj(y) && y.property != null)))
+  if (!acts.some(named)) return
+  const own = (x) => !isObj(x) || ['insert', 'newpage', 'url', 'addrow'].includes(x.type) || (x.type === 'open' && !x.target && !named(x))
+  let conv
+  try { conv = aiButtonAction({ steps: acts.map((x) => (own(x) ? { type: 'confirm' } : x)) }, dbp ? dbp.db.props : [], dbp ? dbp.id : '').steps } // 자리를 지켜 "step": N이 맞게
+  catch (e) { throw aiErr(`${where} (button actions): ${e.message}`) }
+  raw.actions = acts.map((x, i) => (own(x) ? x : conv[i]))
 }
 /** 모델이 준 블록 JSON 목록 → 정화한 새 블록들(새 id). Markdown이 나타내지 못하는 블록 · 필드를 쓸 때 */
 function aiJsonBlocks(list, ctx) {
@@ -107,6 +121,7 @@ function aiJsonBlocks(list, ctx) {
     delete raw.id
     const base = newBlock(type)
     if (type === 'synced' && raw.sync) delete base.orig // sync를 주면 그 묶음의 사본(내용은 원본에서 온다), 없으면 새 원본
+    if (type === 'button') aiButtonBlockSteps(raw, `blocks[${i}]`)
     const nb = normalizeBlock({ ...base, ...raw, type }, uid('b'))
     aiBlockRefs(nb, `blocks[${i}]`)
     return nb
@@ -184,7 +199,8 @@ const AI_BLOCKS_DOC = 'Blocks as JSON, for what Markdown cannot express. A page 
   + 'bookmark|embed {url, caption}; video|audio|file|pdf {src, name, caption}; page {page: PAGE_ID} (link to a page); database {db: DATABASE_ID} (shows a database; add "views": [...] for its own linked views); '
   + 'columns (a row of 2–5 columns): a columns block, then for each column a column block (indent +1, optional "w" width ratio) followed by its content (indent +2); '
   + 'toc (table of contents); breadcrumb; synced (a synced block: children follow with indent +1; give "sync": an existing synced block\'s sync id to add a copy); '
-  + 'button {label, icon?, actions: [{type: "insert", where: "below"|"above", blocks: [...]} | {type: "open", page} | {type: "newpage", title, parent, open} | {type: "url", url} | {type: "addrow", db, title, open}]}. '
+  + 'button {label, icon?, actions: [step…]} — steps run in order when clicked: {type: "insert", where: "below"|"above", blocks: [...]} | {type: "newpage", title, parent?, open?} | '
+  + 'or a database step written like the steps of a database button_action (create_database): add (a page with property values), edit (target "database" + where: pages of a database; "this" only on a database row page), open (target page|created|url), confirm, icon. '
   + 'Remote images and media must be links the user gave in this chat or that already appear in the notes.'
 /** 다른 도구에서는 insert_blocks의 설명을 가리킨다(같은 긴 설명을 요청마다 여러 번 보내지 않게) */
 const AI_CONTENT_REF = {
@@ -403,6 +419,7 @@ const AI_TOOLS = [
           convertBlock(next, type)
         }
         for (const [key, v] of Object.entries(set)) { if (v === null) delete next[key]; else next[key] = v }
+        if (type === 'button' && 'actions' in set) aiButtonBlockSteps(next, `changes[${k}]`, btnBlockDb(p))
         const nb = normalizeBlock(next, cur.id)
         aiBlockRefs(nb, `changes[${k}]`, 'views' in set || 'actions' in set)
         aiTame([nb], ctx)

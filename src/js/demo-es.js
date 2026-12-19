@@ -6,7 +6,7 @@
 // - 'id::original': Reorganiza el mismo texto original de forma diferente solo dentro de ese ID (bloque, atributo, vista…).
 // - assets: URL de los datos de la versión en español de las imágenes/archivos (svg/csv) que contienen texto. Si se modifica la fuente del recurso, también se vuelve a crear.
 DEMO_I18N.es = {
-  src: '146659:1n0zo52sz7y',
+  src: '146845:144a2381kp2',
   t: {
     // 문서
     'offidia 데모': 'Demo de offidia',
