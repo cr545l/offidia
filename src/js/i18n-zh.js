@@ -1926,7 +1926,7 @@ I18N.zh = {
   'dateBetween(날짜1, 날짜2, "days")': 'dateBetween(日期1, 日期2, "days")',
   '날짜1 − 날짜2를 단위로 셉니다. 소수는 버립니다.': '按单位计算 日期1 − 日期2，舍去小数。',
   'formatDate(날짜, "YYYY-MM-DD")': 'formatDate(日期, "YYYY-MM-DD")',
-  '날짜를 글자로 바꿉니다. YYYY 연 · MM 월 · DD 일 · ddd 요일 · HH:mm 시각, [ ] 안의 글자는 그대로 둡니다.': '将日期转换为文本。YYYY 年 · MM 月 · DD 日 · ddd 星期 · HH:mm 时间，[ ] 中的文字保持原样。',
+  '날짜를 글자로 바꿉니다. YYYY 연 · MM 월 · DD 일 · ddd 요일 · HH:mm 시각 · WW 주 번호(ISO) · Q 분기, [ ] 안의 글자는 그대로 둡니다.': '将日期转换为文本。YYYY 年 · MM 月 · DD 日 · ddd 星期 · HH:mm 时间 · WW 周数（ISO） · Q 季度，[ ] 中的文字保持原样。',
   'parseDate(글자)': 'parseDate(文本)',
   '글자를 날짜로 읽습니다. 읽지 못하면 빈 값입니다.': '将文本读取为日期。无法读取时为空值。',
   'dateRange(시작, 끝)': 'dateRange(开始, 结束)',

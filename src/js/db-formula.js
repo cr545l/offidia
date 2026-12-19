@@ -317,15 +317,122 @@ function fxBetween(a, b, unit) {
   }
   return Math.trunc(ms / { week: 6048e5, day: 864e5, hour: 36e5, minute: 6e4, second: 1000, millisecond: 1 }[u]) + 0
 }
-/** formatDate의 MMMM: 긴 달 이름(12월 · December). MMM은 fmtMonth(12월 · Dec) */
-const fxMonthLong = (m) => (UI_LANG === 'ko' ? fmtMonth(m) : uiFmt({ month: 'long' }, 2000, m))
+// ---- formatDate: 노션과 같은 moment 형식 ----
+// 노션 formatDate는 moment 형식 글자를 화면 언어의 moment 로캘로 바꾼다. 한국어 노션에서 토큰을 하나씩 대조했다(2026-12-19, 이슈 #28):
+// L 2026.01.05. · LLLL 2026년 1월 5일 월요일 오후 3:04 · A 오후 · Do 19일 · Wo 51주 · k 24(자정) · Y 2026 · YYYYYY +002026 · \YYYY → YYYY.
+// 노션이 바꾸지 않고 글자 그대로 두는 것도 그대로 둔다: W · w · YYYYY · ggggg · GGGGG · Hmm · hmm · Hmmss · hmmss (y… · N…는 원래 토큰이 아니다).
+// 다른 언어의 이름 · 긴 형식 · 오전/오후 · 서수 · 주 규칙은 moment 2.29 로캘(en · ja · zh-cn · es · fr)을 그대로 옮겼다(노션에서는 한국어만 확인).
+const fxMeridiemAmPm = (h, m, lower) => (h < 12 ? (lower ? 'am' : 'AM') : lower ? 'pm' : 'PM')
+const FX_MOMENT = {
+  en: {
+    months: 'January_February_March_April_May_June_July_August_September_October_November_December', monthsShort: 'Jan_Feb_Mar_Apr_May_Jun_Jul_Aug_Sep_Oct_Nov_Dec',
+    weekdays: 'Sunday_Monday_Tuesday_Wednesday_Thursday_Friday_Saturday', weekdaysShort: 'Sun_Mon_Tue_Wed_Thu_Fri_Sat', weekdaysMin: 'Su_Mo_Tu_We_Th_Fr_Sa',
+    long: { LT: 'h:mm A', LTS: 'h:mm:ss A', L: 'MM/DD/YYYY', LL: 'MMMM D, YYYY', LLL: 'MMMM D, YYYY h:mm A', LLLL: 'dddd, MMMM D, YYYY h:mm A' },
+    week: [0, 6], meridiem: fxMeridiemAmPm,
+    ordinal: (n) => { const r = n % 10; return n + (Math.floor((n % 100) / 10) === 1 ? 'th' : r === 1 ? 'st' : r === 2 ? 'nd' : r === 3 ? 'rd' : 'th') },
+  },
+  ko: {
+    months: '1월_2월_3월_4월_5월_6월_7월_8월_9월_10월_11월_12월', monthsShort: '1월_2월_3월_4월_5월_6월_7월_8월_9월_10월_11월_12월', // i18n-ignore — moment ko
+    weekdays: '일요일_월요일_화요일_수요일_목요일_금요일_토요일', weekdaysShort: '일_월_화_수_목_금_토', weekdaysMin: '일_월_화_수_목_금_토', // i18n-ignore — moment ko
+    long: { LT: 'A h:mm', LTS: 'A h:mm:ss', L: 'YYYY.MM.DD.', LL: 'YYYY년 MMMM D일', LLL: 'YYYY년 MMMM D일 A h:mm', LLLL: 'YYYY년 MMMM D일 dddd A h:mm', // i18n-ignore — moment ko
+      l: 'YYYY.MM.DD.', ll: 'YYYY년 MMMM D일', lll: 'YYYY년 MMMM D일 A h:mm', llll: 'YYYY년 MMMM D일 dddd A h:mm' }, // i18n-ignore — moment ko
+    week: [0, 6], meridiem: (h) => (h < 12 ? '오전' : '오후'), // i18n-ignore — moment ko
+    ordinal: (n, u) => n + ({ D: '일', DDD: '일', d: '일', M: '월', w: '주' }[u] || ''), // i18n-ignore — moment ko
+  },
+  ja: {
+    months: '1月_2月_3月_4月_5月_6月_7月_8月_9月_10月_11月_12月', monthsShort: '1月_2月_3月_4月_5月_6月_7月_8月_9月_10月_11月_12月',
+    weekdays: '日曜日_月曜日_火曜日_水曜日_木曜日_金曜日_土曜日', weekdaysShort: '日_月_火_水_木_金_土', weekdaysMin: '日_月_火_水_木_金_土',
+    long: { LT: 'HH:mm', LTS: 'HH:mm:ss', L: 'YYYY/MM/DD', LL: 'YYYY年M月D日', LLL: 'YYYY年M月D日 HH:mm', LLLL: 'YYYY年M月D日 dddd HH:mm',
+      l: 'YYYY/MM/DD', ll: 'YYYY年M月D日', lll: 'YYYY年M月D日 HH:mm', llll: 'YYYY年M月D日(ddd) HH:mm' },
+    week: [0, 6], meridiem: (h) => (h < 12 ? '午前' : '午後'),
+    ordinal: (n, u) => n + (u === 'D' || u === 'DDD' || u === 'd' ? '日' : ''),
+  },
+  zh: {
+    months: '一月_二月_三月_四月_五月_六月_七月_八月_九月_十月_十一月_十二月', monthsShort: '1月_2月_3月_4月_5月_6月_7月_8月_9月_10月_11月_12月',
+    weekdays: '星期日_星期一_星期二_星期三_星期四_星期五_星期六', weekdaysShort: '周日_周一_周二_周三_周四_周五_周六', weekdaysMin: '日_一_二_三_四_五_六',
+    long: { LT: 'HH:mm', LTS: 'HH:mm:ss', L: 'YYYY/MM/DD', LL: 'YYYY年M月D日', LLL: 'YYYY年M月D日Ah点mm分', LLLL: 'YYYY年M月D日ddddAh点mm分',
+      l: 'YYYY/M/D', ll: 'YYYY年M月D日', lll: 'YYYY年M月D日 HH:mm', llll: 'YYYY年M月D日dddd HH:mm' },
+    week: [1, 4],
+    meridiem: (h, m) => { const hm = h * 100 + m; return hm < 600 ? '凌晨' : hm < 900 ? '早上' : hm < 1130 ? '上午' : hm < 1230 ? '中午' : hm < 1800 ? '下午' : '晚上' },
+    ordinal: (n, u) => n + ({ D: '日', DDD: '日', d: '日', M: '月', w: '周' }[u] || ''),
+  },
+  es: {
+    months: 'enero_febrero_marzo_abril_mayo_junio_julio_agosto_septiembre_octubre_noviembre_diciembre',
+    // moment es: 형식에 -MMM-이 있으면 점 없는 줄임
+    monthsShort: (m, fmt) => (/-MMM-/.test(fmt) ? 'ene_feb_mar_abr_may_jun_jul_ago_sep_oct_nov_dic' : 'ene._feb._mar._abr._may._jun._jul._ago._sep._oct._nov._dic.').split('_')[m],
+    weekdays: 'domingo_lunes_martes_miércoles_jueves_viernes_sábado', weekdaysShort: 'dom._lun._mar._mié._jue._vie._sáb.', weekdaysMin: 'do_lu_ma_mi_ju_vi_sá',
+    long: { LT: 'H:mm', LTS: 'H:mm:ss', L: 'DD/MM/YYYY', LL: 'D [de] MMMM [de] YYYY', LLL: 'D [de] MMMM [de] YYYY H:mm', LLLL: 'dddd, D [de] MMMM [de] YYYY H:mm' },
+    week: [1, 4], meridiem: fxMeridiemAmPm, ordinal: (n) => n + 'º',
+  },
+  fr: {
+    months: 'janvier_février_mars_avril_mai_juin_juillet_août_septembre_octobre_novembre_décembre', monthsShort: 'janv._févr._mars_avr._mai_juin_juil._août_sept._oct._nov._déc.',
+    weekdays: 'dimanche_lundi_mardi_mercredi_jeudi_vendredi_samedi', weekdaysShort: 'dim._lun._mar._mer._jeu._ven._sam.', weekdaysMin: 'di_lu_ma_me_je_ve_sa',
+    long: { LT: 'HH:mm', LTS: 'HH:mm:ss', L: 'DD/MM/YYYY', LL: 'D MMMM YYYY', LLL: 'D MMMM YYYY HH:mm', LLLL: 'dddd D MMMM YYYY HH:mm' },
+    week: [1, 4], meridiem: fxMeridiemAmPm,
+    ordinal: (n, u) => n + (u === 'w' ? (n === 1 ? 're' : 'e') : u === 'D' ? (n === 1 ? 'er' : '') : n === 1 ? 'er' : 'e'),
+  },
+}
+/** 화면 언어의 formatDate 자료. 이름은 배열로 펴고, 소문자 긴 형식(l · ll · lll · llll)이 없으면 moment처럼 대문자 것에서 MMMM · MM · DD · dddd를 한 글자 줄여 만든다. */
+const FXL = (() => {
+  const L = FX_MOMENT[UI_LANG] || FX_MOMENT.en
+  for (const k of ['months', 'monthsShort', 'weekdays', 'weekdaysShort', 'weekdaysMin']) if (typeof L[k] === 'string') L[k] = L[k].split('_')
+  for (const k of ['L', 'LL', 'LLL', 'LLLL']) if (!L.long[k.toLowerCase()]) L.long[k.toLowerCase()] = L.long[k].replace(/\[[^\]]*\]|MMMM|MM|DD|dddd/g, (t) => (t[0] === '[' ? t : t.slice(1)))
+  return L
+})()
+/** 주 번호와 그 주의 연도(moment의 dow · doy): 주는 dow 요일(0 일 · 1 월)에 시작하고, 1월 (7 + dow − doy)일이 든 주가 1주다. ISO는 (1, 4). */
+function fxWeekOf(d, dow, doy) {
+  const jan = 7 + dow - doy, dayNo = (y, m, dd) => Date.UTC(y, m, dd) / 864e5
+  const start = (y) => { const t = dayNo(y, 0, jan); return t - ((new Date(t * 864e5).getUTCDay() - dow + 7) % 7) }
+  const t = dayNo(d.getFullYear(), d.getMonth(), d.getDate())
+  let y = d.getFullYear()
+  if (t < start(y)) y--; else if (t >= start(y + 1)) y++
+  return { week: Math.floor((t - start(y)) / 7) + 1, year: y }
+}
+/** ISO 주 번호(1~53, 월요일 시작) */
+const fxWeek = (d) => fxWeekOf(d, 1, 4).week
+/** formatDate의 z · zz: 짧은 시간대 이름(노션은 GMT+9) */
+function fxTzName(d) {
+  try { const p = new Intl.DateTimeFormat(UI_LOCALE, { timeZoneName: 'short' }).formatToParts(d).find((x) => x.type === 'timeZoneName'); return p ? p.value : '' } catch { return '' }
+}
+// 토큰은 긴 것부터 맞춘다. FX_DATE_KEEP은 노션이 바꾸지 않고 글자 그대로 두는 것.
+const FX_DATE_TOKEN = 'Hmmss|hmmss|Hmm|hmm|YYYYYY|YYYYY|YYYY|YY|Y|GGGGG|GGGG|GG|ggggg|gggg|gg|Qo|Q|MMMMM|MMMM|MMM|MM|Mo|M|DDDD|DDDo|DDD|DD|Do|D|dddd|ddd|dd|do|d|E|e|WW|Wo|ww|wo|HH|H|hh|h|kk|k|mm|m|ss|s|S{1,9}|A|a|X|x|ZZ|Z|zz|z'
+const FX_DATE_RE = new RegExp('\\[([^\\]]*)\\]|\\\\(' + FX_DATE_TOKEN + '|[\\s\\S])|(' + FX_DATE_TOKEN + ')', 'g')
+const FX_DATE_KEEP = new Set(['Hmmss', 'hmmss', 'Hmm', 'hmm', 'YYYYY', 'GGGGG', 'ggggg'])
 function fxFormatDate(d, fmt) {
   if (!d) return ''
-  const H = d.getHours(), Mo = d.getMonth() + 1, W = d.getDay()
-  const T = { YYYY: d.getFullYear(), YY: pad2(d.getFullYear() % 100), MMMM: fxMonthLong(Mo), MMM: fmtMonth(Mo), MM: pad2(Mo), M: Mo,
-    DD: pad2(d.getDate()), D: d.getDate(), dddd: fmtDow(W, 'long'), ddd: fmtDow(W, 'short'), dd: fmtDow(W, 'short'), d: W,
-    HH: pad2(H), H, hh: pad2(H % 12 || 12), h: H % 12 || 12, mm: pad2(d.getMinutes()), m: d.getMinutes(), ss: pad2(d.getSeconds()), s: d.getSeconds(), A: H < 12 ? 'AM' : 'PM', a: H < 12 ? 'am' : 'pm' }
-  return fmt.replace(/\[([^\]]*)\]|YYYY|YY|MMMM|MMM|MM|M|DD|D|dddd|ddd|dd|d|HH|H|hh|h|mm|m|ss|s|A|a/g, (t, lit) => (lit != null ? lit : String(T[t])))
+  // 긴 형식(LT · LTS · L … llll)을 먼저 그 언어의 형식으로 펼친다([ ] 안과 \ 뒤는 그대로)
+  fmt = fmt.replace(/\[[^\]]*\]|\\?(?:LTS|LT|LLLL|LLL|LL|L|llll|lll|ll|l)|\\[\s\S]/g, (t) => (t[0] === '[' || t[0] === '\\' ? t : FXL.long[t]))
+  const Y = d.getFullYear(), Mo = d.getMonth() + 1, D = d.getDate(), W = d.getDay(), H = d.getHours(), Mi = d.getMinutes(), ms = d.getMilliseconds()
+  const doy = () => Math.round((Date.UTC(Y, Mo - 1, D) - Date.UTC(Y, 0, 1)) / 864e5) + 1
+  const iso = () => fxWeekOf(d, 1, 4), loc = () => fxWeekOf(d, FXL.week[0], FXL.week[1])
+  const tz = (sep) => { const o = -d.getTimezoneOffset(), a = Math.abs(o); return (o < 0 ? '-' : '+') + pad2(Math.floor(a / 60)) + sep + pad2(a % 60) }
+  const T = {
+    YYYYYY: () => (Y < 0 ? '-' : '+') + String(Math.abs(Y)).padStart(6, '0'), YYYY: () => String(Y).padStart(4, '0'), YY: () => pad2(Math.abs(Y) % 100), Y: () => (Y <= 9999 ? String(Y).padStart(4, '0') : '+' + Y),
+    GGGG: () => iso().year, GG: () => pad2(iso().year % 100),
+    // 노션은 ww와 달리 gggg · gg에 ISO 주의 연도를 준다(2027-01-01: ww 01인데 gggg 2026)
+    gggg: () => iso().year, gg: () => pad2(iso().year % 100),
+    Qo: () => FXL.ordinal(Math.ceil(Mo / 3), 'Q'), Q: () => Math.ceil(Mo / 3),
+    MMMMM: () => uiFmt({ month: 'narrow' }, 2000, Mo), // 노션: 한국어 1월(moment에는 없는 토큰)
+    MMMM: () => FXL.months[Mo - 1], MMM: () => (typeof FXL.monthsShort === 'function' ? FXL.monthsShort(Mo - 1, fmt) : FXL.monthsShort[Mo - 1]),
+    MM: () => pad2(Mo), Mo: () => FXL.ordinal(Mo, 'M'), M: () => Mo,
+    DDDD: () => String(doy()).padStart(3, '0'), DDDo: () => FXL.ordinal(doy(), 'DDD'), DDD: doy,
+    DD: () => pad2(D), Do: () => FXL.ordinal(D, 'D'), D: () => D,
+    dddd: () => FXL.weekdays[W], ddd: () => FXL.weekdaysShort[W], dd: () => FXL.weekdaysMin[W], do: () => FXL.ordinal(W, 'd'), d: () => W,
+    E: () => W || 7, e: () => (W - FXL.week[0] + 7) % 7,
+    WW: () => pad2(iso().week), Wo: () => FXL.ordinal(iso().week, 'w'), ww: () => pad2(loc().week), wo: () => FXL.ordinal(loc().week, 'w'),
+    HH: () => pad2(H), H: () => H, hh: () => pad2(H % 12 || 12), h: () => H % 12 || 12, kk: () => pad2(H || 24), k: () => H || 24,
+    mm: () => pad2(Mi), m: () => Mi, ss: () => pad2(d.getSeconds()), s: () => d.getSeconds(),
+    A: () => FXL.meridiem(H, Mi, false), a: () => FXL.meridiem(H, Mi, true),
+    X: () => Math.floor(d.getTime() / 1000), x: () => d.getTime(), ZZ: () => tz(''), Z: () => tz(':'), zz: () => fxTzName(d), z: () => fxTzName(d),
+  }
+  return fmt.replace(FX_DATE_RE, (t, lit, esc, tok) => {
+    if (lit != null) return lit
+    if (esc != null) return esc
+    if (FX_DATE_KEEP.has(tok)) return tok
+    // 초의 소수: S 한 자리 · SS 두 자리 · SSS 이상은 세 자리(노션: SSSS · SSSSSSSSS → 000)
+    if (tok[0] === 'S') return tok.length === 1 ? String(Math.floor(ms / 100)) : tok.length === 2 ? pad2(Math.floor(ms / 10)) : String(ms).padStart(3, '0')
+    return String(T[tok]())
+  })
 }
 function fxRe(v, flags = '') { const s = fxStr(v); try { return new RegExp(s, flags) } catch { return new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags) } }
 /** 인자들(목록은 펼쳐서)에서 숫자만 */
@@ -360,12 +467,6 @@ function fxStyle(v, styles, on) {
     return q
   })
   return new FxRich(parts)
-}
-/** ISO 주 번호(1~53, 월요일 시작) */
-function fxWeek(d) {
-  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
-  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7))
-  return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7)
 }
 // 함수 표(이름은 소문자). if · ifs · and · or · let · lets와 목록을 도는 함수는 필요한 인자만 계산하므로 fxEval이 직접 다룬다.
 const FX = Object.assign(Object.create(null), {
