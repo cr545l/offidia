@@ -42,6 +42,47 @@ function keepBodyScroll(body, viewId) {
   body.addEventListener('scroll', () => { if (body.isConnected) DB_SCROLL.set(viewId, body.scrollLeft) }, { passive: true })
   return body
 }
+// ---- 불러오기 제한(노션의 Load limit) ----------------------------------------------------
+// view.limit개(LOAD_LIMITS)까지만 그리고 아래에 "더 불러오기"를 둔다. 누를 때마다 limit개씩 더. 그룹·보드 열마다 따로 센다.
+// 개수·계산(표 아래 "개수", 계산 줄, 그룹 머리글)은 그대로 모든 행으로 센다. 펼친 개수와 이 화면에서 만든 행은 화면 상태라 문서에 넣지 않는다.
+const DB_LOAD = new Map() // 'DB id\0보기 id\0그룹 키' → 지금 보여 주는 묶음 수
+const DB_LOAD_KEEP = new Set() // 이 화면에서 만들거나 복제한 행: 제한 밖이어도 보인다(만들자마자 사라지지 않게)
+const viewLimit = (view) => (view && LOAD_VIEWS.has(view.type) && LOAD_LIMITS.includes(view.limit) ? view.limit : 0)
+const loadKey = (dbId, viewId, gkey = '') => [dbId, viewId, gkey].join('\u0000')
+/** 펼친 개수를 처음으로(검색어 · 제한을 바꿀 때). viewId가 없으면 그 DB의 모든 보기 */
+function loadReset(dbId, viewId = '') {
+  const pre = dbId + '\u0000' + (viewId ? viewId + '\u0000' : '')
+  for (const k of [...DB_LOAD.keys()]) if (k.startsWith(pre)) DB_LOAD.delete(k)
+}
+/** 묶음(units: 배열의 배열 — 맨 위 행과 펼친 하위 항목)을 제한에 맞게 자른다. 돌려줌: { items: 그릴 항목, more: "더 불러오기" 단추 또는 null } */
+function loadCut(dbId, view, gkey, units, idsOf) {
+  const lim = viewLimit(view)
+  if (!lim || units.length <= lim) return { items: units.flat(), more: null }
+  const key = loadKey(dbId, view.id, gkey), n = Math.max(lim, DB_LOAD.get(key) || 0), items = []
+  let rest = 0
+  units.forEach((u, i) => { if (i < n || idsOf(u).some((id) => DB_LOAD_KEEP.has(id))) items.push(...u); else rest++ })
+  return { items, more: rest ? loadMoreBtn(dbId, { key, lim, n, rest }) : null }
+}
+/** subSeq의 항목들: 맨 위 행(depth 0) 하나와 그 아래 펼친 하위 항목 · "+ 새 하위 항목"을 한 묶음으로 센다 */
+function loadCutSeq(dbId, view, gkey, seq) {
+  const units = []
+  for (const s of seq) { if (s.depth > 0 && units.length) units[units.length - 1].push(s); else units.push([s]) }
+  return loadCut(dbId, view, gkey, units, (u) => u.map((s) => s.r && s.r.id).filter(Boolean))
+}
+const loadCutRows = (dbId, view, gkey, rows) => loadCut(dbId, view, gkey, rows.map((r) => [r]), (u) => [u[0].id])
+function loadMoreBtn(dbId, cut) {
+  const b = h('button', { class: 'db-load-more', type: 'button', title: tt('{n}개 더 보기', { n: cut.rest }), onclick: (e) => {
+    e.stopPropagation()
+    const kb = document.activeElement === b
+    DB_LOAD.set(cut.key, cut.n + cut.lim)
+    refreshDb(dbId, true)
+    if (kb) { const nb = Array.from(document.querySelectorAll('.db-load-more')).find((x) => x._load && x._load.key === cut.key); if (nb) nb.focus({ preventScroll: true }) } // 키보드로 눌렀으면 다음 "더 불러오기"로
+  } }, withIcon('arrow-down', tt('더 불러오기')))
+  b._load = cut
+  return b
+}
+/** 행을 이 화면에서 만들었다: 불러오기 제한 밖이어도 보이게 */
+const loadKeep = (id) => { if (id) DB_LOAD_KEEP.add(id) }
 function refreshDb(dbId, bodyOnly = false) {
   const dbp = dbPageOf(dbId)
   if (!dbp) return
@@ -114,8 +155,8 @@ function keepTabScroll(tabs, key) {
 function searchBox(dbp) {
   const q = DBUI.query.get(dbp.id) || ''
   const input = h('input', { class: 'db-search' + (q ? ' on' : ''), type: 'text', placeholder: tt('검색…'), value: q, 'aria-label': tt('데이터베이스 검색') })
-  input.addEventListener('input', () => { if (input.value) DBUI.query.set(dbp.id, input.value); else DBUI.query.delete(dbp.id); input.classList.toggle('on', !!input.value); refreshDb(dbp.id, true) })
-  input.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); input.value = ''; DBUI.query.delete(dbp.id); refreshDb(dbp.id, true); input.blur() } })
+  input.addEventListener('input', () => { if (input.value) DBUI.query.set(dbp.id, input.value); else DBUI.query.delete(dbp.id); input.classList.toggle('on', !!input.value); loadReset(dbp.id); refreshDb(dbp.id, true) })
+  input.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); input.value = ''; DBUI.query.delete(dbp.id); loadReset(dbp.id); refreshDb(dbp.id, true); input.blur() } })
   return h('label', { class: 'db-sbox', title: tt('검색') }, h('span', null, svgIcon('search')), input)
 }
 const dbChipUiKey = (dbp, view) => JSON.stringify([dbp.id, view.id])

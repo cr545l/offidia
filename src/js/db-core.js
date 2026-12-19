@@ -31,6 +31,9 @@ const ROLLUP_CALCS = { show: tt('원본 표시'), show_unique: tt('고유한 값
 const typeIcon = (t) => svgIcon((DB_TYPES[t] || {}).icon || 'text')
 const VIEW_TYPES = { table: { label: tt('표'), icon: 'table' }, board: { label: tt('보드'), icon: 'square-kanban' }, list: { label: tt('목록'), icon: 'list' },
   gallery: { label: tt('갤러리'), icon: 'layout-grid' }, calendar: { label: tt('캘린더'), icon: 'calendar-days' } }
+// 불러오기 제한(노션의 Load limit): view.limit = 10 | 25 | 50 | 100. 없으면 모두 보인다. 이 보기들에서만 쓴다(보드는 열마다, 그룹은 그룹마다) — db-render.js loadCut
+const LOAD_LIMITS = [10, 25, 50, 100]
+const LOAD_VIEWS = new Set(['table', 'board', 'list', 'gallery', 'feed'])
 const NUM_FORMATS = { number: tt('숫자'), comma: tt('쉼표 숫자'), percent: tt('퍼센트'), won: tt('원 (₩)'), dollar: tt('달러 ($)') }
 const OPT_COLORS = ['default', ...COLOR_NAMES]
 const optColorLabel = (c) => (c === 'default' ? tt('기본') : COLOR_LABEL[c] || c)
@@ -98,6 +101,7 @@ function normalizeDb(raw) {
     if (v.cover === 'none' || ids.has(v.cover)) out.cover = v.cover; else delete out.cover // 갤러리: 카드 미리보기(없음 | 파일 속성. 기본은 페이지 커버·내용)
     if (v.card === 'small' || v.card === 'large') out.card = v.card; else delete out.card // 갤러리: 카드 크기(기본 보통)
     if (isObj(v.feed) && v.feed.body === false) out.feed = { body: false }; else delete out.feed // 피드: 본문 숨기기
+    if (LOAD_LIMITS.includes(Number(v.limit))) out.limit = Number(v.limit); else delete out.limit // 불러오기 제한(없으면 모두)
     return out
   })
   for (const v of views) normViewGroupCalc(v, props)

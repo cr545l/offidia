@@ -1,6 +1,6 @@
 /* 표 */
 .db-table{overflow-x:auto;margin-left:-26px;padding-bottom:2px}
-.db-table>.db-add-row,.db-table>.db-count,.db-table>.db-empty{margin-left:26px}
+.db-table>.db-add-row,.db-table>.db-load-more,.db-table>.db-count,.db-table>.db-empty{margin-left:26px}
 .db-tr{display:flex;position:relative;width:fit-content;min-width:100%}
 .db-thead{color:var(--muted)}
 .db-thead::after{content:'';flex:1;border-bottom:1px solid var(--line)}

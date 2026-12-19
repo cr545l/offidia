@@ -44,6 +44,11 @@
 .db-count{font-size:12px;color:var(--faint);padding:6px 8px}
 .db-add-row{color:var(--faint);padding:6px 8px;cursor:pointer;border-radius:4px;user-select:none}
 .db-add-row:hover{background:var(--hover);color:var(--muted)}
+/* 불러오기 제한의 "더 불러오기"(db-render.js loadMoreBtn) */
+.db-load-more{display:flex;align-items:center;width:fit-content;border:0;background:none;font:inherit;font-size:14px;color:var(--faint);padding:6px 8px;cursor:pointer;border-radius:4px;user-select:none}
+.db-load-more:hover{background:var(--hover);color:var(--muted)}
+.db-gallery>.db-load-more{grid-column:1/-1}
+@media print{.db-load-more{display:none!important}}
 .db-missing{color:var(--faint);background:var(--callout);border-radius:6px;padding:12px}
 .db a{color:inherit;text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:2px}
 .db .db-full{text-decoration:none}

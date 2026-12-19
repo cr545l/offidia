@@ -19,6 +19,7 @@ function addRow(dbId, viewId, { preset = {}, soft = null, edit = false, open = f
   Object.assign(row.props, preset)
   if (soft) for (const [k, v] of Object.entries(soft)) if (row.props[k] == null) row.props[k] = v
   if (DBUI.query.get(dbId)) { DBUI.query.delete(dbId) }
+  loadKeep(row.id) // 불러오기 제한 밖(맨 끝)이어도 바로 보이게
   dbCommit(() => { insertRowPage(dbId, row); autoOnAdd(dbId, row) })
   // 표는 새 행의 제목 칸을, 칸이 없는 보기(보드·갤러리·목록)는 새 행 페이지를 연다
   if (open || (edit && !startCellEdit(dbId, row.id, 'title'))) openRow(row.id, { dbId, viewId, focusTitle: true })
@@ -71,6 +72,7 @@ function dupRowTree(rowId) {
     if (srcs.length > 1 && isObj(c.props)) for (const q of self) if (Array.isArray(c.props[q.id])) c.props[q.id] = c.props[q.id].map((id) => idMap.get(id) || id)
     return c
   })
+  for (const c of copies) loadKeep(c.id) // 원본 바로 뒤에 들어간다: 원본이 불러온 마지막 행이어도 사본이 보이게
   if (!dbp || copies.length === 1) { insertRowPage(src.parent, copies[0], rowId, { fillDefaults: false }); return copies[0].id }
   // 서로를 가리키므로 먼저 모두 문서에 넣고, 그다음에 번호·양방향 관계를 맞춘다
   srcs.forEach((p, i) => { S.doc.pages.splice(S.doc.pages.indexOf(p) + 1, 0, copies[i]) })

@@ -901,6 +901,13 @@ function openSortPop(dbId, viewId, anchor) {
   }, { cls: 'wide' })
 }
 
+/** 레이아웃 › 불러오기 제한(노션의 Load limit): 페이지 10 · 25 · 50 · 100개, 또는 제한 없음(기본) */
+function loadLimitRow(dbId, viewId) {
+  const view = viewOf(dbId, viewId), cur = view && LOAD_LIMITS.includes(view.limit) ? String(view.limit) : ''
+  return h('label', { class: 'row' }, h('span', { class: 'lb' }, tt('불러오기 제한')),
+    popSel([['', tt('제한 없음')], ...LOAD_LIMITS.map((n) => [String(n), tt('페이지 {n}개', { n })])], cur,
+      (c) => { loadReset(dbId, viewId); popCommit(() => { const v = viewOf(dbId, viewId); if (!v) return; if (c) v.limit = Number(c); else delete v.limit }) }))
+}
 /** 보기 설정: 이름·레이아웃·그룹/날짜 기준·속성 표시·복제·삭제·CSV */
 function openViewSettings(dbId, viewId, anchor, initialSection = '') {
   const edit = S.mode === 'edit' && !viewLocked(dbId, viewId), at = anchor.getBoundingClientRect()
@@ -942,6 +949,7 @@ function openViewSettings(dbId, viewId, anchor, initialSection = '') {
         const ds = dbp.db.props.filter((p) => p.type === 'date')
         box.append(h('label', { class: 'row' }, h('span', { class: 'lb' }, tt('날짜 기준')), popSel(ds.map((p) => [p.id, p.name]), view.date, (d) => popCommit(() => { viewOf(dbId, viewId).date = d }))))
       }
+      if (LOAD_VIEWS.has(view.type)) box.append(loadLimitRow(dbId, viewId))
       box.append(openModeRow(dbId, viewId))
       viewSettingsExtra(box, dbId, viewId)
       return box
