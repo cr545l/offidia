@@ -3,8 +3,10 @@
 // ===================================================================
 // 서버도 로그인도 쓰지 않는다. 세 단계다.
 // · 확인: api.github.com 의 releases/latest(CORS 열림, 로그인 없이 IP마다 시간당 60번). 초안과 사전 릴리즈는 오지 않는다.
-//   자동 확인은 부팅 몇 초 뒤, 12시간에 한 번. 결과는 localStorage(offidia:update)에 두어 오프라인이어도 알던 새 버전은 배지로 보인다.
+//   자동 확인은 부팅 몇 초 뒤, 12시간에 한 번. 결과는 localStorage(offidia:update:소유자/이름)에 두어 오프라인이어도 알던 새 버전은 배지로 보인다.
 //   file:// 로 연 HTML들은 저장소를 함께 쓰므로(Chrome) 확인도 함께 한 번이고, 비교는 파일마다 자기 APP_VERSION 과 한다.
+//   키에 UPDATE_REPO 를 넣는다: 같은 브라우저로 연 포크(다른 저장소에서 릴리즈하는 offidia)의 확인 결과를 이 앱의 것으로 읽지 않게.
+//   옛 키 offidia:update 는 저장소를 가리지 않아, 포크가 쓴 "릴리즈 없음"이 진짜 새 버전 배지를 가리거나 받을 수 없는 새 버전을 띄웠다.
 //   업데이트 대화상자 · 설정 창에서 자동 확인을 끌 수 있다(offidia:update-auto). 자동화 브라우저(navigator.webdriver: 테스트 · 에이전트)는
 //   켜 두지 않은 한 자동 확인을 하지 않는다. 손으로 하는 확인(설정 창 › 정보 · 업데이트 › 업데이트 확인)은 언제나 된다.
 // · 받기: 릴리즈 첨부 파일(release-assets.githubusercontent.com)은 CORS 헤더가 없어 페이지에서 읽을 수 없다.
@@ -19,7 +21,7 @@
 //   - 받지 못하면 릴리즈 페이지에서 내려받은 offidia.html 을 골라(새 버전 파일 직접 고르기…) 같은 방법으로 바꾼다.
 //     새 버전이 있을 때는 이 길을 단추 줄이 아니라 아래 안내 줄의 링크로 둔다([적용]과 같은 일로 보이지 않게).
 const UPDATE_REPO = 'cr545l/offidia' // GitHub 저장소(소유자/이름). Publish 도 이 줄을 읽어 릴리즈할 곳을 정한다
-const UPDATE_KEY = 'offidia:update' // 마지막 확인 { at, tag, version, name, notes, url, published } · 릴리즈가 없으면 { at, none: true }
+const UPDATE_KEY = 'offidia:update:' + UPDATE_REPO // 마지막 확인 { at, tag, version, name, notes, url, published } · 릴리즈가 없으면 { at, none: true }
 const UPDATE_AUTO_KEY = 'offidia:update-auto' // true | false. 없으면 켜짐(자동화 브라우저는 꺼짐)
 const UPDATE_EVERY = 12 * 3600e3 // 자동 확인 간격
 const UPDATE_RETRY = 30 * 60e3 // 확인이 네트워크에서 실패했을 때 다시 해 보기까지

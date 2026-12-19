@@ -68,6 +68,32 @@ const closeSettings = async (page) => { if (await page.$('.modal.st')) { await p
     await T.browser.close()
   }
 
+  // ---- 포크(다른 저장소에서 릴리즈하는 offidia)의 확인 결과는 읽지 않는다 ----
+  // file:// 로 연 HTML들은 localStorage를 함께 쓴다. 옛 키 offidia:update 는 저장소를 가리지 않아 포크의 결과가 섞였다
+  {
+    const T = await setup({ auto: false })
+    const { page } = T
+    const rec = (repo) => ({ at: Date.now(), tag: 'v9.9.9', version: '9.9.9', name: 'fork', notes: '', url: `https://github.com/${repo}/releases/tag/v9.9.9`, published: '' })
+    await page.evaluate((r) => {
+      localStorage.setItem('offidia:update', JSON.stringify(r)) // 옛 키: 옛 빌드 · 키를 바꾸지 않은 포크가 쓴다
+      localStorage.setItem('offidia:update:someone/fork', JSON.stringify(r))
+    }, rec('someone/fork'))
+    await page.reload(); await page.waitForFunction(() => !!window.offidia)
+    ok((await badge(page)).hidden, '다시 열 때: 다른 저장소의 새 버전으로 배지를 띄우지 않는다')
+    // 열려 있는 동안 다른 창이 쓰면(storage 이벤트): 다른 저장소의 키는 무시, 이 저장소의 키는 반영
+    const p2 = await T.ctx.newPage()
+    await p2.goto(H.url(T.file)); await p2.waitForFunction(() => !!window.offidia)
+    await p2.evaluate((r) => { localStorage.setItem('offidia:update', JSON.stringify({ ...r, at: Date.now() + 1 })); localStorage.setItem('offidia:update:someone/fork', JSON.stringify({ ...r, at: Date.now() + 1 })) }, rec('someone/fork'))
+    await page.waitForTimeout(500)
+    ok((await badge(page)).hidden, '다른 창: 다른 저장소의 결과로는 배지가 뜨지 않는다')
+    await p2.evaluate((r) => localStorage.setItem('offidia:update:cr545l/offidia', JSON.stringify(r)), rec('cr545l/offidia'))
+    await page.waitForSelector('.topbar .upd-badge:not([hidden])', { timeout: 3000 })
+    ok(true, '다른 창: 이 저장소의 결과는 배지로 반영된다')
+    eq('GitHub에는 묻지 않았다(자동 확인 꺼짐)', T.srv.hits.api, 0)
+    ok(!T.errs.length, '콘솔 오류 없음', T.errs)
+    await T.browser.close()
+  }
+
   // ---- 자동 확인 → 배지 → 내려받기 (파일에 쓸 수 없는 브라우저) ----
   {
     const T = await setup()
@@ -76,7 +102,7 @@ const closeSettings = async (page) => { if (await page.$('.modal.st')) { await p
     let b = await badge(page)
     ok(b.text.includes('9.9.9') && b.title.includes('9.9.9'), '새 릴리즈가 있으면 상단에 배지', b)
     eq('확인 요청은 한 번', srv.hits.api, 1)
-    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('offidia:update')))
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('offidia:update:cr545l/offidia')))
     ok(saved.version === '9.9.9' && saved.tag === 'v9.9.9' && saved.notes.includes('버그 수정') && saved.at > 0, '확인 결과를 저장한다', saved)
 
     // 다시 열면: 12시간 안이라 묻지 않고 저장된 결과로 바로 배지
