@@ -62,6 +62,22 @@
   ok('equal unequal', fx('equal(1, 1) and unequal(1, 2)'), true)
   ok('=== !==', fx('1 === 1 and 1 !== 2'), true)
   ok('week', fx('week(parseDate("2023-01-02")) * 100 + week(parseDate("2026-12-17"))'), 151)
+  // ---- formatDate 주 번호 · 그 밖의 moment 토큰(이슈 #28). 기대값은 한국어 노션에서 같은 식으로 얻은 값(2026-12-19)
+  const tok = 'W|WW|Wo|w|ww|wo|GGGG|GG|gggg|Q|Do|DDD|DDDD|E|e|k|kk|SSS|MMM|dd|dddd'
+  ok('formatDate tokens 12-19', fx(`formatDate(parseDate("2026-12-19"), "${tok}")`), 'W|51|51주|w|51|51주|2026|26|2026|4|19일|353|353|6|6|24|24|000|12월|토|토요일')
+  ok('formatDate tokens 12-20 sunday', fx(`formatDate(parseDate("2026-12-20"), "${tok}")`), 'W|51|51주|w|52|52주|2026|26|2026|4|20일|354|354|7|0|24|24|000|12월|일|일요일')
+  ok('formatDate tokens year edge', fx(`formatDate(parseDate("2027-01-01"), "${tok}")`), 'W|53|53주|w|01|1주|2026|26|2026|1|1일|1|001|5|5|24|24|000|1월|금|금요일')
+  ok('formatDate tokens 2021-01-03', fx(`formatDate(parseDate("2021-01-03"), "${tok}")`), 'W|53|53주|w|02|2주|2020|20|2020|1|3일|3|003|7|0|24|24|000|1월|일|일요일')
+  ok('formatDate time tokens', fx('formatDate(dateAdd(dateAdd(parseDate("2026-01-05"), 15, "hours"), 4, "minutes"), "W|WW|[WW]|w|ww|h|hh|M|Mo|Qo|d|do|DDDo|S|SS|YY|H|HH|k|m|mm|s|ss|D|DD")'), 'W|02|WW|w|02|3|03|1|1월|1|1|1일|5일|0|00|26|15|15|15|4|04|0|00|5|05')
+  const at1504 = 'dateAdd(dateAdd(parseDate("2026-01-05"), 15, "hours"), 4, "minutes")'
+  ok('formatDate long formats · meridiem', fx(`formatDate(${at1504}, "A|a|LT|LTS|L|l|LL|ll|LLL|lll|LLLL|llll")`), '오후|오후|오후 3:04|오후 3:04:00|2026.01.05.|2026.01.05.|2026년 1월 5일|2026년 1월 5일|2026년 1월 5일 오후 3:04|2026년 1월 5일 오후 3:04|2026년 1월 5일 월요일 오후 3:04|2026년 1월 5일 월요일 오후 3:04')
+  ok('formatDate midnight', fx('formatDate(dateAdd(parseDate("2026-12-20"), 30, "minutes"), "LT|A a|h|k|kk")'), '오전 12:30|오전 오전|12|24|24')
+  // 노션이 글자 그대로 두는 토큰 · 한 덩어리로 읽는 토큰 · \ 이스케이프
+  ok('formatDate notion literals', fx(`formatDate(${at1504}, "Y|YYYYY|YYYYYY|gg|ggggg|GGGGG|SSSS|SSSSSSSSS|Hmm|hmm|Hmmss|hmmss|MMMMM|WWW|DDDDD|ddddd|zzz")`), '2026|YYYYY|+002026|26|ggggg|GGGGG|000|000|Hmm|hmm|Hmmss|hmmss|1월|02W|0055|월요일1|' + E('fxTzName(new Date(2026, 0, 5)).repeat(2)'))
+  ok('formatDate escape', fx(`formatDate(${at1504}, "\\\\YYYY|\\\\MM|\\\\LL|[a]|[LT]")`), 'YYYY|MM|LL|a|LT')
+  ok('formatDate X x',fx('toNumber(formatDate(parseDate("2026-12-19"), "X")) * 1000 == timestamp(parseDate("2026-12-19")) and toNumber(formatDate(parseDate("2026-12-19"), "x")) == timestamp(parseDate("2026-12-19"))'), true)
+  ok('formatDate Z ZZ', fx('test(formatDate(now(), "Z ZZ"), "^[+-]\\\\d\\\\d:\\\\d\\\\d [+-]\\\\d{4}$")'), true)
+  ok('formatDate issue #28 example', fx('parseDate("2026-12-19").formatDate("MM(MMM)").upper().style("purple", "b") + "_W".style("gray") + parseDate("2026-12-19").formatDate("WW").style("purple")'), '12(12월)_W51')
   ok('comment', fx('1 + /* 메모 */ 2 /* 끝 */'), 3)
   ok('comment unclosed', isErr(fx('1 /* 메모')), true)
   ok('current outside', isErr(fx('current + 1')), true)

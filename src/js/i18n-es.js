@@ -1926,7 +1926,7 @@ I18N.es = {
   'dateBetween(날짜1, 날짜2, "days")': 'dateBetween(fecha1, fecha2, "days")',
   '날짜1 − 날짜2를 단위로 셉니다. 소수는 버립니다.': 'Calcula fecha1 − fecha2 en la unidad indicada, descartando las fracciones.',
   'formatDate(날짜, "YYYY-MM-DD")': 'formatDate(fecha, "YYYY-MM-DD")',
-  '날짜를 글자로 바꿉니다. YYYY 연 · MM 월 · DD 일 · ddd 요일 · HH:mm 시각, [ ] 안의 글자는 그대로 둡니다.': 'Da formato de texto a una fecha. YYYY año · MM mes · DD día · ddd día de la semana · HH:mm hora; el texto entre [ ] se mantiene tal cual.',
+  '날짜를 글자로 바꿉니다. YYYY 연 · MM 월 · DD 일 · ddd 요일 · HH:mm 시각 · WW 주 번호(ISO) · Q 분기, [ ] 안의 글자는 그대로 둡니다.': 'Da formato de texto a una fecha. YYYY año · MM mes · DD día · ddd día de la semana · HH:mm hora · WW número de semana (ISO) · Q trimestre; el texto entre [ ] se mantiene tal cual.',
   'parseDate(글자)': 'parseDate(texto)',
   '글자를 날짜로 읽습니다. 읽지 못하면 빈 값입니다.': "Lee un texto como fecha. Vacío si no se puede leer.",
   'dateRange(시작, 끝)': 'dateRange(inicio, fin)',

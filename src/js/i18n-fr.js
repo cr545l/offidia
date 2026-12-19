@@ -1923,7 +1923,7 @@ I18N.fr = {
   'dateBetween(날짜1, 날짜2, "days")': 'dateBetween(date1, date2, "days")',
   '날짜1 − 날짜2를 단위로 셉니다. 소수는 버립니다.': 'Calcule date1 − date2 dans l\'unité, sans les fractions.',
   'formatDate(날짜, "YYYY-MM-DD")': 'formatDate(date, "YYYY-MM-DD")',
-  '날짜를 글자로 바꿉니다. YYYY 연 · MM 월 · DD 일 · ddd 요일 · HH:mm 시각, [ ] 안의 글자는 그대로 둡니다.': 'Met en forme une date en texte. YYYY année · MM mois · DD jour · ddd jour de la semaine · HH:mm heure ; le texte entre [ ] est conservé tel quel.',
+  '날짜를 글자로 바꿉니다. YYYY 연 · MM 월 · DD 일 · ddd 요일 · HH:mm 시각 · WW 주 번호(ISO) · Q 분기, [ ] 안의 글자는 그대로 둡니다.': 'Met en forme une date en texte. YYYY année · MM mois · DD jour · ddd jour de la semaine · HH:mm heure · WW numéro de semaine (ISO) · Q trimestre ; le texte entre [ ] est conservé tel quel.',
   'parseDate(글자)': 'parseDate(texte)',
   '글자를 날짜로 읽습니다. 읽지 못하면 빈 값입니다.': "Lit un texte comme une date. Vide s'il ne peut pas être lu.",
   'dateRange(시작, 끝)': 'dateRange(début, fin)',

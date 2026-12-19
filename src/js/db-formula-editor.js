@@ -89,7 +89,7 @@ const FX_DOCS = [
   fxDoc('date', 'dateAdd', tt('dateAdd(날짜, 수, "days")'), tt('날짜에 더합니다. 단위: years · quarters · months · weeks · days · hours · minutes'), 'dateAdd(parseDate("2026-01-31"), 1, "months")'),
   fxDoc('date', 'dateSubtract', tt('dateSubtract(날짜, 수, "days")'), tt('날짜에서 뺍니다. 단위는 dateAdd와 같습니다.'), 'dateSubtract(parseDate("2026-03-01"), 1, "days")'),
   fxDoc('date', 'dateBetween', tt('dateBetween(날짜1, 날짜2, "days")'), tt('날짜1 − 날짜2를 단위로 셉니다. 소수는 버립니다.'), 'dateBetween(parseDate("2026-12-25"), parseDate("2026-12-01"), "days")'),
-  fxDoc('date', 'formatDate', tt('formatDate(날짜, "YYYY-MM-DD")'), tt('날짜를 글자로 바꿉니다. YYYY 연 · MM 월 · DD 일 · ddd 요일 · HH:mm 시각, [ ] 안의 글자는 그대로 둡니다.'), 'formatDate(parseDate("2026-12-17"), "YYYY.MM.DD ddd")'),
+  fxDoc('date', 'formatDate', tt('formatDate(날짜, "YYYY-MM-DD")'), tt('날짜를 글자로 바꿉니다. YYYY 연 · MM 월 · DD 일 · ddd 요일 · HH:mm 시각 · WW 주 번호(ISO) · Q 분기, [ ] 안의 글자는 그대로 둡니다.'), 'formatDate(parseDate("2026-12-17"), "YYYY.MM.DD ddd [W]WW")'),
   fxDoc('date', 'parseDate', tt('parseDate(글자)'), tt('글자를 날짜로 읽습니다. 읽지 못하면 빈 값입니다.'), 'parseDate("2026-12-17")'),
   fxDoc('date', 'dateRange', tt('dateRange(시작, 끝)'), tt('두 날짜로 기간을 만듭니다.'), 'dateRange(parseDate("2026-12-01"), parseDate("2026-12-31"))'),
   fxDoc('date', 'dateStart', tt('dateStart(날짜)'), tt('기간의 시작 날짜입니다. start와 같습니다.'), 'dateStart(parseDate("2026-12-01/2026-12-31"))'),
