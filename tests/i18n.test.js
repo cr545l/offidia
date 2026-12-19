@@ -11,7 +11,7 @@ const hangulLines = (text) => String(text).split('\n').map((l) => l.trim()).filt
 const settingsTexts = async (T) => {
   await T.ev(() => window.__ev('void openSettings()')); await T.w(200)
   const out = {}
-  for (const id of ['prefs', 'ai', 'keys', 'doc', 'about']) {
+  for (const id of ['prefs', 'ai', 'mcp', 'keys', 'doc', 'about']) {
     await T.page.click(`.st-item[data-page="${id}"]`); await T.w(80)
     out[id] = await T.ev(() => {
       const m = document.querySelector('.modal.st'), sels = [...m.querySelectorAll('select')]

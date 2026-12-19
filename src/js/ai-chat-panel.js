@@ -537,9 +537,8 @@ function aiInsert(m) {
 }
 /** 설정 창 › AI 를 연다. 고친 값은 곧바로 저장되고, 아래 'offidia:ai-settings' 로 이 창을 다시 그린다 */
 function aiOpenSettings() { openAiSettings() }
-function aiOpenMcpSettings() {
-  Promise.resolve(openMcpSettings()).then(() => { if (AC.el) aiRender() })
-}
+/** 설정 창 › MCP 를 연다. 고친 값은 곧바로 저장되고, 채팅은 다음에 보낼 때 도구 목록을 맞춘다 */
+function aiOpenMcpSettings() { openMcpSettings() }
 // 설정 창에서 프로바이더 · 키 · 모델을 고치면: 모델 단추와(대화가 비었으면) 첫 안내를 다시 그린다. 답을 받는 중이면 단추만
 window.addEventListener('offidia:ai-settings', () => {
   if (!AC.el) return
