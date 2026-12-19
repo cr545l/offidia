@@ -65,3 +65,33 @@
 .pill.st::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--pc);margin-right:5px;vertical-align:1px}
 .pill.sw{width:18px;height:18px;padding:0}
 .pills{display:inline-flex;flex-wrap:wrap;gap:4px;vertical-align:middle}
+/* 값의 복사 단추(이슈 #30, copyValueBtn — db-render.js): 표 · 타임라인 칸, 카드의 제목 · 속성 줄, 행 페이지의 속성 줄에 마우스를 올리면
+   그 오른쪽 안에 뜬다(노션처럼 값 끝 위에 겹친다). 숫자 칸은 값이 오른쪽이라 왼쪽에. 제목 칸은 [열기] 앞에 나란히 둔다(제목이 그 앞에서 줄어든다).
+   마우스 올리기가 없는 화면(터치)과 인쇄에서는 보이지 않는다. 끌기 · 칸 범위 고르기 · 열 너비 조절 중에는 숨긴다. */
+.db-copy{display:none;flex:none;place-items:center;width:22px;height:22px;padding:0;border:0;border-radius:4px;background:var(--bg);color:var(--muted);box-shadow:0 0 0 1px var(--line),0 1px 2px rgba(15,15,15,.08);cursor:pointer;z-index:1}
+.db-copy svg{width:14px;height:14px}
+.db-copy:hover{background:linear-gradient(var(--hover),var(--hover)),var(--bg);color:var(--fg)}
+.db-td>.db-copy,.tl-c>.db-copy,.ct>.db-copy,.cp>.db-copy,.v>.db-copy{position:absolute;top:6px;right:6px}
+.db-td:hover>.db-copy,.tl-c:hover>.db-copy{display:grid}
+.db-td.t-number>.db-copy{right:auto;left:6px}
+.tl-c>.db-copy{top:50%;translate:0 -50%}
+.db-td.title>.db-copy,.tl-c.title>.db-copy{position:static;translate:none;margin-left:auto}
+.db-td.title:hover>.db-copy+.db-open,.tl-c.title:hover>.db-copy+.db-open{margin-left:4px}
+/* 줄바꿈한 제목 칸: [열기]처럼 자리를 늘 비워 두어, 올려도 제목이 다시 줄바꿈되지 않는다 */
+.db-td.title.wrapped>.db-copy{display:grid;visibility:hidden}
+.db-td.title.wrapped:hover>.db-copy{visibility:visible}
+.db-td.title.wrapped>.db-copy+.db-open{margin-left:4px}
+/* 카드(보드 · 갤러리): 줄마다. 편집 중 오른쪽 위의 ⋯(rowMoreBtn)는 비켜 둔다 */
+.db-card>.ct,.db-card>.cp,.db-gcard>.ct,.db-gcard>.cp{position:relative}
+.db-card>.ct>.db-copy,.db-card>.cp>.db-copy,.db-gcard>.ct>.db-copy,.db-gcard>.cp>.db-copy{top:50%;translate:0 -50%;right:0}
+.db-gcard>.ct>.db-copy,.db-gcard>.cp>.db-copy{right:8px}
+.db-card:has(>.db-more)>.ct>.db-copy{right:24px}
+.db-gcard:has(>.db-more)>.ct>.db-copy{right:36px}
+.db-card>.ct:hover>.db-copy,.db-card>.cp:hover>.db-copy,.db-gcard>.ct:hover>.db-copy,.db-gcard>.cp:hover>.db-copy{display:grid}
+/* 행 페이지의 속성 줄: 줄 오른쪽 끝 */
+.db-prop>.v{position:relative}
+.db-prop>.v>.db-copy{right:4px}
+.db-prop:hover>.v>.db-copy{display:grid}
+.db-pins .db-prop>.v>.db-copy,.row-mod .db-prop>.v>.db-copy{top:50%;translate:0 -50%}
+body.cell-dragging .db-copy,body.db-dragging .db-copy,body.db-resizing .db-copy{display:none!important}
+@media print{.db-copy{display:none!important}}

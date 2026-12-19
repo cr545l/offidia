@@ -142,12 +142,14 @@ function timelineView(dbp, view, rows, edit) {
     }
     let side = null
     if (c.table) {
-      const tc = h('div', { class: 'tl-c title' + (edit ? ' ed' : ''), style: `width:${TL_TITLE_W}px` }, renderValue(r, propById(dbp, 'title')))
+      const tp = propById(dbp, 'title'), tc = h('div', { class: 'tl-c title' + (edit ? ' ed' : ''), style: `width:${TL_TITLE_W}px` }, renderValue(r, tp))
       if (!r.title) tc.append(h('span', { class: 'faint' }, tt('제목 없음')))
+      const tcopy = copyValueBtn(r, tp)
+      if (tcopy) tc.append(tcopy)
       tc.append(h('button', { class: 'db-open', title: tt('페이지로 열기'), onclick: (e) => { e.stopPropagation(); openRow(r.id, e.currentTarget) } }, tt('열기')))
       bindValueCell(tc, dbId, r.id, 'title')
       side = h('div', { class: 'tl-side', style: `width:${sideW}px` }, tc, cols.map((p) => {
-        const td = h('div', { class: 'tl-c' + (edit && editableProp(p) ? ' ed' : '') + ' t-' + p.type, style: `width:${TL_COL_W}px` }, renderValue(r, p))
+        const td = h('div', { class: 'tl-c' + (edit && editableProp(p) ? ' ed' : '') + ' t-' + p.type, style: `width:${TL_COL_W}px` }, renderValue(r, p), copyValueBtn(r, p))
         bindValueCell(td, dbId, r.id, p.id)
         return td
       }))

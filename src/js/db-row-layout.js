@@ -264,6 +264,8 @@ function layTabLink(dbId, viewId, row) {
 function rowPropValue(row, dbp, p, edit) {
   const v = h('div', { class: 'v' + (edit && editableProp(p) ? ' ed' : '') + ' t-' + p.type }, renderValue(row, p))
   if (isEmptyVal(row, p) && effType(p) !== 'checkbox') v.append(h('span', { class: 'faint' }, tt('비어 있음')))
+  const copy = copyValueBtn(row, p) // 마우스를 올리면 줄 오른쪽에 복사 단추(이슈 #30)
+  if (copy) v.append(copy)
   bindValueCell(v, dbp.id, row.id, p.id)
   return v
 }

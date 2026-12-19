@@ -92,7 +92,8 @@ function cselMouseDown(e) {
   const t = e.target
   if (t.closest('.dbpop, .menu, .modal-back')) return // 칸 편집 팝오버·메뉴 안
   const td = S.mode === 'edit' ? t.closest(CELL_SEL) : null
-  if (!td || t.closest('a, button, input, textarea, select')) { cselClear(); return }
+  // 칸의 복사 단추(.db-copy — 칸에 올리면 뜬다)는 칸으로 친다: 거기서 눌러 다른 칸으로 끌어도 범위가 잡히고, 제자리에서 떼면 복사(클릭)
+  if (!td || t.closest('a, button:not(.db-copy), input, textarea, select')) { cselClear(); return }
   const root = td.closest('.db'), key = cselKeyOf(root), at = { row: td.dataset.row, prop: td.dataset.prop }
   if (e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
     e.preventDefault()

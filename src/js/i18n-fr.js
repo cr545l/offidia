@@ -1499,6 +1499,8 @@ I18N.fr = {
   '데이터베이스 검색': 'Rechercher dans la base de données',
   '+ 정렬 추가': '+ Ajouter un tri',
   '그룹 {name}': 'Groupe {name}',
+  '클립보드에 복사': 'Copier dans le presse-papiers',
+  '클립보드에 복사했습니다': 'Copié dans le presse-papiers',
 
   // db-view-table.js
   '눌러서 속성 편집': 'Cliquez pour modifier la propriété',

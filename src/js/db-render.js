@@ -249,6 +249,24 @@ function renderValue(row, p, opt) {
     default: return valText(row, p)
   }
 }
+/** 값의 복사 단추(이슈 #30): 표 · 타임라인 칸, 보드 · 갤러리 카드의 줄, 행 페이지의 속성 줄에 마우스를 올리면 뜬다(db-base.css).
+ *  누르면 화면에 보이는 값 그대로의 글을 복사한다 — 날짜는 표시 형식, 선택 · 관계형 · 사람은 이름들, 체크박스는 ✓.
+ *  표의 칸 범위 Ctrl+C(db-cellsel.js)와 같은 valText이되 줄바꿈은 남긴다. 빈 값 · 버튼에는 단추가 없다.
+ *  글은 누를 때 만든다(큰 표를 그릴 때 칸마다 서식을 한 번 더 만들지 않게). 보기 모드에서도 쓴다.
+ *  누를 때 칸 편집 · 행 열기 · 카드 끌기 · 사각형 선택으로 가지 않는다. */
+const propCopyText = (row, p) => (!row || !p || p.type === 'button' ? '' : valText(row, p))
+function copyValueBtn(row, p) {
+  if (!row || !p || p.type === 'button' || isEmptyVal(row, p)) return null
+  const rowId = row.id, propId = p.id, label = tt('클립보드에 복사')
+  return h('button', { class: 'db-copy', type: 'button', tabindex: '-1', title: label, 'aria-label': label,
+    onpointerdown: (e) => e.stopPropagation(),
+    onmousedown: (e) => e.preventDefault(), // 다른 칸을 고치는 중이면 그 입력 칸의 포커스를 지킨다(편집이 끝나 칸이 다시 그려지지 않게)
+    onclick: (e) => {
+      e.preventDefault(); e.stopPropagation()
+      const r = pageById(rowId) || row, dbp = dbPageOf(r.parent), q = (dbp && propById(dbp, propId)) || p, text = propCopyText(r, q)
+      if (text) copyText(text, tt('클립보드에 복사했습니다'))
+    } }, svgIcon('copy'))
+}
 /** 상태 알약은 점이 붙고, 완료 그룹은 점 대신 ✓ */
 const pillCls = (o, status) => 'pill' + (status ? ' st' + (statusGroup(o) === 'done' ? ' done' : '') : '')
 function pill(o, status = false) { return h('span', { class: pillCls(o, status), dataset: { c: o.color } }, o.name || ' ') }
