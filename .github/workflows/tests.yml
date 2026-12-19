@@ -1,5 +1,6 @@
 # 회귀 테스트: 배포본에서 다시 생기면 안 되는 것만 골라 돈다 — 파일 연결 안내 · 문서가 아닌 파일 고르기(GitHub 이슈 #2) ·
-# 끌어다 놓기 가져오기 · 클라우드 / WebDAV 연결 안내 · 다국어(영어 · 중국어 · 일본어 화면과 시작 문서).
+# 끌어다 놓기 가져오기 · 클라우드 / WebDAV 연결 안내 · 다국어(영어 · 중국어 · 일본어 화면과 시작 문서),
+# 그리고 실제 Google Drive 저장(gdrive-live).
 # 전체 테스트(node tools/test.mjs)에는 원래 실패하는 것이 있어 여기서는 돌리지 않는다.
 #
 # - main 에 올리면 Pages 배포(pages.yml)가 이 워크플로를 불러, 통과해야 배포한다(그래서 main push 로는 따로 돌지 않는다).
@@ -47,3 +48,45 @@ jobs:
         with:
           name: test-logs
           path: /tmp/offidia-test-logs
+
+  # 실제 Google Drive로 저장을 끝까지 확인한다(tests/live/gdrive.js — 가짜 서버로는 CORS · 이어 올리기 주소를 못 본다).
+  # 앱이 5MB를 넘어 저장마다 이어 올리기를 쓰므로, 이것이 깨지면 Google Drive 저장이 모두 실패한다.
+  # 앱 키 · 갱신 토큰은 저장소 secrets(OFFIDIA_GDRIVE_*)에 있다. 포크의 PR은 secrets를 받지 못하니 건너뛰고,
+  # 이 저장소의 실행에서 secrets가 없으면 실패한다(빠진 채로 조용히 넘어가지 않게). 만든 시험 파일은 끝나면 지운다.
+  gdrive-live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OFFIDIA_GDRIVE_CLIENT_ID: ${{ secrets.OFFIDIA_GDRIVE_CLIENT_ID }}
+      OFFIDIA_GDRIVE_CLIENT_SECRET: ${{ secrets.OFFIDIA_GDRIVE_CLIENT_SECRET }}
+      OFFIDIA_GDRIVE_REFRESH: ${{ secrets.OFFIDIA_GDRIVE_REFRESH }}
+      FORK_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+    steps:
+      - name: Check the Google Drive secrets
+        id: keys
+        run: |
+          if [ -n "$OFFIDIA_GDRIVE_CLIENT_ID" ] && [ -n "$OFFIDIA_GDRIVE_CLIENT_SECRET" ] && [ -n "$OFFIDIA_GDRIVE_REFRESH" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$FORK_PR" = "true" ]; then echo "::notice::Pull request from a fork: no secrets, Google Drive live test skipped"; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "::error::OFFIDIA_GDRIVE_CLIENT_ID / OFFIDIA_GDRIVE_CLIENT_SECRET / OFFIDIA_GDRIVE_REFRESH secrets are missing"; exit 1
+      - uses: actions/checkout@v7
+        if: steps.keys.outputs.run == 'true'
+      - uses: actions/setup-node@v7
+        if: steps.keys.outputs.run == 'true'
+        with:
+          node-version: 22
+      - name: Install playwright-core and chromium-headless-shell outside the repository
+        if: steps.keys.outputs.run == 'true'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pw" --no-save --no-audit --no-fund playwright-core@1.66.0
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright-core" install --with-deps chromium-headless-shell
+      - name: Build offidia.html with the starter document
+        if: steps.keys.outputs.run == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/build"
+          node tools/build.mjs --reset-doc --out "$RUNNER_TEMP/build/offidia.html"
+      - name: Save to the real Google Drive (API and the app's connect · save · reopen · conflict)
+        if: steps.keys.outputs.run == 'true'
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+          OFFIDIA_HTML: ${{ runner.temp }}/build/offidia.html
+        run: node tests/live/gdrive.js

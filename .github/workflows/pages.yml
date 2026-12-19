@@ -41,6 +41,7 @@ jobs:
   # 회귀 테스트(tests.yml): 파일 연결 · 가져오기 · 다국어. 통과해야 배포한다
   test:
     uses: ./.github/workflows/tests.yml
+    secrets: inherit # gdrive-live(실제 Google Drive 시험)의 OFFIDIA_GDRIVE_*
 
   deploy:
     if: github.ref == 'refs/heads/main'

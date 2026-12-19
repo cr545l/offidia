@@ -9,7 +9,8 @@
 //      → 보이는 코드를 google.com/device에 넣고 허용하면 키와 갱신 토큰을 ~/.offidia-live/gdrive.json에 둔다(저장소 밖. 커밋하지 않는다).
 // 돌리기:
 //   NODE_PATH=<playwright가 있는 node_modules> OFFIDIA_HTML=<빌드한 offidia.html> node tests/live/gdrive.js
-//   CI에서는 OFFIDIA_GDRIVE_CLIENT_ID · OFFIDIA_GDRIVE_CLIENT_SECRET · OFFIDIA_GDRIVE_REFRESH 환경 변수로 준다(파일보다 앞선다).
+//   CI(.github/workflows/tests.yml의 gdrive-live)에서는 저장소 secrets의 OFFIDIA_GDRIVE_CLIENT_ID · OFFIDIA_GDRIVE_CLIENT_SECRET ·
+//   OFFIDIA_GDRIVE_REFRESH를 환경 변수로 준다(파일보다 앞선다). 동의 화면이 "테스트" 상태면 갱신 토큰이 7일 뒤 만료되니 "프로덕션"으로 둔다.
 // 보는 것(file://로 연 페이지와 http://127.0.0.1에서 연 페이지 각각 — 출처마다 CORS가 다르게 붙는다):
 //   API — 5MB 아래 만들기(multipart) · 쓰기(media), 5MB 넘는 만들기 · 쓰기(이어 올리기), Blob으로 쓰기,
 //         브라우저가 Location 머리글을 못 읽을 때(X-GUploader-UploadID로 주소를 만든다), 오래된 버전으로 쓰면 ConflictError,
@@ -126,9 +127,13 @@ async function main() {
     }, ms, 3000)
   }
   const made = new Set()
+  // 이번에 만든 것과, 앞선 실행이 멈춰 남긴 것(2시간 넘은 offidia-live-…)만 지운다. CI 실행 여럿이 같은 계정으로 동시에 돌 수 있다
   async function cleanup() {
-    const q = new URLSearchParams({ q: "name contains 'offidia-live-' and trashed = false", fields: 'files(id,name)', pageSize: '100' })
-    try { const j = await (await drive(`${API}/files?${q}`)).json(); for (const f of j.files || []) if (String(f.name).startsWith('offidia-live-')) made.add(f.id) } catch { /* 목록을 못 받아도 아는 것은 지운다 */ }
+    const q = new URLSearchParams({ q: "name contains 'offidia-live-' and trashed = false", fields: 'files(id,name,createdTime)', pageSize: '100' })
+    try {
+      const j = await (await drive(`${API}/files?${q}`)).json()
+      for (const f of j.files || []) if (String(f.name).startsWith('offidia-live-') && Date.now() - Date.parse(f.createdTime) > 2 * 3600e3) made.add(f.id)
+    } catch { /* 목록을 못 받아도 아는 것은 지운다 */ }
     let n = 0
     for (const id of made) {
       try { const r = await drive(`${API}/files/${id}`, { method: 'DELETE' }); if (r.ok || r.status === 404) n++; else console.log(`# 지우지 못함 ${id} HTTP ${r.status}`) } catch (e) { console.log(`# 지우지 못함 ${id} ${e.message}`) }
@@ -145,7 +150,7 @@ async function main() {
   })
   await new Promise((r) => server.listen(0, '127.0.0.1', r))
   const ORIGINS = [['file', H.url(hooked)], ['http', `http://127.0.0.1:${server.address().port}/live.html`]]
-  const tag = 'offidia-live-' + new Date().toISOString().replace(/\D/g, '').slice(0, 14)
+  const tag = 'offidia-live-' + new Date().toISOString().replace(/\D/g, '').slice(0, 14) + '-' + Math.random().toString(36).slice(2, 6)
   const browser = await H.chromium.launch()
 
   async function runOrigin(O, url) {
