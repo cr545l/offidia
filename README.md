@@ -43,6 +43,8 @@ no server, no install, no account, no subscription.
   change and reloads it.
 - **It works offline.** Writing, search, databases, Mermaid diagrams and TeX math run on built-in code.
   Only things that point at the web, such as embeds or image links, need a connection.
+- **Plugins travel with it.** Plugins are stored in the file too and run in a sandbox: they touch only what their
+  permissions allow, and a plugin you did not install runs nothing until you allow it.
 
 ## Feature tour
 
@@ -52,6 +54,8 @@ Type `/` for the block menu (English names work: `/h2`, `/todo`, `/code`), or us
 a line: `#`, `-`, `1.`, `[]`, `>`, `>>` (toggle), ` ``` ` and `---`. Inside a line, `**bold**`, `*italic*`,
 `~~strike~~`, `` `code` `` and `$$math$$` turn into formatting as you type. Select text to get the
 formatting toolbar: bold, italic, underline, strike, code, highlight, link, comment, math and colors.
+Callouts can hold other blocks, and page titles take formatting, inline math and mentions. A link opens with one
+click even while you edit; hover it to copy, change or remove it, or type a page name in the link box to link a page.
 
 The top bar shows **● Saved · offidia.html**: the edit has already been written to the file.
 
@@ -63,9 +67,18 @@ A database is a set of pages with properties. Show the same rows as a **table, b
 calendar, timeline** (day to year), **chart** (bar, line, donut), **form** or **feed**.
 
 - Properties: text, number, select, multi-select, status, date and date ranges, checkbox, URL, email,
-  phone, files, created and edited time, auto ID, **formula**, **relation**, **rollup** and **button**.
+  phone, files, person, created and edited time, created and edited by, auto ID, **formula**, **relation**,
+  **rollup** and **button**.
+- Formulas follow Notion's formula 2.0: `let`, list functions such as `map`, `filter` and `sort`, `formatDate`
+  with Moment-style tokens, `style` and more. The formula editor lists every function and previews the result on a row.
+- Buttons run steps: add a page, edit properties, open a page, ask to confirm. A button block can run the same steps.
 - Filters with and/or groups, multi-level sorts, grouping, frozen and wrapped columns, and per-column totals,
   averages and counts.
+- Select a range of cells to edit, copy, paste or clear them together (**Ctrl+D** fills them from the first cell),
+  and double-click a column edge to fit its content. Right-click any row, or use ⋯ on cards and list items, for row
+  actions; drag a box over cards on a board, calendar or other view to select several.
+- Inline and linked views load the first rows (50 in a table, 25 per board column) and show **Load more** for the rest.
+- Property descriptions, a copy button on values, and a first day of the week for calendars and weekly groups.
 - Sub-items, dependencies on the timeline, row templates, automations, linked views on other pages,
   and CSV import, export and merge.
 
@@ -76,14 +89,18 @@ calendar, timeline** (day to year), **chart** (bar, line, donut), **form** or **
 Drag a card to change its status. Open a row in a side peek, a centered window or as a full page,
 edit its properties there, and write notes in its body.
 
+**Customize layout** sets how every row page of a database looks: pin properties under the title, group the rest
+into sections, hide them (always, or only when empty), move them to a side panel, or add tabs that show related
+rows from another database.
+
 ![Dragging a card to another column on the board, opening a row in the side peek and changing its status](docs/media/db-board.gif)
 
 ### Code, diagrams and math
 
 Syntax-highlighted code, Mermaid flowcharts and sequence diagrams, TeX equations (block and inline), simple
-tables, multi-column layouts, toggles and toggle headings, callouts, quotes, buttons, synced blocks, a table of
-contents and breadcrumbs. Media blocks cover images, video, audio, files, PDFs, web bookmarks and embeds
-(YouTube, Vimeo, Figma, Google Maps, CodePen).
+tables (select a range of cells to color, copy or clear them), multi-column layouts, toggles and toggle headings,
+callouts, quotes, buttons, synced blocks, a table of contents and breadcrumbs. Media blocks cover images, video,
+audio, files, PDFs, web bookmarks and embeds (YouTube, Vimeo, Figma, Google Maps, CodePen).
 
 ![Scrolling through the Block Gallery page: code, a Mermaid diagram, an equation, a table, columns and a toggle heading being folded](docs/media/blocks.gif)
 
@@ -94,13 +111,27 @@ type and date. Backlinks, favorites and recently visited pages keep related note
 
 ![Opening search from the sidebar, typing "launch" and jumping to a matching database row](docs/media/search.gif)
 
+### Tags, the sidebar and your tasks
+
+Give a page or a database row tags with **Add tag** above its title. Tags can nest: `project/offidia` also turns up
+when you look for `project`. Click a tag to search for every page that has it, or type `#tag` in search.
+
+The sidebar has **Favorites**, **Recent** and **Pages** sections. Fold them, change their sort order, limit how many
+pages they show, move them up or down, or hide them. **Library** lists every page of a section in one window, with
+search and sorting, and brings hidden sections back. **Tasks** gathers the to-do blocks from every page, so you can
+check them off, edit them or add new ones in one place. Database views unfold under their database in the page tree.
+With the sidebar folded, move the mouse to the left edge to peek at it, which also works while you drag a block or page.
+
+![Tagging Weekly Sync team/meetings, clicking the tag to search it and widening the search to #team, which also finds Launch Plan, then checking off a to-do in Tasks and seeing it under Completed](docs/media/tags.gif)
+
 ### Make it yours
 
 Covers (colors, gradients, your own images) with adjustable position, emoji, line icons (the full Lucide set, in any
 text color) or image icons, serif or monospace fonts, small text, full width, page lock, and light or dark themes
-(**Ctrl+Shift+L**).
+(**Ctrl+Shift+L**). **Settings** (**Ctrl+,**) also holds the language, the date format of your region and the first
+day of the week.
 
-![Adding a gradient cover to a page, then switching the theme to dark from the document menu](docs/media/look.gif)
+![Adding a gradient cover to a page, then switching the theme to dark in Settings and opening the Launch Plan database](docs/media/look.gif)
 
 ### Bring your notes in
 
@@ -110,8 +141,11 @@ also drop them on the window.
 - **Notion**: an export zip (Markdown & CSV or HTML), or **From Notion…**, which skips the zip. Paste the secret of
   a Notion internal integration and offidia reads the pages you shared with it straight from the Notion API:
   sub-pages, databases with their property types, relations and views, linked views, and uploaded images and files.
-  Notion's built-in icons become the closest line icon in the same color. The browser talks to Notion directly;
-  there is no server in between. If an import is cut off, running it again reuses what was already downloaded.
+  Notion's built-in icons become the closest line icon in the same color. Authors, editors, people mentions and
+  person properties point to the document's members (rename them with **Members…** in the document menu), and open
+  comments come along. The browser talks to Notion directly; there is no server in between. If an import is cut
+  off, running it again reuses what was already downloaded.
+- **Paste from Notion**: blocks copied in Notion keep their types, formatting, colors and callouts.
 - **Obsidian**: the vault folder (**Choose folder…**) or its zip. Wikilinks, callouts, highlights, embedded
   attachments and folder notes come along, and Bases become databases with their views and filters.
 - **Another offidia notebook**: **From offidia…** lists the pages of another `offidia.html` so you can pick
@@ -129,9 +163,19 @@ far. Everything goes into the document at once at the end, and a single undo tak
 
 ### Take them out
 
-**Export** writes a page, a page with its sub-pages, or everything as Markdown (databases as CSV),
-HTML or PDF, zipped when there is more than one file. **Download a copy** saves a new `offidia.html` with your
-current notes inside. Both are in the document menu: click the notebook name at the bottom of the sidebar.
+**Export** writes a page, a page with its sub-pages, or everything in one of four formats:
+
+- **offidia document**: one HTML file with the app, holding only the pages you export and their databases.
+  Whoever gets it can open and edit it in a browser. Links to pages you left out become plain text.
+- **Markdown** (databases as CSV), **HTML** (read-only) or **PDF**, zipped when there is more than one file.
+
+**Include linked pages** adds the pages they mention or link to, one level deep, and keeps those links working.
+Export from the document menu (click the notebook name at the bottom of the sidebar), or from a page's ⋯ menu to
+export that page without opening it.
+
+The document menu also has **Download a copy**, which saves a new `offidia.html` with your current notes inside,
+**New document…**, which starts a blank document in its own file and leaves the open file alone, and
+**Split document…**, which moves some pages into a new HTML file and keeps the links between the two files.
 
 ### Let AI do the editing
 
@@ -144,11 +188,12 @@ undo history, so **Ctrl+Z** takes it back.
 
 The chat starts with the current page; add other pages with `@`. Attach images with the paperclip button, or paste
 or drop them into the chat; the AI can also look at the images in your pages (screenshots, diagrams, scanned text)
-when a question needs them. It uses your own OpenAI or OpenRouter API key, or a local model server such as Ollama or
-LM Studio (Settings › **AI** › **AI provider**). The key, the chat history and attached images stay in your browser and
-are never written into the file. A local server keeps everything on your computer and works offline; allow the page
-in its CORS setting (Ollama: `OLLAMA_ORIGINS=*`, LM Studio: **Enable CORS**) and give the model a context length of
-32k tokens or more. To use images with a local server, pick a model that reads images (a vision model).
+when a question needs them. It uses your own OpenAI, Anthropic (Claude) or OpenRouter API key, or a local model
+server such as Ollama or LM Studio (Settings › **AI** › **AI provider**). The key, the chat history and attached
+images stay in your browser and are never written into the file. A local server keeps everything on your computer
+and works offline; allow the page in its CORS setting (Ollama: `OLLAMA_ORIGINS=*`, LM Studio: **Enable CORS**) and
+give the model a context length of 32k tokens or more. To use images with a local server, pick a model that reads
+images (a vision model).
 
 To use tools from an MCP server (Streamable HTTP), open Settings › **MCP** (or the chat's model menu › **MCP servers…**),
 add a server with its URL and an optional Bearer token, test the connection and pick the tools to enable. Changes are
@@ -169,6 +214,28 @@ If both sides changed, it asks which version to keep.
 
 ![A script adds a "Write the README" task and completes two others by editing the file; the board updates without a page refresh](docs/media/agent.gif)
 
+### Extend it with plugins
+
+A plugin can add commands with shortcuts and toolbar buttons, slash items, custom blocks and whole page types,
+database views, sidebar panels, formula functions, tools for the AI chat, settings and styles. Install one from
+Settings › **Plugins**: **Browse…** a plugin list, or **Install…** from a file or an address (a GitHub repository
+address works as it is). A link that ends in `?plugin=<address>` offers to install that plugin.
+
+![Browsing the example plugin list in Settings › Plugins, reviewing what Mini chart can do before installing it, then adding a mini chart block with /mini and switching it from bars to a donut](docs/media/plugins.gif)
+
+Plugins are stored inside the HTML file, so they travel with it: copies, updates, cloud and WebDAV sync and the
+Android app all carry them. Each one runs in a sandboxed frame with no access to the offidia page, this browser's
+storage (AI keys, cloud tokens) or your files:
+
+- It reads the document only with `doc:read`, and changes it only with `doc:write`, in edit mode and with undo.
+- It reaches the network only at the addresses it declares, and uses your AI provider without ever seeing the key.
+- You see its permissions before it runs. A plugin that arrives with a file from someone else, a sync or an agent
+  runs nothing until you allow it in this browser, and a change to its code asks again.
+- Turn off **Run plugins** in the same settings, or add `?plugins=off` to the address, to stop every plugin.
+
+The plugin API is in [docs/plugins.md](docs/plugins.md); example plugins are in
+[offidia-plugin-demo](https://github.com/cr545l/offidia-plugin-demo).
+
 ### And more
 
 - **Comments** on a selection, a block or the whole page, with replies and resolve.
@@ -179,9 +246,11 @@ If both sides changed, it asks which version to keep.
   that show up in the sidebar **Inbox**, add emoji with `:name:`.
 - **Cloud saving**: choose **Connect to cloud / file / WebDAV…** in the document menu to save to Dropbox or Google Drive
   as you type, straight from the browser. You register your own Dropbox or Google app once and enter its credentials.
-  While connected, edits are saved **only to the cloud file**: the HTML file you opened keeps the content it had before
-  you connected. Open that file again in the same browser and it offers to reconnect and load the latest content;
-  to keep a local copy of the latest content, use **Download a copy**.
+  While connected, edits go to the cloud file. In Chrome or Edge, with the file opened from your disk, turn on
+  **Also save to this HTML file** (in the connect dialog or the connection menu) to keep that file up to date as
+  well, even while you are offline; this also works for a WebDAV URL connection. Otherwise the HTML file you opened
+  keeps the content it had before you connected: open it again in the same browser and it offers to reconnect and
+  load the latest content, or to go on editing without the cloud. Long saves, uploads and downloads show their progress.
 - **WebDAV server saving**: put `offidia.html` on a WebDAV server (for example Apache `mod_dav`, rclone `serve webdav`
   or WsgiDAV) and open it from there. offidia sends an `OPTIONS` request for the file, and if the server answers with a
   `DAV` header, every edit is written back to the same address with `PUT`, guarded by `If-Match` so a save made
@@ -206,7 +275,8 @@ Firefox and Safari do not have the File System Access API, so they cannot write 
 Edit as usual and press **Ctrl+S** to download an updated copy; until then, unsaved changes are kept in the browser.
 If you open the file from a WebDAV server instead, any browser saves straight back to the server (see **WebDAV server saving** above).
 
-To keep separate notebooks, copy the file. Each copy carries its own document.
+To keep separate notebooks, copy the file, or choose **New document…** in the document menu for a blank one.
+Each file carries its own document.
 
 > [!TIP]
 > **Keeping your notebook in Google Drive?** Drive does not preview HTML files. Install
@@ -216,22 +286,24 @@ To keep separate notebooks, copy the file. Each copy carries its own document.
 ## Updating
 
 When a newer release is out, a **New version 1.5.0** badge appears in the top bar.
-Click it to read the release notes, then press **Update**:
+Click it to read the release notes, then press **Apply** to update the file in place, or
+**Download a copy (new version)** to get a new `offidia.html` with your current document inside.
 
-- If the page is connected to its file (Chrome or Edge), offidia downloads the new app, puts your current
+- If the page is connected to its file (Chrome or Edge), **Apply** downloads the new app, puts your current
   document into it, writes the result back into the same file and reopens it. Only the app part changes;
   your notes come along as they are, including edits that were not saved yet.
 - If the page is not connected yet, the browser first asks for write access to the file, the same way
   **✏️ Edit** does.
+- If the page is connected to Dropbox or Google Drive, **Apply** asks you to pick the HTML file you opened and updates
+  it there; the cloud connection stays. Opened from a web address, **Apply** updates an offidia file you pick.
 - If the page was opened from a WebDAV server and is connected to it, the new version is written back to the same
   address on the server and the page reloads.
-- In Firefox and Safari, or when the page was opened from a web address, you get a new `offidia.html`
-  with your document inside. Replace your old file with it.
+- Otherwise Firefox and Safari, which cannot write files, offer only the new copy. Replace your old file with it.
 
 offidia asks GitHub for the latest release a few seconds after it opens, at most once every 12 hours,
 and remembers the answer, so the badge also shows offline. You can turn this off in Settings ›
 **About · Updates**, where **Check for updates** also lives. If the download fails, get `offidia.html` from the releases
-page and choose it with **From a downloaded file…**.
+page and choose it with **Choose a new-version file…**.
 
 ## Keyboard shortcuts
 
@@ -241,6 +313,8 @@ Press **Ctrl+Shift+/** in the app for the full list, or see Settings › **Keybo
 | --- | --- |
 | Switch between view and edit mode | Ctrl+Alt+E |
 | Search pages | Ctrl+P |
+| New page / open the current page in a new window | Ctrl+Alt+N / Ctrl+Alt+Shift+N |
+| AI chat | Ctrl+J |
 | Back / forward | Ctrl+[ / Ctrl+] |
 | Go to the parent page | Ctrl+Shift+U |
 | Show or hide the sidebar | Ctrl+\ |
@@ -254,6 +328,7 @@ Press **Ctrl+Shift+/** in the app for the full list, or see Settings › **Keybo
 | Move block up / down | Ctrl+Shift+↑ / ↓ |
 | Duplicate block | Ctrl+D |
 | Check a to-do, open or close a toggle | Ctrl+Enter |
+| Open or close all toggles | Ctrl+Alt+T |
 | Comment | Ctrl+Shift+M |
 | Bold, italic, underline, code, link | Ctrl+B, I, U, E, K |
 | Strikethrough / highlight | Ctrl+Shift+S / Ctrl+Shift+H |
@@ -275,6 +350,8 @@ Press **Ctrl+Shift+/** in the app for the full list, or see Settings › **Keybo
   after the document block, and its JSON has no `"assets"`:
   `<script type="application/offidia+asset" data-key="img-…">data:image/webp;base64,…</script>`.
   Each block holds one asset, so one file can hold gigabytes without hitting the browser's string limit.
+- Installed plugins follow as `<script type="application/offidia+plugin" data-id="…">` blocks. They are not part of
+  the document JSON, so editing the document cannot add or change plugin code (see [docs/plugins.md](docs/plugins.md)).
 - A page is `{ "id", "title", "icon", "parent", "blocks": [...] }`. A database is a page with a `db` field
   (`{ "props", "views" }`); its child pages are the rows, with their values in `props`.
 - Blocks look like `{ "type": "p", "html": "…" }`, `{ "type": "code", "text": "…", "lang": "js" }` or
@@ -285,7 +362,7 @@ Press **Ctrl+Shift+/** in the app for the full list, or see Settings › **Keybo
 ### `window.offidia`
 
 ```js
-offidia.version            // '1.4.41': major.minor.revision
+offidia.version            // '1.4.248': major.minor.revision
 offidia.doc()              // a deep copy of the document
 offidia.loadDoc(json)      // replace the whole document (can be undone)
 offidia.setMode('edit')    // or 'view'
@@ -317,6 +394,9 @@ tools/
   i18n.mjs      checks the translation dictionaries for missing or unused strings (--sync rewrites them)
   release.mjs   publishes a GitHub release (the Publish command)
   release-notes.mjs  release notes: from commit subjects, or written by OpenAI in GitHub Actions
+docs/
+  plugins.md    the plugin API
+mobile/         the Android app (Capacitor) that bundles the editor; see mobile/README.md
 ```
 
 ```bash
