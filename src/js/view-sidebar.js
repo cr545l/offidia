@@ -73,7 +73,7 @@ function treeViewRows(p, depth) {
     onclick: () => openDbView(p.id, v.id) },
     h('span', { class: 'tw' }),
     h('span', { class: 'ti' }, h('span', { class: 'tv-dot' })),
-    h('span', { class: 'tt' }, v.name || (VIEW_TYPES[v.type] || VIEW_TYPES.table).label)))
+    h('span', { class: 'tt' }, v.name || viewTypeLabel(v))))
 }
 /** 데이터베이스를 그 보기로 연다(사이드바의 보기 줄). 이미 보고 있으면 탭만 바꾼다 */
 function openDbView(dbId, viewId) {

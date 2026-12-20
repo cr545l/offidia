@@ -14,7 +14,8 @@
 const hasFsa = typeof window.showOpenFilePicker === 'function'
 const F = {
   // shell: 파일에서 문서를 뺀 셸(문서 블록이 비고 자산 블록이 없다) · lastBody · lastAssets: 파일에 마지막으로 있던 문서 블록의 글과 자산 블록들 · size: 그 문서의 크기
-  handle: null, shell: null, stamp: null, seen: null, lastBody: null, lastAssets: null, size: 0, chain: Promise.resolve(),
+  // lastPlugins: 파일에 마지막으로 있던 플러그인 블록들의 열쇠(pluginKey — plugins-core.js)
+  handle: null, shell: null, stamp: null, seen: null, lastBody: null, lastAssets: null, lastPlugins: null, size: 0, chain: Promise.resolve(),
   timer: 0, firstPending: 0, flushQueued: false, pollQueued: false, writing: false,
   conflict: null, error: null, savedAt: null, poll: 0,
   own: false, // 이은 곳이 이 페이지 자신의 파일인가(sync-connect.js의 isOwnBlock)
@@ -171,6 +172,7 @@ async function writeNow() {
     F.shell = o.shell
     F.lastBody = o.body
     F.lastAssets = o.lastAssets
+    F.lastPlugins = o.pluginKey
     F.size = o.size
     F.error = null
     F.savedAt = new Date()
@@ -223,6 +225,7 @@ async function diskChanged(handle, file) {
     const codeChanged = r.shell !== F.shell
     F.shell = r.shell
     F.stamp = stampOf(file)
+    if (plgFromDisk(r.plugins)) { toast(tt('파일의 플러그인이 바뀌었습니다'), 4000); return } // 다른 프로그램(코딩 에이전트 등)이 플러그인을 넣거나 뺐다(plugins-core.js)
     if (codeChanged) toast(tt('파일의 앱 코드가 바뀌었습니다. 새로고침하면 새 코드가 적용됩니다.'), 5000)
     return
   }
@@ -246,6 +249,7 @@ function applyDisk(incoming, r, file) {
   F.stamp = F.seen = stampOf(file)
   F.lastBody = r.body
   F.lastAssets = r.assets
+  plgFromDisk(r.plugins, true) // 플러그인도 그 파일의 것으로(plugins-core.js)
   F.size = (file && file.size) || 0
   F.conflict = null
   F.error = null

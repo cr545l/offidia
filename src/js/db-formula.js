@@ -595,7 +595,10 @@ function fxEval(n, cx) {
         return list.map((item, i) => [run(item, i), i, item]).sort((x, y) => fxCmp(x[0], y[0]) || x[1] - y[1]).map((x) => x[2])
       }
       if (low === 'sort') { if (a.length !== 1) fxFail(tt('“{name}”은(는) 목록과 식이 필요합니다', { name: n[1] })); return fxList(fxEval(a[0], cx)).slice().sort(fxCmp) }
-      if (!(low in FX)) fxFail(tt('함수 “{name}”을 알 수 없습니다', { name: n[1] }))
+      if (!(low in FX)) {
+        if (plgFxHas(low)) return plgFxCall(low, a.map((x) => fxEval(x, cx))) // 플러그인의 수식 함수(plugins-ui.js)
+        fxFail(tt('함수 “{name}”을 알 수 없습니다', { name: n[1] }))
+      }
       return FX[low](a.map((x) => fxEval(x, cx)), cx)
     }
   }
@@ -664,7 +667,7 @@ function formulaCheck(dbp, expr, row) {
   const walk = (n, vars = new Set()) => {
     if (!Array.isArray(n) || bad) return
     if (n[0] === 'name') {
-      if (!vars.has(n[1]) && !names.has(n[1]) && !(n[1].toLowerCase() in FX)) bad = fxUnknownName(n[1])
+      if (!vars.has(n[1]) && !names.has(n[1]) && !(n[1].toLowerCase() in FX) && !plgFxHas(n[1].toLowerCase())) bad = fxUnknownName(n[1])
       return
     }
     if (n[0] !== 'call') { for (const x of n) if (Array.isArray(x)) walk(x, vars); return }
@@ -683,7 +686,7 @@ function formulaCheck(dbp, expr, row) {
       if (a[1]) walk(a[1], new Set([...vars, 'current', 'index']))
       return
     }
-    if (!(low in FX) && !['if', 'ifs', 'and', 'or'].includes(low)) { bad = tt('함수 “{name}”을 알 수 없습니다', { name: n[1] }); return }
+    if (!(low in FX) && !plgFxHas(low) && !['if', 'ifs', 'and', 'or'].includes(low)) { bad = tt('함수 “{name}”을 알 수 없습니다', { name: n[1] }); return }
     for (const x of a) walk(x, vars)
   }
   walk(f.ast)

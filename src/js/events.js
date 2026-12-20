@@ -61,6 +61,7 @@ function bindEvents() {
       return
     }
     if (e.defaultPrevented) return
+    if (plgHotkey(e)) return // 남은 조합 키 중 플러그인 명령의 단축키(plugins-ui.js)
     if (menuKeydown(e)) return
     if (e.key === 'Escape' && pop) { e.preventDefault(); closePop(); return }
     if (sink && e.target === sink && (blockSelKeydown(e) || tselKeydown(e))) return

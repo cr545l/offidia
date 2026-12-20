@@ -28,6 +28,7 @@ function buildShell() {
     h('button', { class: 'side-btn', onclick: openSearch }, sideIcon('🔍'), tt('검색'), h('span', { style: 'margin-left:auto;font-size:12px;color:var(--faint)' }, shortcutLabel('Ctrl+P'))),
     h('button', { class: 'side-btn side-lib', onclick: () => openLibrary() }, h('span', { class: 'si' }, svgIcon('library')), tt('라이브러리')),
     h('button', { class: 'side-btn side-tasks', onclick: () => openTasks() }, h('span', { class: 'si' }, svgIcon('list-checks')), tt('할 일', null, '할 일 모음')),
+    (ui.plgSide = h('div', { class: 'plg-side', hidden: true })), // 플러그인 패널 단추(plugins-ui.js)
     ui.sideScroll,
     h('div', { class: 'ws' }, ui.wsIcon,
       h('div', { class: 'ws-title', onclick: () => { if (!ui.wsName.isContentEditable) openDocumentMenu(ui.wsName) } }, ui.wsName, svgIcon('chevron-down', 'ws-caret')),
@@ -51,6 +52,7 @@ function buildShell() {
       ui.crumbs,
       (ui.updBadge = h('button', { class: 'upd-badge', type: 'button', hidden: true, onclick: () => openUpdateDialog() })), // 새 버전 알림(app-update.js)
       ui.status,
+      (ui.plgBar = h('span', { class: 'plg-bar', hidden: true })), // 플러그인 명령 단추(plugins-ui.js)
       ui.favBtn,
       h('button', { class: 'tb-btn', title: tt('더 보기'), onclick: (e) => openMoreMenu(e.currentTarget) }, svgIcon('ellipsis')),
       ui.discardBtn,
@@ -86,6 +88,7 @@ function openSideNewMenu(anchor) {
     { label: tt('새 페이지'), icon: 'file-text', hint: shortcutLabel('Ctrl+Alt+N'), action: () => create(() => addPage(null)) },
     { label: tt('새 채팅'), icon: 'message-square', action: () => { if (sideNarrow()) setSideHidden(true); aiChatOpen(); aiStartChat() } },
     { label: tt('새 데이터베이스'), icon: 'table', action: () => create(addRootDatabase) },
+    ...plgNewPageItems(create), // 플러그인 페이지 종류(plugins-ui.js)
   ], { keyboard: true, cls: 'side-new-menu' })
 }
 async function beginDocRename() {
@@ -270,5 +273,6 @@ function renderAll() {
   moAfterRender() // 움직임: 페이지 들어오기, 사이드바 표시 이동, 단추 이름
   aiChatSync() // AI 채팅: 오른쪽 아래 단추, 열린 창의 맥락 칩
   if (LAY) layRender() // 레이아웃 편집기가 열려 있으면(실행 취소 · 속성을 바꾼 뒤) 그 화면도
+  plgAfterRender() // 플러그인에 page · mode 사건(plugins-ui.js)
 }
 

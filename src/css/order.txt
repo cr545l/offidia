@@ -30,6 +30,7 @@ ai-chat.css
 cloud.css
 app-update.css
 settings.css
+plugins.css
 db-base.css
 db-view-table.css
 db-view-board.css

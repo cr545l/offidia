@@ -10,4 +10,6 @@
 .search .res .rd{flex:none;font-size:12px;color:var(--faint);white-space:nowrap;padding-top:3px}
 .search .res mark{background:var(--mark);color:inherit;border-radius:2px}
 .search .results .sec{padding:8px 10px 2px;font-size:12px;font-weight:600;color:var(--faint)}
+.toast.toast-at{bottom:auto;left:auto;translate:none;max-width:min(440px,calc(100vw - 16px))}
+.toast.toast-busy::before{content:'';display:inline-block;width:11px;height:11px;margin:0 9px -1px 0;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;opacity:.65;animation:ai-spin .8s linear infinite}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:90;background:#2f2f2f;color:#fff;padding:9px 16px;border-radius:8px;font-size:14px;box-shadow:var(--shadow);max-width:90vw}

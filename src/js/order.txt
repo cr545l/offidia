@@ -144,6 +144,11 @@ library.js
 tasks.js
 ui-more-menu.js
 settings.js
+plugins-core.js
+plugins-runtime.js
+plugins-api.js
+plugins-ui.js
+plugins-settings.js
 zip.js
 export.js
 import-run.js

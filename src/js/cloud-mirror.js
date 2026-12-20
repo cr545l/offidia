@@ -118,7 +118,7 @@ async function mirrorStart(hd, interactive, how = 'auto') {
     if (!go || !mirrorRemote()) return false
   }
   clearTimeout(MIRROR.timer)
-  Object.assign(MIRROR, { handle: hd, known: hd, shell: r.shell, stamp: stampOf(file), body: r.body, assets: r.assets, rev: -1, doc: null, first: 0, error: null, stop: '' })
+  Object.assign(MIRROR, { handle: hd, known: hd, shell: r.shell, stamp: stampOf(file), body: r.body, assets: r.assets, plugins: pluginKey(r.plugins), rev: -1, doc: null, first: 0, error: null, stop: '' })
   void mirrorPersist(hd, cloudHome)
   mirrorLinkSet({ mirror: true })
   renderStatus()
@@ -229,10 +229,10 @@ async function mirrorWrite() {
       if (!live()) return
       const same = (b) => b != null && r.body != null && normBlock(r.body) === normBlock(b)
       if (!(same(MIRROR.body) || same(F.lastBody))) { mirrorHalt('changed'); return }
-      Object.assign(MIRROR, { shell: r.shell, body: r.body, assets: r.assets, stamp: stampOf(file) })
+      Object.assign(MIRROR, { shell: r.shell, body: r.body, assets: r.assets, plugins: pluginKey(r.plugins), stamp: stampOf(file) })
     }
     const o = docOut(MIRROR.shell, doc)
-    if (normBlock(o.body) !== normBlock(MIRROR.body) || !sameAssets(o.lastAssets, MIRROR.assets)) {
+    if (normBlock(o.body) !== normBlock(MIRROR.body) || !sameAssets(o.lastAssets, MIRROR.assets) || o.pluginKey !== MIRROR.plugins) { // 플러그인만 바뀌어도 쓴다
       // 클라우드에 아직 없는 내용을 쓴다: 쓰기 전에 남긴다(쓰는 중에 창이 닫혀도 다음에 열 때 말없이 클라우드 내용으로 바꾸지 않게)
       if (S.savedRev < rev) mirrorLinkSet({ ahead: true })
       const data = await docOutData(o)
@@ -244,7 +244,7 @@ async function mirrorWrite() {
       if (!live()) return
       MIRROR.stamp = stampOf(after)
     }
-    Object.assign(MIRROR, { shell: o.shell, body: o.body, assets: o.lastAssets, rev, doc, error: null })
+    Object.assign(MIRROR, { shell: o.shell, body: o.body, assets: o.lastAssets, plugins: o.pluginKey, rev, doc, error: null })
     ownBody = o.body // 이 페이지 자신의 파일이 지금 담은 문서: 이 파일에 직접 다시 이을 때 알아본다(sync-connect.js의 isOwnBlock)
     mirrorAheadCheck()
     mirrorCarry(doc)

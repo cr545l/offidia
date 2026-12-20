@@ -56,26 +56,44 @@ const attrText = (s) => s.replace(/&(quot|lt|gt|amp);/g, (m, e) => ({ quot: '"',
 const assetKeyOf = (tag) => { const m = / data-key="([^"]*)"/.exec(tag); return m ? attrText(m[1]) : '' }
 /** 자산 블록 하나(앞에 줄바꿈). 자산 안의 "<"는 %3C로: 블록이 스스로 닫히거나 HTML 파서가 다른 상태로 빠지지 않게 */
 const assetBlock = (k, v) => '\n' + ASSET_TAG + ' data-key="' + escapeHtml(k) + '">' + (v.indexOf('<') < 0 ? v : v.replace(/</g, '%3C')) + SCRIPT_CLOSE
+
+// ---- 플러그인 블록: 문서와 함께 다니는 플러그인(plugins-core.js · plugins-runtime.js) ----------------------------
+//   [플러그인 블록]  script type="application/offidia+plugin" data-id data-version data-sha256 [data-off]  {"manifest":…,"main":…,"styles":…}
+//   플러그인 하나에 블록 하나. 자산 블록 뒤에 이어 둔다(예전 앱은 이 블록을 모르므로 자산 블록을 다 읽은 뒤에 와야 한다 — 예전 앱은 셸의 일부로 보고 그대로 둔다).
+//   내용은 "<"를 \u003c로 적은 JSON이라 블록이 스스로 닫히지 않는다. data-sha256은 사람이 보라고 적고, 앱은 읽을 때 내용으로 다시 계산한다.
+//   data-off: 이 문서에서 끈 플러그인. 문서 JSON(#offidia-doc)에는 들어가지 않는다: 문서를 고치는 길(AI 에이전트 · 외부 편집 · 가져오기)로는 코드가 들어오지 못한다.
+// PLG.list: 지금 문서의 플러그인 [{ id, manifest, main, styles, text(정규 JSON), sha, off }]. 저장(docOut)은 언제나 이 목록을 쓴다
+const PLG = { list: [] }
+const PLUGIN_TAG = '<scr' + 'ipt type="' + PLUGIN_TYPE + '"'
+const pluginBlock = (p) => '\n' + PLUGIN_TAG + ' data-id="' + escapeHtml(p.id) + '" data-version="' + escapeHtml(p.manifest.version) + '" data-sha256="' + p.sha + '"'
+  + (p.off ? ' data-off' : '') + '>' + p.text + SCRIPT_CLOSE
+const pluginBlocks = (list) => list.map(pluginBlock).join('')
+/** 플러그인 블록들을 견줄 열쇠(켬/끔 + 내용). 읽은 것([{ off, text }])과 목록(PLG.list) 모두 받는다 */
+const pluginKey = (arr) => (arr || []).map((p) => (p.off ? '0' : '1') + p.text.trim()).join('\n')
+const pluginOffOf = (tag) => / data-off(?=[\s>=/])/.test(tag)
 /**
- * HTML 글 → { body, assets, shell }. body: 문서 블록의 글(블록이 없으면 null, 비었으면 ''), assets: 자산 블록들(키 → 데이터 URL),
- * shell: 문서 블록을 비우고 자산 블록을 뺀 HTML(저장할 때 여기에 문서를 다시 넣는다 — docOut). 블록이 없으면 shell은 받은 글 그대로.
+ * HTML 글 → { body, assets, plugins, shell }. body: 문서 블록의 글(블록이 없으면 null, 비었으면 ''), assets: 자산 블록들(키 → 데이터 URL),
+ * plugins: 플러그인 블록들 [{ off, text }], shell: 문서 블록을 비우고 자산 · 플러그인 블록을 뺀 HTML(저장할 때 여기에 문서를 다시 넣는다 — docOut).
+ * 블록이 없으면 shell은 받은 글 그대로.
  */
 function splitDocHtml(html) {
   const l = locateDocBlock(html)
-  if (!l) return { body: null, assets: {}, shell: html }
-  const after = l.end + SCRIPT_CLOSE.length, assets = {}
+  if (!l) return { body: null, assets: {}, plugins: [], shell: html }
+  const after = l.end + SCRIPT_CLOSE.length, assets = {}, plugins = []
   let i = after
   for (;;) {
     let j = i
     while (j < html.length && html.charCodeAt(j) <= 32) j++
-    if (!html.startsWith(ASSET_TAG, j)) break
+    const asset = html.startsWith(ASSET_TAG, j)
+    if (!asset && !html.startsWith(PLUGIN_TAG, j)) break
     const gt = html.indexOf('>', j), end = gt < 0 ? -1 : html.indexOf(SCRIPT_CLOSE, gt + 1)
     if (end < 0) break
-    const k = assetKeyOf(html.slice(j, gt + 1)), v = html.slice(gt + 1, end)
-    if (k && v) assets[k] = assetTrim(v)
+    const tag = html.slice(j, gt + 1), v = html.slice(gt + 1, end)
+    if (asset) { const k = assetKeyOf(tag); if (k && v) assets[k] = assetTrim(v) }
+    else if (v.trim()) plugins.push({ off: pluginOffOf(tag), text: v.trim() })
     i = end + SCRIPT_CLOSE.length
   }
-  return { body: html.slice(l.start, l.end).replace(/\r\n/g, '\n').trim(), assets, shell: html.slice(0, l.start) + html.slice(l.end, after) + html.slice(i) }
+  return { body: html.slice(l.start, l.end).replace(/\r\n/g, '\n').trim(), assets, plugins, shell: html.slice(0, l.start) + html.slice(l.end, after) + html.slice(i) }
 }
 // whole: 이보다 큰 파일은 글 하나로 읽지 않고 조각(chunk)으로 훑는다. 글 하나로 읽으면 파일 크기만큼의 글이 한꺼번에 생기고, 문자열 상한을 넘는 파일은 읽을 수조차 없다
 const DOC_READ = { whole: 64e6, chunk: 16 << 20 }
@@ -96,7 +114,7 @@ async function readDocFile(file, o = {}) {
 async function scanDocBlob(blob, want) {
   const N = blob.size, dec = new TextDecoder()
   const bytes = (s) => Uint8Array.from(s, (c) => c.charCodeAt(0))
-  const A = bytes(DOC_ATTR), GT = bytes('>'), CL = bytes(SCRIPT_CLOSE), TAG = bytes(ASSET_TAG)
+  const A = bytes(DOC_ATTR), GT = bytes('>'), CL = bytes(SCRIPT_CLOSE), TAG = bytes(ASSET_TAG), PTAG = bytes(PLUGIN_TAG)
   let cs = 0, cu = new Uint8Array(0) // 읽어 둔 조각: 파일의 [cs, cs + cu.length)
   const load = async (pos) => { cs = pos; cu = new Uint8Array(await blob.slice(pos, Math.min(N, pos + DOC_READ.chunk)).arrayBuffer()) }
   const has = (pos, n) => pos >= cs && pos + n <= cs + cu.length
@@ -131,44 +149,49 @@ async function scanDocBlob(blob, want) {
     for (; pos < N; pos++) { if (!has(pos, 1)) await load(pos); if (cu[pos - cs] > 32) break }
     return pos
   }
-  const none = { body: null, assets: {}, shell: null }
+  const none = { body: null, assets: {}, plugins: [], shell: null }
   const a = await find(A, 0), g = a < 0 ? -1 : await find(GT, a + A.length), end = g < 0 ? -1 : await find(CL, g + 1)
   if (end < 0) return none
-  const start = g + 1, body = (await text(start, end)).replace(/\r\n/g, '\n').trim(), assets = {}
+  const start = g + 1, body = (await text(start, end)).replace(/\r\n/g, '\n').trim(), assets = {}, plugins = []
   let i = end + CL.length
   for (;;) {
     const j = await skipSpace(i)
-    if (!(await startsAt(TAG, j))) break
+    const asset = await startsAt(TAG, j)
+    if (!asset && !(await startsAt(PTAG, j))) break
     const gt = await find(GT, j), e = gt < 0 ? -1 : await find(CL, gt + 1)
     if (e < 0) break
-    if (want) { const k = assetKeyOf(await text(j, gt + 1)), v = e > gt + 1 ? await text(gt + 1, e) : ''; if (k && v) assets[k] = assetTrim(v) }
+    if (asset) { if (want) { const k = assetKeyOf(await text(j, gt + 1)), v = e > gt + 1 ? await text(gt + 1, e) : ''; if (k && v) assets[k] = assetTrim(v) } }
+    else { const tag = await text(j, gt + 1), v = e > gt + 1 ? (await text(gt + 1, e)).trim() : ''; if (v) plugins.push({ off: pluginOffOf(tag), text: v }) } // 플러그인은 작다: 늘 읽는다
     i = e + CL.length
   }
-  return { body, assets, shell: (await text(0, start)) + SCRIPT_CLOSE + (await text(i, N)) }
+  return { body, assets, plugins, shell: (await text(0, start)) + SCRIPT_CLOSE + (await text(i, N)) }
 }
 
 // ---- 저장할 HTML 만들기 ----
 /**
  * 셸에 문서를 넣을 준비. shell: 이 문서를 담을 HTML(문서 블록이 비었거나, 받은 새 앱처럼 다른 문서가 들어 있어도 된다 — 비우고 쓴다).
  * 돌려주는 값: { big(자산을 자산 블록에), shell(문서 블록을 비우고 제목을 바꾼 셸 — F.shell), pre · post(문서 블록의 앞 · 닫는 태그 뒤),
- *   body(문서 블록의 글), keys · assets(자산 블록에 담을 것), lastAssets(파일과 견줄 자산 블록들), size(문서의 글자 수: 글 + 자산) }
+ *   body(문서 블록의 글), keys · assets(자산 블록에 담을 것), lastAssets(파일과 견줄 자산 블록들), plugins · pluginKey(플러그인 블록들의 글 · 견줄 열쇠),
+ *   size(문서의 글자 수: 글 + 자산 + 플러그인) }
+ * plugins: 담을 플러그인(기본은 지금 문서의 것 — 업데이트 · 사본 · 내보내기 · 클라우드도 플러그인을 함께 옮긴다).
  * 글로 합치기는 docOutText, 저장할 데이터(작으면 글, 크면 Blob)는 docOutData.
  */
-function docOut(shell, doc) {
+function docOut(shell, doc, plugins = PLG.list) {
   const sh = retitle(splitDocHtml(shell).shell, doc.title), l = locateDocBlock(sh)
   if (!l) throw new Error(tt('#{id} 블록을 찾을 수 없습니다', { id: DOC_BLOCK_ID }))
   const d = syncStripped(doc), keys = docAssetKeys(d)
   let total = 0
   for (const k of keys) total += d.assets[k].length
-  const big = total > DOC_LIMIT.inline, body = docTextOf(d, big ? [] : keys), lastAssets = {}
+  const big = total > DOC_LIMIT.inline, body = docTextOf(d, big ? [] : keys), lastAssets = {}, pl = pluginBlocks(plugins)
   if (big) for (const k of keys) lastAssets[k] = d.assets[k]
-  return { big, shell: sh, pre: sh.slice(0, l.start), post: sh.slice(l.end + SCRIPT_CLOSE.length), body, keys: big ? keys : [], assets: d.assets, lastAssets, size: body.length + (big ? total : 0) }
+  return { big, shell: sh, pre: sh.slice(0, l.start), post: sh.slice(l.end + SCRIPT_CLOSE.length), body, keys: big ? keys : [], assets: d.assets, lastAssets,
+    plugins: pl, pluginKey: pluginKey(plugins), size: body.length + (big ? total : 0) + pl.length }
 }
 /** docOut → HTML 글 하나. 아주 큰 문서는 글 하나가 될 수 없다(RangeError) */
 function docOutText(o) {
   let s = o.pre + '\n' + o.body + '\n' + SCRIPT_CLOSE
   for (const k of o.keys) s += assetBlock(k, o.assets[k])
-  return s + o.post
+  return s + o.plugins + o.post
 }
 /** docOut → 저장할 데이터: 작은 문서는 글(지금까지와 같다), 큰 문서는 Blob. 파일 쓰기 · 내려받기 · 올리기가 둘 다 받는다 */
 async function docOutData(o) { return o.big ? docOutBlob(o) : docOutText(o) }
@@ -193,7 +216,7 @@ async function docOutBlob(o) {
     }
   } catch (err) { ASSET_BLOBS.clear(); throw err }
   for (const k of [...ASSET_BLOBS.keys()]) if (!used.has(k)) ASSET_BLOBS.delete(k)
-  parts.push(o.post)
+  parts.push(o.plugins + o.post)
   return new Blob(parts, { type: 'text/html' })
 }
 /** 저장할 데이터(글 · Blob)의 바이트 수 */

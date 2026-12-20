@@ -21,6 +21,8 @@ function stPages(repaint, st) {
     { id: 'keys', icon: 'keyboard', name: tt('단축키'), sub: stKeysNote(), secs: stKeys() },
     { group: tt('이 문서') },
     { id: 'doc', icon: 'file-text', name: tt('일반', null, 'settings'), sub: tt('이 문서(HTML 파일)에 함께 저장되는 설정입니다.'), secs: stDoc(repaint) },
+    { id: 'plugins', icon: 'puzzle', name: tt('플러그인'), sub: tt('이 문서(HTML 파일)에 담긴 플러그인입니다. 플러그인은 격리된 틀 안에서 실행되어 이 브라우저의 키 · 토큰과 offidia 화면에 닿지 못하고, 허용한 권한만큼만 문서를 읽고 씁니다.'),
+      secs: stPlugins(repaint) }, // plugins-settings.js
     { group: 'offidia' },
     { id: 'about', icon: 'package', name: tt('정보 · 업데이트'), sub: tt('파일 하나에 담긴 노트 편집기 offidia의 버전과 업데이트입니다.'), secs: stAbout(repaint) },
   ]
@@ -121,7 +123,8 @@ function stKeysNote() {
     windows && tt('Windows 입력기가 Ctrl+Shift+0을, Edge가 Ctrl+Shift+L · Ctrl+Shift+S를 먼저 가져가면 함께 적힌 다른 키(Ctrl+Alt+0 · Ctrl+Alt+L · Ctrl+Shift+X)를 쓰세요.')].filter(Boolean).join(' ')
 }
 function stKeys() {
-  return SHORTCUTS.map(([name, rows], i) => ({ name, rows: rows.map(([what, keys], j) => ({ key: `k${i}-${j}`, name: what, kw: keys,
+  const plg = plgShortcutRows() // 플러그인 명령의 단축키(plugins-ui.js)
+  return [...SHORTCUTS, ...(plg.length ? [[tt('플러그인'), plg]] : [])].map(([name, rows], i) => ({ name, rows: rows.map(([what, keys], j) => ({ key: `k${i}-${j}`, name: what, kw: keys,
     ctl: h('kbd', { class: 'st-keys' }, shortcutLabel(keys)) })) }))
 }
 function stDoc(repaint) {

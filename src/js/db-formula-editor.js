@@ -136,8 +136,8 @@ function fxShow(v) {
   return fxStr(v)
 }
 const FX_CAT_ICON = { op: 'plus', logic: 'square-check', text: 'type', num: 'hash', date: 'calendar', list: 'list', etc: 'braces' }
-const FX_CAT_ORDER = ['prop', 'op', 'logic', 'text', 'num', 'date', 'list', 'etc']
-const fxCatLabel = (cat) => ({ prop: tt('속성'), op: tt('연산자'), logic: tt('일반'), text: tt('글자'), num: tt('숫자'), date: tt('날짜'), list: tt('목록'), etc: tt('기타') })[cat]
+const FX_CAT_ORDER = ['prop', 'op', 'logic', 'text', 'num', 'date', 'list', 'etc', 'plugin']
+const fxCatLabel = (cat) => ({ prop: tt('속성'), op: tt('연산자'), logic: tt('일반'), text: tt('글자'), num: tt('숫자'), date: tt('날짜'), list: tt('목록'), etc: tt('기타'), plugin: tt('플러그인') })[cat]
 /** 연산자를 누르면 넣는 글: [글, 커서를 끝에서 앞으로 옮길 만큼]. 없으면 앞뒤에 빈칸을 둔 기호. */
 const FX_OP_INS = { '? :': [' ?  : ', 3], '[ ]': ['[]', 1], '.': ['.', 0] }
 const FX_WORD_OPS = new Set(['and', 'or', 'not', 'true', 'false'])
@@ -267,7 +267,7 @@ function openFormulaEditor(dbId, propId) {
   // q: 찾기 칸 글 · word: 커서 앞 낱말(목록을 좁힌다) · mode: 'all' | 'word' | 'search' · act: 목록에서 고른 것 · docItem: 설명에 보이는 것
   // live: 열고 나서 쓰거나 커서를 옮겼는가(열자마자 끝 낱말로 좁히지 않게)
   let q = '', word = null, dismissed = '', mode = 'all', shown = [], act = null, docItem = null, lastCall = '', lastFilter = '', live = false
-  const docs = FX_DOCS.map((d) => ({ ...d, key: d.cat + ':' + d.name }))
+  const docs = [...FX_DOCS, ...plgFxDocs()].map((d) => ({ ...d, key: d.cat + ':' + d.name })) // 플러그인의 수식 함수도(plugins-ui.js)
   const items = () => {
     const d = D()
     const props = d ? d.db.props.filter((x) => x.id !== propId && x.type !== 'button').map((x) => ({

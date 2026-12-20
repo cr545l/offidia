@@ -20,18 +20,33 @@ function modal({ title, body, actions = [{ label: tt('확인'), value: true, pri
   })
 }
 let toastEl = null, toastTimer = 0
-function toast(msg, ms = 2800) {
+/** o.busy: 앞에 도는 표시(일이 끝날 때까지 떠 있는 진행 알림). o.anchor: 화면 아래가 아니라 그 요소 바로 밑에 띄운다(누른 단추의 결과) */
+function toast(msg, ms = 2800, o = {}) {
   if (!toastEl) { toastEl = h('div', { class: 'toast', role: 'status' }); document.body.append(toastEl) }
   toastEl.textContent = msg
   toastEl.classList.remove('mo-leaving')
+  toastEl.classList.toggle('toast-busy', !!o.busy)
   if (!toastEl.hidden) moBump(toastEl) // 떠 있는 알림에 새 글: 살짝 다시 튄다
   toastEl.hidden = false
+  toastPlace(o.anchor)
   clearTimeout(toastTimer)
   toastTimer = setTimeout(() => moHide(toastEl), ms)
 }
+/** 단추 밑: 가운데를 단추에 맞추되 화면 밖으로 나가지 않게. right로 잡는다 — left로 잡으면 오른쪽 끝의 단추에서
+ *  남은 폭만큼 줄어든 너비로 글이 여러 줄로 접힌다 */
+function toastPlace(anchor) {
+  const r = anchor && anchor.isConnected ? anchor.getBoundingClientRect() : null, at = !!(r && r.width)
+  toastEl.classList.toggle('toast-at', at)
+  if (!at) { toastEl.style.right = toastEl.style.top = ''; return }
+  const vw = document.documentElement.clientWidth
+  toastEl.style.right = '8px'
+  const w = toastEl.offsetWidth
+  toastEl.style.right = Math.round(Math.max(8, Math.min(vw - w - 8, vw - (r.left + r.width / 2) - w / 2))) + 'px'
+  toastEl.style.top = Math.round(r.bottom + 8) + 'px'
+}
 /** 떠 있는 알림의 글만 바꾸고 시간을 늘린다(진행처럼 자주 바꿀 때 — 튀지 않게). 닫혀 있으면 새로 띄운다 */
 function toastUpdate(msg, ms = 2800) {
-  if (!toastEl || toastEl.hidden || toastEl.classList.contains('mo-leaving')) { toast(msg, ms); return }
+  if (!toastEl || toastEl.hidden || toastEl.classList.contains('mo-leaving') || toastEl.matches('.toast-busy,.toast-at')) { toast(msg, ms); return }
   if (toastEl.textContent !== msg) toastEl.textContent = msg
   clearTimeout(toastTimer)
   toastTimer = setTimeout(() => moHide(toastEl), ms)

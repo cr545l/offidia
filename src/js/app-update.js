@@ -360,6 +360,7 @@ async function updWrite(html) {
     F.stamp = F.seen = stampOf(after)
     F.lastBody = o.body
     F.lastAssets = o.lastAssets
+    F.lastPlugins = o.pluginKey // 플러그인 블록도 새 앱으로 옮겨 담았다(docOut)
     F.size = o.size
     F.error = null
     F.savedAt = new Date()

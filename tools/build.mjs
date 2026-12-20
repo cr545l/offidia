@@ -163,6 +163,8 @@ const summary = `버전 ${version}, css ${built.css.length}개, js ${built.js.le
 // 지금 결과물은 바이트로 읽는다: 큰 문서는 그림 · 파일을 문서 블록 뒤의 자산 블록에 따로 담아(src/js/core-fileformat.js) 글 하나의 상한
 // (약 5억 3천만 자)보다 클 수 있다. 문서 블록의 글만 글로 꺼내고, 자산 블록은 바이트 그대로 옮긴다.
 const ASSET_TAG = Buffer.from('<script type="application/offidia' + '+asset"')
+// 플러그인 블록(src/js/plugins-core.js)도 문서처럼 그 파일의 것이다: 자산 블록과 함께 바이트 그대로 옮긴다
+const PLUGIN_TAG = Buffer.from('<script type="application/offidia' + '+plugin"')
 /** 결과물(Buffer) → { doc: 문서 블록의 글(여는 태그 다음 줄부터 닫는 태그 앞까지), assets: 문서 블록 바로 뒤에 이어진 자산 블록들의 바이트 }. 블록이 없으면 null */
 function splitOut(buf) {
   const open = Buffer.from(DOC_OPEN), close = Buffer.from(DOC_CLOSE)
@@ -175,7 +177,7 @@ function splitOut(buf) {
   for (;;) {
     let p = k
     while (p < buf.length && buf[p] <= 32) p++
-    if (!buf.subarray(p, p + ASSET_TAG.length).equals(ASSET_TAG)) break
+    if (!buf.subarray(p, p + ASSET_TAG.length).equals(ASSET_TAG) && !buf.subarray(p, p + PLUGIN_TAG.length).equals(PLUGIN_TAG)) break
     const e = buf.indexOf(close, p)
     if (e < 0) break
     k = e + close.length
@@ -196,7 +198,7 @@ if (opt.check) {
   if (existingBuf == null) die(`${rel(opt.out)} 이(가) 없습니다.`)
   if (existingBuf.equals(Buffer.from(built.html))) { console.log(`일치: ${rel(opt.out)} = src (${summary})`); process.exit(0) }
   const existing = existingText()
-  if (existing == null || existingAssets.length) die(`${rel(opt.out)} 에 큰 문서(자산 블록)가 들어 있어 src와 다릅니다. 배포본으로 되돌리려면 --reset-doc 으로 빌드하세요.`)
+  if (existing == null || existingAssets.length) die(`${rel(opt.out)} 에 큰 문서의 자산 블록이나 플러그인 블록이 들어 있어 src와 다릅니다. 배포본으로 되돌리려면 --reset-doc 으로 빌드하세요.`)
   if (sameButDoc()) die(`${rel(opt.out)} 의 문서(#offidia-doc)가 src/doc.json 과 다릅니다(앱 부분은 같음). 배포본으로 되돌리려면 --reset-doc 으로 빌드하세요.`)
   const unversion = (s) => s.replace(VERSION_RE, '')
   if (unversion(existing) === unversion(built.html)) die(`${rel(opt.out)} 의 앱 버전만 다릅니다(빌드한 뒤 커밋이 늘었음 → 지금은 ${version}). node tools/build.mjs 로 다시 묶으세요.`)
@@ -217,7 +219,7 @@ if (existingBuf != null && existingDoc != null && (existingDoc !== built.doc || 
     const title = /<title>([^<]*)<\/title>/.exec(existingOut.head)
     if (title) html = html.replace(/<title>[^<]*<\/title>/, () => title[0])
     if (existingDoc.trim()) { try { JSON.parse(existingDoc) } catch (e) { console.warn('경고: 보존한 문서가 JSON으로 읽히지 않습니다: ' + e.message) } }
-    console.log('문서 보존: 기존 파일의 #offidia-doc' + (assets.length ? '과 자산 블록' : '') + ' 과 <title> 을 그대로 두었습니다(배포본과 다르므로 --check 는 통과하지 않습니다).')
+    console.log('문서 보존: 기존 파일의 #offidia-doc' + (assets.length ? '과 자산 · 플러그인 블록' : '') + ' 과 <title> 을 그대로 두었습니다(배포본과 다르므로 --check 는 통과하지 않습니다).')
   } else if (!opt.resetDoc) {
     die(`${rel(opt.out)} 에 src/doc.json 과 다른 문서가 들어 있어 덮어쓰지 않았습니다.\n` +
       '  문서를 그대로 두고 앱만 새로 묶으려면:  node tools/build.mjs --keep-doc\n' +

@@ -96,6 +96,7 @@ async function adopt(handle, interactive, trusted = false, own = false) {
   F.stamp = F.seen = stampOf(file)
   F.lastBody = block
   F.lastAssets = r.assets
+  F.lastPlugins = pluginKey(r.plugins) // 불러오면(applyDisk) 그 파일의 플러그인으로, 덮어쓰면 다음 쓰기가 이 화면의 플러그인을 쓴다
   F.size = file.size || 0
   F.own = !handle.cloud && !handle.davTarget && isOwnBlock(block) // 주소로 이은 WebDAV 파일은 같은 문서여도 이 페이지 자신의 파일이 아니다
   if (action === 'load') {
@@ -400,7 +401,7 @@ function disconnect(forget) {
   clearTimeout(F.timer)
   const old = F.handle
   if (old && F.own && F.lastBody != null) ownBody = F.lastBody // 이 페이지 자신의 파일: 끊은 뒤 다시 이을 때 알아보게
-  Object.assign(F, { handle: null, shell: null, stamp: null, seen: null, lastBody: null, lastAssets: null, size: 0, conflict: null, error: null, firstPending: 0, own: false })
+  Object.assign(F, { handle: null, shell: null, stamp: null, seen: null, lastBody: null, lastAssets: null, lastPlugins: null, size: 0, conflict: null, error: null, firstPending: 0, own: false })
   mirrorStop() // 클라우드와 함께 이 HTML 파일에 쓰던 것도 멈춘다(켜 둔 것은 이어 둔 파일에 남는다 — cloud-mirror.js)
   hideBanner()
   if (forget && old) {

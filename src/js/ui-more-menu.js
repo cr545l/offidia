@@ -131,6 +131,7 @@ function openMoreMenu(anchor) {
     { label: tt('댓글 보기'), icon: '💬', hint: cmCountHint(), action: () => cmOpenPanel(anchor) },
     { label: tt('이 페이지를 Markdown으로 복사'), icon: 'M', action: () => copyText(pageToMarkdown(curPage()), tt('Markdown을 복사했습니다')) },
     ...moreMenuPageX(),
+    ...plgMenuItems(anchor), // 플러그인의 명령(plugins-runtime.js) — 결과 알림은 이 ⋯ 단추 밑에
     hiddenDocumentMenuItem(anchor),
   ].filter(Boolean), { keyboard: true })
   decorateMoreMenu(anchor)

@@ -10,6 +10,8 @@ window.offidiaMobile = (() => {
   let renderer, picker
   const active = () => state.documents.find(doc => doc.id === state.active)
   const filePath = (snapshot) => 'library/' + snapshot + '.json'
+  // The plugin blocks of a document (as in its HTML file), next to its snapshots: the app runs them and writes them back unchanged
+  const pluginPath = (id) => 'library/' + id + '.plugins.json'
   let startupError
   const prepare = Preferences.get({ key: indexKey }).then(({ value }) => {
     if (!value) return
@@ -45,11 +47,26 @@ window.offidiaMobile = (() => {
     return renderer.parse('snapshot.json', snapshot.data)
   }
 
+  async function readPlugins(record) {
+    if (!record) return []
+    try {
+      const blocks = JSON.parse((await Filesystem.readFile({ ...storage, path: pluginPath(record.id) })).data)
+      return Array.isArray(blocks) ? blocks : []
+    } catch { return [] }
+  }
+
+  async function writePlugins(id, blocks) {
+    if (blocks.length) await Filesystem.writeFile({ ...storage, path: pluginPath(id), data: JSON.stringify(blocks), recursive: true })
+    else await Filesystem.deleteFile({ ...storage, path: pluginPath(id) }).catch(() => {})
+  }
+
   async function discard(snapshot) {
     if (snapshot) await Filesystem.deleteFile({ ...storage, path: filePath(snapshot) }).catch(() => {})
   }
 
-  async function save(record, doc, select = false, render = true) {
+  // plugins: the document's plugin blocks when they came with it (an HTML file); leave out to keep the stored ones
+  async function save(record, doc, select = false, render = true, plugins) {
+    if (plugins) await writePlugins(record.id, plugins)
     const snapshot = crypto.randomUUID()
     await Filesystem.writeFile({ ...storage, path: filePath(snapshot), data: JSON.stringify(doc), recursive: true })
     const next = { ...record, snapshot, title: record.customTitle || doc.title || '제목 없음' }
@@ -60,7 +77,7 @@ window.offidiaMobile = (() => {
       throw error
     }
     await discard(record.snapshot)
-    if (render && state.active === next.id) renderer.open(doc, next.page, !select)
+    if (render && state.active === next.id) renderer.open(doc, next.page, !select, plugins || await readPlugins(next))
   }
 
   function endpoint(value) {
@@ -105,7 +122,7 @@ window.offidiaMobile = (() => {
     const data = typeof response.data === 'string' ? response.data : JSON.stringify(response.data)
     const doc = await renderer.parse(name, data)
     if (record.docId && record.docId !== doc.docId) throw new Error('서버 주소에서 다른 Offidia 문서가 반환되었습니다.')
-    return { doc, etag: responseEtag(response), shell: data }
+    return { doc, etag: responseEtag(response), shell: data, plugins: name === 'remote.html' ? renderer.pluginsOf(data) : undefined }
   }
 
   async function pushRemote(record) {
@@ -142,7 +159,7 @@ window.offidiaMobile = (() => {
           const current = state.documents.find(doc => doc.id === record.id)
           if (current?.url !== record.url || current.snapshot !== record.snapshot || current.pending) return
           if (state.active === current.id && renderer.current().dirty) return
-          await save({ ...current, etag: incoming.etag }, incoming.doc)
+          await save({ ...current, etag: incoming.etag }, incoming.doc, false, true, incoming.plugins)
         })
       } catch (reason) { error = reason }
     }
@@ -162,8 +179,9 @@ window.offidiaMobile = (() => {
           picker.value = ''
           if (!file) return
           void run(async () => {
-            const doc = await renderer.parse(file.name, await file.text())
-            await save({ id: crypto.randomUUID(), docId: doc.docId }, doc, true)
+            const text = await file.text()
+            const doc = await renderer.parse(file.name, text)
+            await save({ id: crypto.randomUUID(), docId: doc.docId }, doc, true, true, /\.json$/i.test(file.name) ? [] : renderer.pluginsOf(text))
           })
         }
       })
@@ -193,14 +211,14 @@ window.offidiaMobile = (() => {
       const id = localId || crypto.randomUUID()
       const auth = !!credentials.username
       if (auth && new URL(href).protocol !== 'https:') throw new Error('인증이 필요한 WebDAV는 HTTPS로 연결하세요.')
-      const { doc, etag } = await fetchRemote({ url: href, docId: local?.docId }, credentials)
+      const { doc, etag, plugins } = await fetchRemote({ url: href, docId: local?.docId }, credentials)
       await mutate(async () => {
         const current = localId ? state.documents.find(entry => entry.id === localId && !entry.url) : null
         if ((localId && !current) || state.documents.some(entry => entry.url === href)) throw new Error('문서의 연결 상태가 변경되었습니다.')
         if (current?.editedLocally) throw new Error('기기에서 편집한 문서가 있습니다. 원격 문서를 별도로 열어 내용을 확인하세요.')
         if (auth) await OffidiaCredentials.set({ id, ...credentials })
         try {
-          await save({ ...current, id, url: href, auth, docId: doc.docId, etag }, doc, true)
+          await save({ ...current, id, url: href, auth, docId: doc.docId, etag }, doc, true, true, plugins)
         } catch (error) {
           if (auth && !state.documents.some(entry => entry.id === id && entry.url)) await OffidiaCredentials.remove({ id })
           throw error
@@ -215,8 +233,9 @@ window.offidiaMobile = (() => {
       const record = state.documents.find(doc => doc.id === id)
       if (!record) return
       const doc = await read(record)
+      const plugins = await readPlugins(record)
       await commit({ ...state, active: id })
-      renderer.open(doc, record.page)
+      renderer.open(doc, record.page, false, plugins)
     })
   }
 
@@ -254,7 +273,8 @@ window.offidiaMobile = (() => {
         active: state.active === id ? null : state.active,
       })
       await discard(current.snapshot)
-      if (!state.active) renderer.open(renderer.demo)
+      await writePlugins(id, [])
+      if (!state.active) renderer.open(renderer.demo, null, false, [])
     })
   }
 
@@ -265,14 +285,14 @@ window.offidiaMobile = (() => {
       const doc = renderer.current()
       if (active()?.docId !== doc.docId) {
         await mutate(async () => save({ id: crypto.randomUUID(), docId: doc.docId, page: doc.page },
-          await renderer.parse('local.json', doc.body), true, false)).catch(showError)
+          await renderer.parse('local.json', doc.body), true, false, renderer.plugins())).catch(showError)
       }
       if (active()?.docId === doc.docId) renderer.setMode('edit')
     },
     async newDocument() {
       await this.finishSave()
       const doc = renderer.blank()
-      await mutate(() => save({ id: crypto.randomUUID(), docId: doc.docId }, doc, true))
+      await mutate(() => save({ id: crypto.randomUUID(), docId: doc.docId }, doc, true, true, []))
         .then(() => renderer.setMode('edit')).catch(showError)
     },
     changed() {
@@ -281,7 +301,8 @@ window.offidiaMobile = (() => {
       void run(async () => {
         const record = state.documents.find(entry => entry.id === id)
         if (record?.docId !== edit.docId) return
-        await save({ ...record, page: edit.page, pending: !!record.url, editedLocally: !record.url }, await renderer.parse('local.json', edit.body), false, false)
+        // renderer.plugins(): plugins that came in through the app's own cloud sync (Dropbox · Google Drive) are kept too
+        await save({ ...record, page: edit.page, pending: !!record.url, editedLocally: !record.url }, await renderer.parse('local.json', edit.body), false, false, renderer.plugins())
         renderer.saved(edit.docId, edit.rev)
       })
     },
@@ -297,7 +318,7 @@ window.offidiaMobile = (() => {
       const response = await fetch('desktop.html')
       if (!response.ok) throw new Error('내보낼 HTML을 읽을 수 없습니다.')
       const shell = await response.text()
-      renderer.download(renderer.portable(shell, await renderer.parse('local.json', renderer.current().body)))
+      renderer.download(renderer.portable(shell, await renderer.parse('local.json', renderer.current().body), renderer.plugins()))
     },
     documentMenu() {
       const record = active()
@@ -329,7 +350,7 @@ window.offidiaMobile = (() => {
       ]
     },
     rememberSetting(key, value) {
-      if (!renderer || !/^offidia:(theme$|lang$|viewer-zoom$|mode:|side-|expanded:|recent:)/.test(key)) return
+      if (!renderer || !/^offidia:(theme$|lang$|viewer-zoom$|mode:|side-|expanded:|recent:|plugins:|plugin-secrets:)/.test(key)) return
       return run(() => commit({ ...state, settings: { ...state.settings, [key]: value ?? null } }))
     },
     visit(page) {
@@ -344,11 +365,11 @@ window.offidiaMobile = (() => {
       renderer = api
 
       document.body.classList.add('mobile-viewer')
-      let snapshot
+      let snapshot, plugins = []
       try {
-        if (active()) snapshot = await read(active())
+        if (active()) { snapshot = await read(active()); plugins = await readPlugins(active()) }
       } catch (error) { startupError = error }
-      api.boot({ doc: snapshot || renderer.demo, page: snapshot ? active().page : null })
+      api.boot({ doc: snapshot || renderer.demo, page: snapshot ? active().page : null, plugins: snapshot ? plugins : [] })
       if (snapshot) api.restoreMode()
       if (startupError) void run(() => { throw startupError })
       const autoSync = () => {

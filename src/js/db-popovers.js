@@ -978,8 +978,10 @@ function openViewSettings(dbId, viewId, anchor, initialSection = '') {
       h('span', null, labels[section] || tt('보기 설정')),
       headerButton('vsettings-close', tt('닫기'), 'x', closePop)))
     if (edit && section === 'layout') {
-      box.append(h('div', { class: 'layouts' }, Object.entries(VIEW_TYPES).map(([t, d]) => h('button', { class: 'lay' + (t === view.type ? ' on' : ''), type: 'button', onmousedown: (e) => e.preventDefault(),
-        onclick: () => popCommit(() => { const v = viewOf(dbId, viewId); if (v.name === VIEW_TYPES[v.type].label) v.name = d.label; v.type = t; ensureViewDeps(dbPageOf(dbId).db, v) }) }, h('span', null, uiIcon(d.icon)), d.label))))
+      box.append(h('div', { class: 'layouts' }, Object.entries(VIEW_TYPES).filter(([t]) => t !== 'plugin').map(([t, d]) => h('button', { class: 'lay' + (t === view.type ? ' on' : ''), type: 'button', onmousedown: (e) => e.preventDefault(),
+        onclick: () => popCommit(() => { const v = viewOf(dbId, viewId); if (v.name === VIEW_TYPES[v.type].label || v.name === viewTypeLabel(v)) v.name = d.label; v.type = t; delete v.plugin; delete v.kind; ensureViewDeps(dbPageOf(dbId).db, v) }) }, h('span', null, uiIcon(d.icon)), d.label)),
+        // 플러그인 보기(plugins-ui.js): 돌고 있는 플러그인이 views.define으로 등록한 것
+        plgViewLayouts(view, (plugin, kind, label) => popCommit(() => { const v = viewOf(dbId, viewId); if (v.name === (VIEW_TYPES[v.type] || {}).label || v.name === viewTypeLabel(v)) v.name = label; v.type = 'plugin'; v.plugin = plugin; v.kind = kind }))))
       if (view.type === 'gallery') {
         const fs = dbp.db.props.filter((p) => p.type === 'files')
         box.append(h('label', { class: 'row' }, h('span', { class: 'lb' }, tt('미리보기')), popSel([['', tt('페이지 커버 · 내용')], ...fs.map((p) => [p.id, `📎 ${p.name}`]), ['none', tt('없음')]], view.cover || '',
@@ -1015,9 +1017,9 @@ function openViewSettings(dbId, viewId, anchor, initialSection = '') {
     }
     if (edit) {
       const name = h('input', { type: 'text', class: 'vname', value: view.name, 'aria-label': tt('보기 이름') })
-      bindTextCommit(name, () => (viewOf(dbId, viewId) || {}).name, (val) => { const v = viewOf(dbId, viewId); if (v) v.name = val.trim() || VIEW_TYPES[v.type].label })
-      box.append(h('div', { class: 'vsettings-name' }, uiIcon(VIEW_TYPES[view.type].icon), name),
-        entry('layout', 'layout-grid', labels.layout, VIEW_TYPES[view.type].label, () => select('layout', '.vsettings-back')))
+      bindTextCommit(name, () => (viewOf(dbId, viewId) || {}).name, (val) => { const v = viewOf(dbId, viewId); if (v) v.name = val.trim() || viewTypeLabel(v) })
+      box.append(h('div', { class: 'vsettings-name' }, uiIcon(viewIcon(view)), name),
+        entry('layout', 'layout-grid', labels.layout, viewTypeLabel(view), () => select('layout', '.vsettings-back')))
       if (props.length && !VIEW_SETTINGS[view.type]) {
         box.append(entry('visibility', 'eye', labels.visibility, String(props.filter((p) => !view.hidden.includes(p.id)).length),
           () => select('visibility', '.vsettings-back')))
@@ -1055,11 +1057,14 @@ function openViewSettings(dbId, viewId, anchor, initialSection = '') {
 function openAddView(dbId, anchor) {
   const lk = lkOf(anchor)
   if (viewLockGuard(dbId, lk ? ((linkedBlock(lk) || { views: [] }).views[0] || {}).id : '')) return
-  openMenu(anchor.getBoundingClientRect(), [{ section: tt('보기 추가') }, ...Object.entries(VIEW_TYPES).map(([t, d]) => ({ label: d.label, icon: d.icon, action: () => {
-    const nv = makeView(t, dbPageOf(dbId).db.props)
+  const add = (t, extra) => {
+    const nv = Object.assign(makeView(t, dbPageOf(dbId).db.props), extra)
     dbCommit(() => { const d = dbPageOf(dbId), b = lk ? linkedBlock(lk) : null; ensureViewDeps(d.db, nv); if (b && b.db !== d.id) nv.db = d.id; dbViews(d, lk).push(nv) }) // 원본이 여러 개인 링크된 보기: 지금 탭의 원본으로
     DBUI.view.set(lk || dbId, nv.id)
     refreshDb(dbId)
-  } }))], { keyboard: true })
+  }
+  openMenu(anchor.getBoundingClientRect(), [{ section: tt('보기 추가') },
+    ...Object.entries(VIEW_TYPES).filter(([t]) => t !== 'plugin').map(([t, d]) => ({ label: d.label, icon: d.icon, action: () => add(t) })),
+    ...plgAddViewItems((plugin, kind, name) => add('plugin', { plugin, kind, name }))], { keyboard: true }) // 플러그인 보기는 하나하나 이름으로(plugins-ui.js)
 }
 

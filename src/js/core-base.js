@@ -13,12 +13,18 @@ const APP_VERSION = '1.4.x'
 // 큰 문서는 그림 · 파일을 문서 블록 바로 뒤의 자산 블록에 하나씩 담는다(core-fileformat.js의 머리 주석). 셸을 복제하기 전에 읽고 DOM에서 뗀다:
 // 복제한 셸(PRISTINE)과 화면의 DOM이 자산을 한 벌씩 더 붙잡지 않게. 읽는 자리는 파일에서 읽을 때(splitDocHtml)와 같다: 문서 블록 바로 뒤에 이어진 것만.
 const ASSET_TYPE = 'application/offidia' + '+asset' // 이 코드 안에 블록의 첫머리가 그대로 적히지 않게 나눠 쓴다
+// 플러그인 블록(plugins-core.js): 이 문서에 설치한 플러그인 하나에 블록 하나. 자산 블록과 같이 문서 블록 뒤에 이어 두고, 저장할 때마다 앱이 다시 쓴다
+const PLUGIN_TYPE = 'application/offidia' + '+plugin'
 const assetTrim = (v) => (v.charCodeAt(0) <= 32 || v.charCodeAt(v.length - 1) <= 32 ? v.trim() : v) // 빈칸이 없으면 그대로(큰 글을 베끼지 않는다)
+const BOOT_PLUGINS = [] // 부팅 때 읽은 플러그인 블록 [{ off, text }] — plugins-core.js가 읽어 들인다
 const BOOT_ASSETS = (() => {
   const out = {}, block = document.getElementById(DOC_BLOCK_ID)
-  for (let el = block && block.nextElementSibling; el && el.localName === 'script' && el.getAttribute('type') === ASSET_TYPE;) {
-    const next = el.nextElementSibling, k = el.getAttribute('data-key'), v = el.textContent, gap = el.previousSibling
-    if (k && v) out[k] = assetTrim(v)
+  for (let el = block && block.nextElementSibling; el && el.localName === 'script';) {
+    const type = el.getAttribute('type')
+    if (type !== ASSET_TYPE && type !== PLUGIN_TYPE) break
+    const next = el.nextElementSibling, v = el.textContent, gap = el.previousSibling
+    if (type === ASSET_TYPE) { const k = el.getAttribute('data-key'); if (k && v) out[k] = assetTrim(v) }
+    else if (v.trim()) BOOT_PLUGINS.push({ off: el.hasAttribute('data-off'), text: v.trim() })
     if (gap && gap.nodeType === 3 && !gap.data.trim()) gap.remove() // 블록 앞의 줄바꿈도: 셸에 남으면 저장할 때마다 빈 줄이 는다
     el.remove()
     el = next

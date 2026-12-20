@@ -94,6 +94,9 @@ function moGhost(el, rect = null) {
   const root = host.attachShadow({ mode: 'closed' })
   root.adoptedStyleSheets = [sheet]
   const c = el.cloneNode(true)
+  // 사본 속 틀(동영상 · 플러그인)은 새로 뜨며 요청을 보내고 코드를 돌린다: 같은 크기의 빈 상자로 바꾼다
+  const frames = el.querySelectorAll('iframe')
+  c.querySelectorAll('iframe').forEach((f, i) => { const o = frames[i], b = document.createElement('div'); b.className = f.className; b.style.cssText = f.style.cssText; if (o) Object.assign(b.style, { width: o.offsetWidth + 'px', height: o.offsetHeight + 'px' }); f.replaceWith(b) })
   c.classList.remove('mo-in')
   c.classList.add('mo-out')
   if (rect) Object.assign(c.style, { position: 'fixed', left: rect.left + 'px', top: rect.top + 'px', width: rect.width + 'px', height: rect.height + 'px', margin: '0', zIndex: '45', maxWidth: 'none' })
@@ -122,14 +125,25 @@ function moOrigin(el, rect) {
 // ---- 알림 ----------------------------------------------------------------------------------
 /** 떠 있는 알림에 새 글이 오면 살짝 다시 튄다 */
 function moBump(el) { if (moOn()) moAnim(el, [{ scale: 0.96 }, { scale: 1 }], { duration: MO_POP.ms, easing: MO_POP.easing }) }
-/** 알림 거두기: 조금 커지며 흐려져 사라진다(0.15초) */
+/** 알림 거두기: 흐려지며 사라진다(0.4초, motion.css의 mo-toast-out) */
 function moHide(el, done) {
   if (!moOn() || el.hidden) { el.hidden = true; if (done) done(); return }
   el.classList.add('mo-leaving')
   let over = false
-  const end = () => { if (over || !el.classList.contains('mo-leaving')) return; over = true; el.classList.remove('mo-leaving'); el.hidden = true; if (done) done() }
-  el.addEventListener('animationend', end, { once: true })
-  setTimeout(end, 260)
+  const onEnd = (e) => { if (e.target === el) end() } // 안쪽 요소의 애니메이션 끝은 아니다
+  const end = () => {
+    if (over) return
+    over = true
+    el.removeEventListener('animationend', onEnd)
+    if (!el.classList.contains('mo-leaving')) return // 그 사이 다시 떴다
+    el.classList.remove('mo-leaving'); el.hidden = true
+    if (done) done()
+  }
+  el.addEventListener('animationend', onEnd)
+  // 끝 이벤트가 안 와도(애니메이션이 없거나 탭이 숨음) 걷는다: 나가는 애니메이션 길이만큼은 기다린다(알림은 0.4초)
+  const css = getComputedStyle(el), sec = (v) => v.split(',').map((x) => parseFloat(x) * (/ms/.test(x) ? 0.001 : 1) || 0)
+  const d = sec(css.animationDuration), w = sec(css.animationDelay)
+  setTimeout(end, Math.max(260, ...d.map((x, i) => (x + (w[i] || 0)) * 1000 + 60)))
 }
 
 // ---- 테마: 누른 자리에서 원으로 ---------------------------------------------------------------

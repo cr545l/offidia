@@ -17,7 +17,13 @@ const viewer = html
   .replace(entry, `
 void window.offidiaMobile.start({
   parse: offidiaParse, demo: bootDoc(), boot, h, modal, toast, tt, setMode,
-  portable: (shell, doc) => docOutText(docOut(shell, doc)),
+  // Plugins (src/js/plugins-core.js): the app runs the plugins of the file it opened but does not install or remove them.
+  // pluginsOf(html) reads a file's plugin blocks, plugins() gives the open document's, setPlugins(blocks) runs another set.
+  // portable keeps the plugin blocks of the file it writes back to, or writes the given ones (a downloaded copy).
+  portable: (shell, doc, blocks) => docOutText(docOut(shell, doc, plgListOf(blocks || splitDocHtml(shell).plugins))),
+  pluginsOf: (html) => (/^\s*[{[]/.test(html) ? [] : splitDocHtml(html).plugins),
+  plugins: () => PLG.list.map((p) => ({ off: p.off, text: p.text })),
+  setPlugins(blocks) { if (pluginKey(blocks || []) !== pluginKey(PLG.list)) { PLG.list = plgListOf(blocks || []); plgSync(); renderAll() } },
   current: () => ({ body: docText(S.doc), docId: S.doc.docId, page: S.pageId, rev: S.rev, dirty: dirty() }),
   download: downloadHtml,
   connectCloud: async () => { if (await cloudConnectFlow(cloudLink())) setMode('edit') },
@@ -31,8 +37,13 @@ void window.offidiaMobile.start({
     const home = newPage('')
     return normalizeDoc({ format: FORMAT, version: 1, docId: uuid(), title: tt('새 문서'), home: home.id, pages: [home] })
   },
-  open(doc, page, keepPosition = false) {
+  open(doc, page, keepPosition = false, plugins = null) {
     const same = S.doc.docId === doc.docId
+    if (plugins && pluginKey(plugins) !== pluginKey(PLG.list)) { // the opened document's plugins (renderAll below draws their blocks)
+      PLG.list = plgListOf(plugins)
+      plgSync()
+      if (!same) setTimeout(plgNoticeUntrusted, 0)
+    }
     if (keepPosition && same) page = S.pageId
     closePeek()
     S.doc = doc

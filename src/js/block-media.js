@@ -298,6 +298,11 @@ function embedInfo(url) {
 const mediaKeep = new Map()
 let mediaHold = null, mediaSweep = 0
 const canMoveNode = typeof Element !== 'undefined' && typeof Element.prototype.moveBefore === 'function'
+/** node를 parent 안 before 앞으로 옮긴다. 할 수 있으면 moveBefore로 옮겨 안의 틀(동영상 · 플러그인)이 다시 뜨지 않게 한다 */
+function moveNode(parent, node, before = null) {
+  if (canMoveNode && parent.isConnected && node.isConnected) { try { parent.moveBefore(node, before); return } catch { /* 아래에서 그냥 옮긴다 */ } }
+  parent.insertBefore(node, before)
+}
 function mediaStash(root) {
   if (!canMoveNode || !root) return
   for (const n of root.querySelectorAll('[data-keep]')) {

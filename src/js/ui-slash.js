@@ -60,12 +60,14 @@ function slashItems(q, ctx) {
   q = q.trim().toLowerCase()
   const pick = (items) => items.filter((it) => !q || (it.label + ' ' + it.kw + ' ' + it.t).toLowerCase().includes(q))
     .map((it) => ({ label: it.label, hint: it.hint, icon: it.icon, action: () => applySlash(it.t, ctx) }))
-  const list = pick(SLASH_ITEMS), more = pick(MORE_SLASH), dbs = pick(DB_SLASH)
-  if (q) return withColorSlash(q, ctx, [...list, ...more, ...dbs])
+  // 플러그인이 단 항목(plugin 필드 — plugins-runtime.js)은 따로 "플러그인" 구획에
+  const list = pick(SLASH_ITEMS), more = pick(MORE_SLASH.filter((it) => !it.plugin)), dbs = pick(DB_SLASH), plg = pick(MORE_SLASH.filter((it) => it.plugin))
+  if (q) return withColorSlash(q, ctx, [...list, ...more, ...dbs, ...plg])
   // 걸러 찾지 않을 때는 구획으로 나눈다: 기본 블록 · 미디어 · 고급 블록(표·다단·수식·버튼·동기화…) · 데이터베이스
   const part = (set) => pick(SLASH_ITEMS.filter((it) => set.has(it.t)))
   return withColorSlash(q, ctx, [{ section: tt('기본 블록') }, ...pick(SLASH_ITEMS.filter((it) => !SLASH_MEDIA.has(it.t) && !SLASH_ADV.has(it.t))),
-    { section: tt('미디어') }, ...part(SLASH_MEDIA), { section: tt('고급 블록') }, ...more, ...part(SLASH_ADV), { section: tt('데이터베이스') }, ...dbs])
+    { section: tt('미디어') }, ...part(SLASH_MEDIA), { section: tt('고급 블록') }, ...more, ...part(SLASH_ADV), { section: tt('데이터베이스') }, ...dbs,
+    ...(plg.length ? [{ section: tt('플러그인') }, ...plg] : [])])
 }
 function updateSlash() {
   const ctx = slash

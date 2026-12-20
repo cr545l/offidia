@@ -1,0 +1,85 @@
+/* ---- 플러그인 (plugins-*.js): 블록 틀 · 마지막 모습 · 설치 검토 창 · 설정 줄 ---- */
+.plg-hosts{display:none}
+.plg-frame{display:block;width:100%;border:0;background:transparent;overflow:hidden}
+.blk[data-type="plugin"] > .plg-blk{flex:1;min-width:0}
+/* 돌지 않는 플러그인 블록: 까닭과 플러그인이 남긴 마지막 모습 */
+.plg-fallback{border:1px dashed var(--line);border-radius:6px;padding:8px 12px;color:var(--fg)}
+.plg-fb-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px;color:var(--muted);font-size:13px}
+.plg-fb-head .icn{width:15px;height:15px;flex:none}
+.plg-fb-head b{color:var(--fg);font-weight:600}
+.plg-fb-head button{margin-left:auto;font-size:12.5px}
+.plg-snap{margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+/* 설치 · 허용 검토 창 */
+.plg-review{display:flex;flex-direction:column;gap:6px;max-width:520px}
+.plg-review p{margin:4px 0}
+.plg-rv-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.plg-rv-head .icn{width:18px;height:18px}
+.plg-ver{color:var(--muted);font-size:13px}
+.plg-by{color:var(--muted);font-size:13px}
+.plg-rv-sec{margin-top:6px;font-size:13px;font-weight:600;color:var(--muted)}
+.plg-perms{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.plg-perms li{display:flex;align-items:flex-start;gap:8px;line-height:1.5}
+.plg-perms li .icn{flex:none;width:16px;height:16px;margin-top:3px;color:var(--muted)}
+.plg-perm-base{color:var(--muted)}
+.plg-perm-new{font-weight:500}
+.plg-new{flex:none;margin-left:4px;padding:0 6px;border-radius:4px;background:var(--sel);color:var(--accent);font-size:12px;font-weight:600}
+.plg-warn{display:flex;align-items:flex-start;gap:8px;color:var(--warn);font-size:13.5px}
+.plg-warn .icn{flex:none;width:16px;height:16px;margin-top:2px}
+.plg-sha{font-family:var(--mono);font-size:12px;overflow-wrap:anywhere}
+.plg-url{width:100%;box-sizing:border-box;font:inherit;font-size:14px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 9px;outline:none}
+.plg-url:focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--sel)}
+/* 설정 › 플러그인의 줄 */
+.plg-row-desc{display:flex;flex-direction:column;gap:4px}
+.plg-row-meta{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;font-size:12.5px}
+.plg-row-meta a{color:inherit}
+.plg-state{padding:0 6px;border-radius:4px;background:var(--hover);color:var(--muted);font-weight:500}
+.plg-state[data-state="run"]{color:var(--ok)}
+.plg-state[data-state="untrusted"],.plg-state[data-state="old"]{color:var(--warn)}
+.plg-state[data-state="stopped"],.plg-state[data-state="broken"]{color:var(--danger)}
+.plg-row-meta .plg-sha{color:var(--faint)}
+.plg-err{color:var(--danger);font-size:12.5px}
+.plg-chips{display:flex;flex-wrap:wrap;gap:4px}
+.plg-chip{padding:0 6px;border:1px solid var(--line);border-radius:4px;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+/* 상단 단추 · 사이드바 패널 단추 · 오른쪽 패널 칸(plugins-ui.js) */
+.plg-bar{display:inline-flex;align-items:center;gap:2px}
+.plg-bar[hidden]{display:none}
+.plg-tb{display:inline-grid;place-items:center;padding:4px 6px;position:relative}
+.plg-tb.busy .icn{opacity:.3}
+.plg-tb.busy::after{content:'';position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-9px 0 0 -9px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:ai-spin .8s linear infinite}
+.plg-tb .icn{width:16px;height:16px}
+.plg-side[hidden]{display:none}
+.plg-side-btn.on{background:var(--hover);color:var(--fg)}
+.plg-dock{position:relative;flex:none;display:flex;flex-direction:column;width:340px;max-width:calc(100% - 240px);height:100%;border-left:1px solid var(--line);background:var(--bg)}
+.plg-dock-head{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;border-bottom:1px solid var(--line);font-size:14px}
+.plg-dock-head .icn{width:16px;height:16px;flex:none}
+.plg-dock-head b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plg-dock-by{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.plg-dock .plg-frame{flex:1;height:auto}
+@media (max-width:1000px){.plg-dock{position:fixed;top:0;right:0;bottom:0;z-index:44;max-width:calc(100vw - 40px);box-shadow:var(--glass-shadow-lg)}}
+/* 페이지 종류(전체 페이지 블록) · 데이터베이스 보기 */
+.plg-full .plg-frame{min-height:calc(100vh - 260px)}
+.db-plg{min-height:60px}
+.db-plg .plg-frame{min-height:120px}
+.dbpop .plg-lay span .icn{width:16px;height:16px}
+/* 설정 창 · 둘러보기 */
+.plg-gives{color:var(--muted);font-size:12.5px}
+.plg-settings{display:flex;flex-direction:column;gap:12px;min-width:min(440px,80vw)}
+.plg-set-row{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.plg-set-tg{flex-direction:row;flex-wrap:wrap;align-items:center}
+.plg-set-tg .plg-set-desc{order:3;flex-basis:100%}
+.plg-set-tg input{order:-1;margin:0 4px 0 0}
+.plg-set-name{font-weight:500;display:flex;align-items:baseline;gap:8px}
+.plg-set-name small{color:var(--muted);font-weight:400;font-size:12px}
+.plg-set-desc{color:var(--muted);font-size:12.5px}
+.plg-cat-in{margin-top:4px;font-size:13px}
+.modal.plg-browse{width:min(620px,92vw)}
+.plg-cat{display:flex;flex-direction:column;gap:2px;max-height:min(60vh,520px);overflow:auto;margin:4px 0}
+.plg-cat-row{display:flex;align-items:flex-start;gap:12px;padding:10px 6px;border-bottom:1px solid var(--line)}
+.plg-cat-row:last-child{border-bottom:0}
+.plg-cat-icon{flex:none;width:32px;height:32px;border-radius:8px;background:var(--hover);display:grid;place-items:center}
+.plg-cat-icon .icn{width:18px;height:18px}
+.plg-cat-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.plg-cat-name{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px}
+.plg-cat-desc{color:var(--muted);font-size:13px;line-height:1.45}
+.plg-cat-row .xb{flex:none;margin-top:2px}
+.plg-cat-src{font-family:var(--mono);font-size:11.5px;overflow-wrap:anywhere}

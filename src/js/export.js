@@ -442,7 +442,7 @@ function exportDoc(o) {
 /** → { name: '제목.html', out: docOut(글 · Blob은 docOutText · docOutData로), doc } */
 function exportDocFile(o) {
   const doc = exportDoc(o)
-  return { name: fileSafe(doc.title) + '.html', out: docOut(pristineShell(), doc), doc }
+  return { name: fileSafe(doc.title) + '.html', out: docOut(pristineShell(), doc, plgUsedIn(doc)), doc } // 플러그인은 담는 페이지가 쓰는 것만(plugins-core.js)
 }
 
 /** PDF: 인쇄용 사본을 만들어 브라우저 인쇄 창을 연다. 화면의 앱은 인쇄에서 빠지고 사본만 찍힌다(하위 페이지는 새 쪽에서 이어진다). */

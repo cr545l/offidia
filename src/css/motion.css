@@ -3,6 +3,7 @@
      알림 · 서식 막대)만 유리: 틴트 + 서리(blur 16px) + 채도 1.5배, 가장자리는 0.5px 선, 부드러운 그림자로 띄운다.
      빛 번짐 · 광택 · 무늬는 넣지 않는다.
    · 들어올 때는 스프링으로 조금 지나쳤다 자리 잡고(--spring: ω16 ζ0.6, 0.6초), 나갈 때는 짧게(0.12~0.15초).
+     알림만은 예외로 0.4초에 걸쳐 고르게 사라진다: 누르지 않아도 저절로 사라지는 것이라 짧거나 앞쪽에 몰리면 "팍" 꺼진 것으로 보인다(사용자 지적).
      나가는 모습은 motion.js가 닫힌 사본(shadow root)으로 그린다 — 진짜 요소는 곧바로 빠진다.
    · 누름은 0.97로 150ms. 움직임 줄이기 설정에서는 투명도만 바뀐다. */
 :root{
@@ -61,6 +62,7 @@ body.side-hidden .sidebar.mo-side-leaving{display:flex;pointer-events:none}
 @keyframes mo-rise{from{scale:.92}}
 @keyframes mo-item{from{opacity:0;translate:0 6px}}
 @keyframes mo-toast{from{scale:.8;translate:-50% 10px}}
+@keyframes mo-toast-at{from{scale:.9;translate:0 -6px}}
 @keyframes mo-slide{from{opacity:0;translate:24px 0}}
 @keyframes mo-letter{from{opacity:0;filter:blur(10px) brightness(0)}}
 /* ---- 나가기(motion.js의 사본에만 붙는다) ---- */
@@ -69,6 +71,7 @@ body.side-hidden .sidebar.mo-side-leaving{display:flex;pointer-events:none}
 @keyframes mo-pop-out{to{opacity:0;scale:.98}}
 @keyframes mo-sink{to{opacity:0;scale:.97}}
 @keyframes mo-toast-out{to{opacity:0;scale:1.03;filter:blur(10px)}}
+@keyframes mo-toast-at-out{to{opacity:0;scale:.96;translate:0 -6px;filter:blur(6px)}}
 @keyframes mo-slide-out{to{opacity:0;translate:24px 0}}
 .mo-out{pointer-events:none}
 
@@ -86,11 +89,13 @@ body.side-hidden .sidebar.mo-side-leaving{display:flex;pointer-events:none}
   .modal,.peek.center .peek-box{animation:mo-rise .6s var(--spring) backwards,mo-fade .2s var(--ease-out) backwards}
   .peek.side{animation:mo-slide .38s var(--ease-drawer) backwards}
   .toast:not([hidden]){animation:mo-toast .6s var(--spring) backwards,mo-fade .2s var(--ease-out) backwards}
+  .toast.toast-at:not([hidden]){animation:mo-toast-at .4s var(--spring) backwards,mo-fade .15s var(--ease-out) backwards}
   .mo-out:is(.menu,.dbpop,.texpop,.menu-filter){animation:mo-pop-out .12s var(--ease-out) forwards}
   .mo-out:is(.fmtbar,.db-selbar){animation:mo-out .1s ease-out forwards}
   .mo-out.modal-back{animation:mo-out .15s var(--ease-out) forwards}
   .mo-out.modal-back .modal{animation:mo-sink .15s var(--ease-out) forwards}
-  .toast.mo-leaving{animation:mo-toast-out .15s var(--ease-out) forwards}
+  .toast.mo-leaving{animation:mo-toast-out .4s cubic-bezier(.45,0,.55,1) forwards}
+  .toast.toast-at.mo-leaving{animation:mo-toast-at-out .4s cubic-bezier(.45,0,.55,1) forwards} /* 들어오는 규칙(.toast-at:not([hidden]))보다 세야 돈다 */
   .mo-out:is(.lightbox,.db-lightbox,.fm-full,.drop-cover,.ch-tip){animation:mo-out .15s var(--ease-out) forwards}
   .mo-out.fm-full .fm-card{animation:none}
   .mo-out.ai-panel.ai-float{animation:mo-pop-out .15s var(--ease-out) forwards}

@@ -19,7 +19,7 @@ const H = require('./lib/harness'), { ok, eq } = H
   ok(!items.some((t) => /^(테마|단축키|언어|날짜 형식|AI 프로바이더|업데이트 확인|개인정보처리방침|Mermaid)/.test(t)), '문서 메뉴: 테마 · 언어 · AI · 업데이트 … 항목이 없다', items)
   await page.click('.menu.doc-menu .item:has-text("설정")'); await page.waitForSelector('.modal.st')
   ok(await ev(() => !document.querySelector('.menu')), '설정 창을 열면 메뉴는 닫힌다')
-  eq('분류 목록', await navItems(), ['#이 브라우저', '환경설정', 'AI', 'MCP', '단축키', '#이 문서', '일반', '#offidia', '정보 · 업데이트'])
+  eq('분류 목록', await navItems(), ['#이 브라우저', '환경설정', 'AI', 'MCP', '단축키', '#이 문서', '일반', '플러그인', '#offidia', '정보 · 업데이트'])
   eq('처음은 환경설정', await title(), '환경설정')
   ok(await ev(() => document.activeElement === document.querySelector('.st-search')), '찾기 칸에 초점')
   eq('환경설정 줄(한국어는 날짜 형식이 하나뿐이라 없다)', await rows(), ['theme', 'lang', 'week', 'mermaid'])

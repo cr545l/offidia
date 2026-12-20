@@ -124,7 +124,7 @@ function renderDbBar(dbp, view, edit, lk = '', inline = false) {
   for (const v of dbViews(dbp, lk)) {
     tabs.append(h('button', { class: 'db-tab' + (v === view ? ' on' : ''), dataset: { view: v.id }, onclick: (e) => {
       if (v !== view) { DBUI.view.set(lk || dbp.id, v.id); refreshDb(dbp.id) } else if (edit) openViewSettings(dbp.id, v.id, e.currentTarget)
-    } }, h('span', { class: 'vi' }, uiIcon(VIEW_TYPES[v.type].icon)), v.name))
+    } }, h('span', { class: 'vi' }, uiIcon(viewIcon(v))), v.name))
   }
   if (edit) tabs.append(h('button', { class: 'db-tab add', title: tt('보기 추가'), onclick: (e) => openAddView(dbp.id, e.currentTarget) }, svgIcon('plus')))
   keepTabScroll(tabs, lk || dbp.id)
