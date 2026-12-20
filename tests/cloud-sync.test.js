@@ -377,6 +377,10 @@ function fakeGoogle() {
   const bar = () => page.evaluate(() => { const b = document.querySelector('.banner'); return b.hidden ? '' : b.dataset.kind || '?' })
   const barText = () => page.evaluate(() => document.querySelector('.banner').textContent)
   const metaCalls = () => D.log.filter((l) => l.path === '/2/files/get_metadata').length
+  // 앞 페이지는 아직 연결돼 있어 감시(fast()로 250ms마다 get_metadata)가 돈다. m0를 센 뒤 새로고침으로 내려가기 전에 감시가 끼면
+  // 새 페이지가 보낸 것처럼 하나 더 세어진다(got 15 want 14). 저장할 것이 없는지 보고, 감시를 멈추고, 하던 확인이 끝난 뒤에 센다
+  await page.waitForFunction(() => !window.offidia.status().dirty)
+  await ev('clearInterval(F.poll); F.chain')
   let m0 = metaCalls()
   await page.reload()
   await page.waitForFunction(() => !!window.offidia)
