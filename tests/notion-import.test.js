@@ -470,7 +470,8 @@ function fakeNotion() {
   await page.evaluate((id) => { location.hash = '#p/' + id }, tasks.id)
   await page.waitForTimeout(300)
   ok(await page.evaluate(() => document.querySelectorAll('.db-table .db-tr[data-row]').length === 2), 'render: the first view filters its rows (due after a week ago or not done)', await page.evaluate(() => document.querySelectorAll('.db-table .db-tr[data-row]').length))
-  ok(/1주 전/.test(await page.evaluate(() => document.querySelector('.db').textContent)), 'render: the relative date shows in the filter bar')
+  // 또는(or)으로 묶인 필터는 "규칙 n개" 칩 하나로 접히고, 전체 식은 칩의 툴팁에 보인다
+  ok(/1주 전/.test(await page.evaluate(() => (document.querySelector('.db .db-chip.grp') || {}).title || '')), 'render: the relative date shows in the filter bar', await page.evaluate(() => (document.querySelector('.db .db-chips') || {}).outerHTML))
   ok(await page.evaluate(() => [...document.querySelectorAll('.db-table .db-tr[data-row] .person .pn')].some((s) => s.textContent === 'Kim')), 'render: person cells show the member chip')
   await page.evaluate((id) => { location.hash = '#p/' + id }, child.id)
   await page.waitForTimeout(300)

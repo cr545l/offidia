@@ -26,33 +26,63 @@ const H = require('./lib/harness'), { ok } = H
   ok(xs.length >= 5 && xs.every((x) => x != null && Math.abs(x - xs[0]) <= 1), '속성 메뉴: 동작 글자의 시작 위치가 같다', xs)
   ok(await ev(() => [...document.querySelectorAll('.dbpop .acts .pb .bi')].every((s) => s.querySelector('svg.icn'))), '속성 메뉴: 아이콘 칸은 SVG')
 
-  // ---- 유형 고르기 칸: 클릭하면 앱 메뉴, 지금 값에 체크, 고르면 change ----
-  const sel = '.dbpop select'
-  ok(await ev((s) => document.querySelector(s).classList.contains('has-ic'), sel), '닫힌 유형 칸에도 아이콘')
+  // ---- 유형 변경: 옆에 펼치는 목록. 모든 줄이 SVG 아이콘, 지금 유형에 표시, 고르면 바뀐다 ----
+  const GLYPH = '[◉☰◔📅☑🔗☏🕒Σ⇄⌕📎▸№]'
+  const typeOf = async () => (await doc()).pages.find((p) => p.id === db).db.props.find((p) => p.id === 'c-help-date').type
+  await page.click('.dbpop .property-type-change')
+  await page.waitForSelector('.property-types-list')
+  const ty = await ev((g) => {
+    const items = [...document.querySelectorAll('.property-type-option')]
+    return { n: items.length, icons: items.filter((i) => i.querySelector('svg.icn')).length,
+      on: items.filter((i) => i.getAttribute('aria-pressed') === 'true').map((i) => i.dataset.type), glyph: items.some((i) => new RegExp(g, 'u').test(i.textContent)) }
+  }, GLYPH)
+  ok(ty.n > 10 && ty.icons === ty.n, '유형 목록: 모든 줄에 SVG 아이콘', ty)
+  ok(ty.on.length === 1 && ty.on[0] === 'date', '유형 목록: 지금 유형(날짜)에 표시', ty.on)
+  ok(!ty.glyph, '유형 목록: 기호 글자가 섞이지 않는다', ty)
+  await page.click('.property-type-option[data-type="text"]'); await sleep(80)
+  ok(await typeOf() === 'text', '목록에서 고르면 유형이 바뀐다', await typeOf())
+  ok(!(await page.$('.property-types-list')) && !!(await page.$('.dbpop')), '고르면 목록만 닫히고 팝오버는 그대로')
+  await page.keyboard.press('Escape'); await sleep(60)
+  await page.keyboard.press('Control+z'); await sleep(80) // 되돌려 둔다(차트의 X축 후보)
+  ok(await typeOf() === 'date', '실행 취소로 유형을 되돌린다', await typeOf())
+
+  // ---- 고르기 칸(<select>): 차트 보기의 X축. 클릭하면 앱 메뉴, 지금 값에 체크, 고르면 change ----
+  const chart = async () => (await doc()).pages.find((p) => p.id === db).db.views.find((v) => v.type === 'chart')
+  const sel = '.dbpop label.row:has(.lb:text-is("X축")) select'
+  const openChart = async () => {
+    await page.click('.db-more'); await page.waitForSelector('.dbpop .vpop')
+    await page.click('.dbpop [data-setting="layout"]'); await page.waitForSelector(sel)
+  }
+  const now = () => page.$eval(sel, (x) => ({ value: x.value, label: x.selectedOptions[0].textContent, i: x.selectedIndex, opts: [...x.options].map((o) => [o.value, o.textContent]) }))
+  await page.click('.db-tab:has-text("차트")'); await sleep(100)
+  await openChart()
+  const s0 = await now()
+  ok(s0.opts.length > 2, 'X축 후보가 여럿', s0)
+  ok(await page.$eval(sel, (x) => x.classList.contains('has-ic')), '닫힌 고르기 칸에도 아이콘')
   await page.click(sel)
   await page.waitForSelector('.menu.menu-sel')
-  const m = await ev(() => {
+  const m = await ev((g) => {
     const items = [...document.querySelectorAll('.menu-sel .item')]
     return { n: items.length, icons: items.filter((i) => i.querySelector('.ic svg.icn')).length,
       checked: items.filter((i) => i.getAttribute('aria-checked') === 'true').map((i) => i.querySelector('.lb').textContent),
-      glyph: items.some((i) => /[◉☰◔📅☑🔗☏🕒Σ⇄⌕📎▸№]/u.test(i.textContent)) }
-  })
-  ok(m.n > 10 && m.icons === m.n, '유형 목록: 모든 줄에 SVG 아이콘', m)
-  ok(m.checked.length === 1 && m.checked[0] === '날짜', '유형 목록: 지금 값(날짜)에 체크', m.checked)
-  ok(!m.glyph, '유형 목록: 기호 글자가 섞이지 않는다', m)
-  ok(await ev(() => { const a = document.querySelector('.menu-sel'), b = document.querySelector('.dbpop'); return +getComputedStyle(a).zIndex > +getComputedStyle(b).zIndex }), '유형 목록이 팝오버 위에 뜬다')
-  await page.click('.menu-sel .item:has-text("텍스트")')
-  await sleep(80)
-  ok((await doc()).pages.find((p) => p.id === db).db.props.find((p) => p.id === 'c-help-date').type === 'text', '목록에서 고르면 유형이 바뀐다')
+      glyph: items.some((i) => new RegExp(g, 'u').test(i.textContent)) }
+  }, GLYPH)
+  ok(m.n === s0.opts.length && m.icons === m.n, '고르기 목록: 모든 줄에 SVG 아이콘', m)
+  ok(m.checked.length === 1 && m.checked[0] === s0.label, '고르기 목록: 지금 값에 체크', [m.checked, s0.label])
+  ok(!m.glyph, '고르기 목록: 기호 글자가 섞이지 않는다', m)
+  ok(await ev(() => { const a = document.querySelector('.menu-sel'), b = document.querySelector('.dbpop'); return +getComputedStyle(a).zIndex > +getComputedStyle(b).zIndex }), '고르기 목록이 팝오버 위에 뜬다')
+  const other0 = s0.opts.findIndex((o, i) => i !== s0.i)
+  await page.locator('.menu-sel .item').nth(other0).click(); await sleep(80)
+  ok((await chart()).chart.x === s0.opts[other0][0], '목록에서 고르면 값이 바뀐다', [(await chart()).chart, s0.opts[other0]])
   ok(!(await page.$('.menu-sel')), '고르면 목록이 닫힌다')
   ok(!!(await page.$('.dbpop')), '팝오버는 그대로')
-  await page.selectOption(sel, 'date'); await sleep(80) // 되돌려 둔다
 
   // ---- 키보드: Enter로 펼치고 화살표·Enter로 고르기, Esc는 목록만 닫는다 ----
+  await page.selectOption(sel, s0.opts[0][0]); await sleep(80) // 첫 후보에서 시작한다
   await page.keyboard.press('Escape'); await sleep(60)
-  await page.click('.db-th[data-prop="c-help-date"]')
-  await page.waitForSelector(sel)
-  ok(await ev((s) => document.querySelector(s).value, sel) === 'date', '되돌린 뒤 다시 연 유형 칸은 날짜', await ev((s) => document.querySelector(s).value, sel))
+  if (await page.$('.dbpop')) { await page.keyboard.press('Escape'); await sleep(60) }
+  await openChart()
+  ok((await now()).value === s0.opts[0][0], '다시 연 고르기 칸은 고른 값', await now())
   await page.focus(sel)
   await page.keyboard.press('Enter')
   ok(!!(await page.waitForSelector('.menu.menu-sel').catch(() => null)), 'Enter로 펼친다')
@@ -62,20 +92,16 @@ const H = require('./lib/harness'), { ok } = H
   await page.keyboard.press('Alt+ArrowDown')
   await page.waitForSelector('.menu.menu-sel')
   await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await sleep(80)
-  ok((await doc()).pages.find((p) => p.id === db).db.props.find((p) => p.id === 'c-help-date').type === 'checkbox', '화살표 + Enter로 다음 유형(체크박스)', (await doc()).pages.find((p) => p.id === db).db.props.find((p) => p.id === 'c-help-date').type)
-  await page.selectOption(sel, 'date'); await sleep(80) // 되돌려 둔다
-  await page.keyboard.press('Escape'); await sleep(60)
+  ok((await chart()).chart.x === s0.opts[1][0], '화살표 + Enter로 다음 값', [(await chart()).chart, s0.opts[1]])
 
   // ---- 다시 누르면 닫힌다 · selectOption(자동화)도 그대로 ----
-  await page.click('.db-th[data-prop="c-help-date"]')
-  await page.waitForSelector(sel)
   await page.click(sel); await page.waitForSelector('.menu.menu-sel')
   await page.click(sel); await sleep(60)
   ok(!(await page.$('.menu-sel')), '펼친 칸을 다시 누르면 닫힌다')
-  await page.selectOption(sel, 'number'); await sleep(80)
-  ok((await doc()).pages.find((p) => p.id === db).db.props.find((p) => p.id === 'c-help-date').type === 'number', 'selectOption 으로도 바뀐다')
-  await page.selectOption(sel, 'date'); await sleep(80) // 되돌려 둔다
+  await page.selectOption(sel, s0.opts[2][0]); await sleep(80)
+  ok((await chart()).chart.x === s0.opts[2][0], 'selectOption 으로도 바뀐다', (await chart()).chart)
   await page.keyboard.press('Escape'); await sleep(60)
+  if (await page.$('.dbpop')) { await page.keyboard.press('Escape'); await sleep(60) }
 
   // ---- 대화상자 안의 고르기 칸: 목록이 대화상자 위에, Esc는 목록만 ----
   await page.click('.ws-name'); await page.click('.menu .item:has-text("내보내기")')

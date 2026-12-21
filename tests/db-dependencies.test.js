@@ -3,6 +3,8 @@ const { ok, mkDoc, boot } = require('./lib/db-env')
 ;(async () => {
   const T = await boot(), { page, ev } = T
   await T.load(mkDoc())
+  // 타임라인은 처음에 오늘을 가운데 두고 연다. 데이터는 12/1~12/10이라 그대로 두면 돌리는 날에 따라 막대가 화면 밖으로 밀린다: 보던 자리를 데이터에 맞춘다
+  await ev(() => { tlState('pD', 'v4').left = dayNum('2026-11-28') })
   await T.view('v4')
   const dates = () => ev(() => ['r1', 'r2', 'r3', 'r4', 'r5'].map((id) => ((pageById(id) || {}).props || {}).dt || '-').join(' '))
   const arrows = () => ev(() => [...document.querySelectorAll('.tl-dep')].map((g) => g.dataset.from + '>' + g.dataset.to + (g.classList.contains('bad') ? '!' : '')).sort().join(' '))

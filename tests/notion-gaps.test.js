@@ -101,6 +101,7 @@ const ENEX = `<?xml version="1.0" encoding="UTF-8"?>
   // 보기 설정: 본문 숨기기
   await page.click(`${dbRoot} .db-tab.on`)
   await page.waitForSelector('.dbpop .vpop')
+  await page.click('.dbpop [data-setting="layout"]')
   await page.click('.dbpop label:has-text("페이지 본문 보이기") input')
   await page.waitForTimeout(60)
   eq('피드: 본문 숨기기 저장', (await pageOf('db1')).db.views.find((v) => v.id === 'v2').feed, { body: false })
@@ -120,6 +121,7 @@ const ENEX = `<?xml version="1.0" encoding="UTF-8"?>
   const w0 = await ev(() => document.querySelector('.db-gallery .db-gcard').getBoundingClientRect().width)
   await page.click(`${dbRoot} .db-tab.on`)
   await page.waitForSelector('.dbpop .vpop')
+  await page.click('.dbpop [data-setting="layout"]')
   await page.selectOption('.dbpop label:has-text("카드 크기") select', 'small')
   await page.waitForTimeout(60)
   eq('갤러리: 카드 크기 저장', (await pageOf('db1')).db.views.find((v) => v.id === 'v3').card, 'small')
@@ -196,7 +198,7 @@ const ENEX = `<?xml version="1.0" encoding="UTF-8"?>
     { id: 'b', title: 'B', parent: null, blocks: [{ id: 'bb', type: 'p', html: '<a href="#p/a" data-page="a">A</a> 링크' }] }] })
   // 제목 위 단추 줄: 아이콘 추가 · 커버 추가 · 댓글 추가 · 백링크가 한 줄에, 머리(제목 근처)에 마우스를 올렸을 때만 보인다
   const toolsShown = () => ev(() => [...document.querySelectorAll('.page-head .page-tools button')].map((b) => getComputedStyle(b).opacity === '1'))
-  eq('단추 줄: 한 줄에 모두', await ev(() => [...document.querySelectorAll('.page-head .page-tools button')].map((b) => b.textContent.trim())), ['아이콘 추가', '커버 추가', '댓글 추가', '백링크 1개'])
+  eq('단추 줄: 한 줄에 모두', await ev(() => [...document.querySelectorAll('.page-head .page-tools button')].map((b) => b.textContent.trim())), ['아이콘 추가', '커버 추가', '태그 추가', '댓글 추가', '백링크 1개'])
   await page.mouse.move(5, 890); await page.waitForTimeout(250)
   ok((await toolsShown()).every((v) => !v), '단추 줄: 평소에는 숨김')
   await page.hover('.blk[data-id="ab"] .txt'); await page.waitForTimeout(250)

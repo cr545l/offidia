@@ -201,7 +201,7 @@ window.__putImages = (imgs, svg) => {
     window.fetch = async (u, o = {}) => { seen.push({ method: o.method, blob: o.body instanceof Blob }); return new Response(o.method === 'GET' ? new Blob(['<html>x</html>']) : '', { status: o.method === 'PUT' ? 201 : 200, headers: { etag: '"e1"' } }) }
     try {
       const w = await davWrite(new Blob(['0123456789']), null)
-      const r = await davRead('blob')
+      const r = await davRead(undefined, 'blob')
       return { seen, size: w.size, read: r.text instanceof Blob, len: utf8Len(new Blob(['abc'])) }
     } finally { window.fetch = real }
   })()`))

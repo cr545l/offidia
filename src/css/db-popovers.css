@@ -54,8 +54,9 @@
 .property-main .pb,.status-option-detail .pb{color:var(--fg);min-height:28px}
 .property-main .pb.danger,.status-option-detail .pb.danger{color:var(--danger)}
 .property-main .property-settings,.dbpop :is(.status-option,.property-type-option){display:flex;align-items:center;gap:6px;width:100%;min-height:30px;color:var(--fg)}
-.property-main .property-action{display:flex;align-items:center;gap:7px}
+.property-main .property-action{display:flex;align-items:center;gap:.45em}
 .property-main :is(.property-settings,.property-action)>svg{width:15px;height:15px;color:var(--muted);flex:none}
+.property-main .property-action>svg:first-child{width:1.25em;height:16px} /* 다른 동작 단추의 아이콘 칸(.bi — icons.css)과 같은 폭: 글자가 한 세로줄에서 시작한다 */
 /* 상태 열의 "다음과 같이 표시": 다른 동작 줄처럼 아이콘 · 이름, 고르기는 오른쪽에 */
 .property-main .row.st-show{gap:7px;min-height:28px;padding:0 0 0 6px;color:var(--fg)}
 .property-main .row.st-show>svg{width:15px;height:15px;color:var(--muted);flex:none}
