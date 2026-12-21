@@ -1,12 +1,12 @@
 /* 열 순서 끌기 · 여러 행 선택 */
-.dbpop .ptog .grip{color:var(--faint);cursor:grab;font-size:12px;letter-spacing:-2px;padding:0 4px 0 0;user-select:none;touch-action:none}
+.dbpop .ptog .grip{color:var(--faint);cursor:grab;font-size:12px;letter-spacing:-2px;padding-block:0 0;padding-inline:0 4px;user-select:none;touch-action:none}
 .dbpop .ptog.dragging{opacity:.5}
 .dbpop .ptog.drop-before{box-shadow:0 -2px 0 var(--accent)}
 .dbpop .ptog.drop-after{box-shadow:0 2px 0 var(--accent)}
 .db-ck{width:22px;display:grid;place-items:center}
 .db-ck input{width:14px;height:14px;margin:0;accent-color:var(--accent);cursor:pointer;opacity:0}
 .db-tr:hover .db-ck input,.db-table.has-sel .db-ck input,.db-ck input:checked,.db-ck input:focus-visible{opacity:1}
-.db-table.selable .db-gut:not(.db-ck){left:22px}
+.db-table.selable .db-gut:not(.db-ck){inset-inline-start:22px}
 .db-tr.sel>.db-td{background:var(--sel)}
 .db-card.sel,.db-gcard.sel,.db-cal .ev.sel{box-shadow:0 0 0 2px var(--accent)}
 .db-li.sel{background:var(--sel)}
@@ -14,21 +14,21 @@
 .tl-row.sel .tl-barx{box-shadow:0 0 0 2px var(--accent)}
 /* 카드·목록 항목·피드 카드의 ⋯ 단추(행 메뉴): 마우스를 올렸을 때만, 터치 화면에서는 늘 */
 .db-card,.db-gcard,.db-li,.db-fcard{position:relative}
-.db-more{position:absolute;top:6px;right:6px;z-index:1;display:none;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:5px;background:var(--bg);color:var(--muted);box-shadow:0 0 0 1px var(--line),0 1px 2px rgba(15,15,15,.08);cursor:pointer}
+.db-more{position:absolute;top:6px;inset-inline-end:6px;z-index:1;display:none;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:5px;background:var(--bg);color:var(--muted);box-shadow:0 0 0 1px var(--line),0 1px 2px rgba(15,15,15,.08);cursor:pointer}
 .db-more svg{width:16px;height:16px}
 .db-more:hover{background:linear-gradient(var(--hover),var(--hover)),var(--bg);color:var(--fg)}
 .db-li>.db-more{top:50%;translate:0 -50%}
-.db-fcard>.db-more{top:10px;right:10px}
+.db-fcard>.db-more{top:10px;inset-inline-end:10px}
 .db-card:hover>.db-more,.db-gcard:hover>.db-more,.db-li:hover>.db-more,.db-fcard:hover>.db-more,.db-more:focus-visible{display:grid}
 @media (hover:none){.db-more{display:grid}}
-.db-table.selable .db-gh{padding-left:48px}
-.db-table.selable .db-grp.sub>.db-gh{padding-left:66px}
-.db-table.selable .db-grp :is(.db-add-row,.db-load-row){margin-left:48px;left:48px}
-@media (min-width:761px){.db-table.selable{margin-left:-48px}.db-table.selable>.db-add-row,.db-table.selable>.db-load-row,.db-table.selable>.db-count,.db-table.selable>.db-empty{margin-left:48px}}
+.db-table.selable .db-gh{padding-inline-start:48px}
+.db-table.selable .db-grp.sub>.db-gh{padding-inline-start:66px}
+.db-table.selable .db-grp :is(.db-add-row,.db-load-row){margin-inline-start:48px;inset-inline-start:48px}
+@media (min-width:761px){.db-table.selable{margin-inline-start:-48px}.db-table.selable>.db-add-row,.db-table.selable>.db-load-row,.db-table.selable>.db-count,.db-table.selable>.db-empty{margin-inline-start:48px}}
 .db-selbar-slot{position:relative;padding:4px 0 8px}
 .db-selbar{display:flex;align-items:center;gap:2px;width:fit-content;max-width:100%;flex-wrap:wrap;background:var(--bg);box-shadow:var(--shadow);border-radius:8px;padding:4px 6px;font-size:14px;white-space:nowrap}
 .db-selbar[hidden]{display:none}
-.db-selbar .n{padding:0 10px 0 8px;color:var(--accent);font-weight:500}
+.db-selbar .n{padding-block:0 0;padding-inline:8px 10px;color:var(--accent);font-weight:500}
 .db-selbar button{border:0;background:none;color:var(--fg);border-radius:5px;padding:5px 10px;cursor:pointer;font:inherit}
 .db-selbar button:hover{background:var(--hover)}
 .db-selbar button.danger{color:var(--danger)}

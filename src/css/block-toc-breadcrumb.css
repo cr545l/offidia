@@ -1,6 +1,6 @@
 /* 목차 · 이동 경로 */
 .toc{display:flex;flex-direction:column;padding:4px 0;font-size:15px}
-.toc-i{color:var(--muted);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;padding:3px 4px 3px calc(var(--lv,0)*22px + 4px);border-radius:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toc-i{color:var(--muted);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;padding-block:3px 3px;padding-inline:calc(var(--lv,0)*22px + 4px) 4px;border-radius:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .toc-i:hover{background:var(--hover);color:var(--fg)}
 .toc-empty{color:var(--faint);padding:3px 4px}
 .bcrumb{display:flex;flex-wrap:wrap;align-items:center;gap:2px;font-size:14px;padding:4px 0;color:var(--muted)}

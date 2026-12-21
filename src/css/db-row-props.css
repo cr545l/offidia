@@ -15,7 +15,7 @@
 /* 페이지 레이아웃: 속성 아이콘 숨기기 · 섹션 · 숨긴 속성 */
 .db-props.no-icons .db-prop .k .pi{display:none}
 .db-sec{margin-top:6px}
-.db-sec-hd{display:flex;align-items:center;gap:6px;width:100%;border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--muted);padding:6px;border-radius:4px;cursor:pointer;text-align:left}
+.db-sec-hd{display:flex;align-items:center;gap:6px;width:100%;border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--muted);padding:6px;border-radius:4px;cursor:pointer;text-align:start}
 .db-sec-hd:hover{background:var(--hover)}
 .db-sec-hd svg{width:14px;height:14px;flex:none}
 .db-sec-hd .faint{font-weight:400}
@@ -53,12 +53,12 @@
 .row-panel-x,.row-panel-show{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--faint);font:inherit;font-size:13px;padding:4px 6px;border-radius:4px;cursor:pointer}
 .row-panel-x:hover,.row-panel-show:hover{background:var(--hover);color:var(--fg)}
 .row-panel-x svg,.row-panel-show svg{width:15px;height:15px}
-.row-panel-show{margin:4px 0 0 -6px}
+.row-panel-show{margin-block:4px 0;margin-inline:-6px 0}
 .page.panel-narrow .row-panel{padding:6px 0;border-bottom:1px solid var(--line)}
-.page.with-panel:not(.panel-narrow){position:relative;max-width:1140px;padding-right:392px}
-.scroller .page.full-width.with-panel:not(.panel-narrow){padding-right:420px}
-.page.with-panel:not(.panel-narrow)>.row-panel{position:absolute;top:0;right:0;width:340px;min-height:100%;margin:0;padding:56px 24px 24px 20px;border-left:1px solid var(--line);background:var(--bg);box-sizing:border-box}
+.page.with-panel:not(.panel-narrow){position:relative;max-width:1140px;padding-inline-end:392px}
+.scroller .page.full-width.with-panel:not(.panel-narrow){padding-inline-end:420px}
+.page.with-panel:not(.panel-narrow)>.row-panel{position:absolute;top:0;inset-inline-end:0;width:340px;min-height:100%;margin:0;padding-block:56px 24px;padding-inline:20px 24px;border-inline-start:1px solid var(--line);background:var(--bg);box-sizing:border-box}
 .peek .page.with-panel:not(.panel-narrow)>.row-panel{padding-top:22px}
 .row-panel .db-prop .k{width:112px}
 .row-panel .row-mod .db-prop .k{width:auto}
-@media print{.page.with-panel{max-width:none!important;padding-right:0!important}.page.with-panel>.row-panel{position:static!important;width:auto!important;border:0!important;padding:0!important}.row-panel-x,.row-panel-show,.row-tabs{display:none!important}}
+@media print{.page.with-panel{max-width:none!important;padding-inline-end:0!important}.page.with-panel>.row-panel{position:static!important;width:auto!important;border:0!important;padding:0!important}.row-panel-x,.row-panel-show,.row-tabs{display:none!important}}

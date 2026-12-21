@@ -10,10 +10,11 @@ const rowBoxes = (row) => (row.dataset.type === 'columns' ? $$(':scope > .cols >
 /** 콜아웃 줄 안의 자식 상자(상자 안 글 아래의 블록 줄들). 자식이 없으면 null. */
 const calloutBox = (row) => (row.dataset.type === 'callout' && row.querySelector(':scope > .body > .c-main > .c-kids')) || null
 const COL_GAP = 46 // 열 사이 틈: 오른쪽 열의 손잡이(＋ ⋮⋮)가 놓이는 자리
-/** x 위치의 열. 열 왼쪽의 틈은 그 열에 속한다. */
+/** x 위치의 열. 열 시작 쪽(왼쪽, 오른쪽에서 왼쪽 화면은 오른쪽)의 틈은 그 열에 속한다. */
 function boxAtX(boxes, x) {
   let hit = boxes[0]
-  for (const c of boxes) if (x >= c.getBoundingClientRect().left - COL_GAP) hit = c
+  const rtl = boxes.length > 1 && isRtlEl(boxes[0].parentElement)
+  for (const c of boxes) if (rtl ? x <= c.getBoundingClientRect().right + COL_GAP : x >= c.getBoundingClientRect().left - COL_GAP) hit = c
   return hit
 }
 /** (x, y) 위치의 블록 줄(위아래 2px 여유). 줄은 위에서 아래로 놓여 있으니 이분 탐색하고, 다단이면 그 열 안으로 들어간다. */
@@ -45,10 +46,11 @@ function onScrollerMove(e) {
   if (S.mode !== 'edit' || e.buttons || BD || !ui.blocks) return
   if (pageLocked()) return hideGutter()
   const box = ui.blocks.getBoundingClientRect()
-  if (e.clientX < box.left - 96 || e.clientX > box.right + 48) return hideGutter()
-  // 열 사이 틈의 왼쪽 가장자리는 너비 조절 자리: 오른쪽 열 블록의 손잡이를 띄우지 않는다
+  // 손잡이는 화면 방향의 시작 쪽 여백에 뜬다(아랍어 · 히브리어 화면은 오른쪽)
+  if (UI_RTL ? e.clientX < box.left - 48 || e.clientX > box.right + 96 : e.clientX < box.left - 96 || e.clientX > box.right + 48) return hideGutter()
+  // 열 사이 틈의 시작 쪽 가장자리는 너비 조절 자리: 다음 열 블록의 손잡이를 띄우지 않는다
   const rz = e.target.closest ? e.target.closest('.col-rz') : null
-  if (rz && e.clientX - rz.getBoundingClientRect().left < 9) return hideGutter()
+  if (rz) { const rr = rz.getBoundingClientRect(); if (UI_RTL ? rr.right - e.clientX < 9 : e.clientX - rr.left < 9) return hideGutter() }
   const row = rowAt(e.clientX, e.clientY)
   if (row) showGutter(row, e); else hideGutter()
 }
@@ -66,7 +68,7 @@ function showGutter(row, at = null) {
     gutterId = b.id
     ui.gutter.dataset.at = b.id
     ui.gutter.style.top = Math.round(at.clientY - 12 - sc.top + ui.scroller.scrollTop) + 'px'
-    ui.gutter.style.left = Math.round(Math.max(sc.left + 2, row.getBoundingClientRect().left - 48) - sc.left + ui.scroller.scrollLeft) + 'px'
+    ui.gutter.style.left = Math.round(gutterX(row, 0, sc) - sc.left + ui.scroller.scrollLeft) + 'px'
     ui.gutter.hidden = false
     return
   }
@@ -80,10 +82,17 @@ function showGutter(row, at = null) {
   if (ic) { const r = ic.getBoundingClientRect(); mid = r.top + r.height / 2 }
   else if (b.type === 'synced') mid = row.getBoundingClientRect().top + row.getBoundingClientRect().height / 2 // 동기화 블록 전체의 손잡이: 테두리 윗변에
   else if (t) { const cs = getComputedStyle(t); mid = t.getBoundingClientRect().top + (parseFloat(cs.paddingTop) + (parseFloat(cs.lineHeight) || 24) / 2) * scale }
-  const left = Math.max(sc.left + 2, row.getBoundingClientRect().left + (parseFloat(row.style.getPropertyValue('--indent')) || 0) * 26 * scale - 48)
+  // 들여쓰기는 블록 방향의 시작 쪽에 생긴다: 블록과 화면의 방향이 같을 때만 손잡이를 들여쓴 자리로 옮긴다
+  const ind = isRtlEl(row) === UI_RTL ? (parseFloat(row.style.getPropertyValue('--indent')) || 0) * 26 * scale : 0
+  const left = gutterX(row, ind, sc)
   ui.gutter.style.top = Math.round(mid - 12 - sc.top + ui.scroller.scrollTop) + 'px'
   ui.gutter.style.left = Math.round(left - sc.left + ui.scroller.scrollLeft) + 'px'
   ui.gutter.hidden = false
+}
+/** 손잡이(+ ⋮⋮, 너비 44)의 왼쪽 x: 화면 방향의 시작 쪽 바깥(왼쪽에서 오른쪽 화면은 블록 왼쪽, 아랍어 · 히브리어 화면은 오른쪽) */
+function gutterX(row, ind, sc) {
+  const r = row.getBoundingClientRect()
+  return UI_RTL ? Math.min(sc.right - 46, r.right - ind + 4) : Math.max(sc.left + 2, r.left + ind - 48)
 }
 function hideGutter() {
   if (!ui.gutter || BD) return

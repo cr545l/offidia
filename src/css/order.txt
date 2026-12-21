@@ -61,4 +61,5 @@ comments.css
 icons.css
 datetime.css
 motion.css
+text-dir.css
 responsive-print.css

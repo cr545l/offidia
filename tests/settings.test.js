@@ -22,7 +22,7 @@ const H = require('./lib/harness'), { ok, eq } = H
   eq('분류 목록', await navItems(), ['#이 브라우저', '환경설정', 'AI', 'MCP', '단축키', '#이 문서', '일반', '플러그인', '#offidia', '정보 · 업데이트'])
   eq('처음은 환경설정', await title(), '환경설정')
   ok(await ev(() => document.activeElement === document.querySelector('.st-search')), '찾기 칸에 초점')
-  eq('환경설정 줄(한국어는 날짜 형식이 하나뿐이라 없다)', await rows(), ['theme', 'lang', 'week', 'mermaid'])
+  eq('환경설정 줄(한국어는 날짜 형식이 하나뿐이라 없다)', await rows(), ['theme', 'lang', 'week', 'dir', 'font-ui', 'font-text', 'font-mono', 'mermaid'])
 
   // ---- 테마: 고르기 칸 → 앱 메뉴 → 다크 ----
   await page.click('.st-row[data-key="theme"] select'); await page.waitForSelector('.menu.menu-sel')
@@ -44,9 +44,9 @@ const H = require('./lib/harness'), { ok, eq } = H
 
   // ---- 설정 찾기: 분류 · 구획 이름도 본다 ----
   await page.fill('.st-search', '시간'); await w()
-  eq('찾기 "시간": 언어와 시간 구획의 줄 + 설명에 든 줄', [await title(), await rows()], ['찾은 설정', ['lang', 'week', 'auto']])
+  eq('찾기 "시간": 언어와 시간 구획의 줄 + 설명에 든 줄', [await title(), await rows()], ['찾은 설정', ['lang', 'week', 'dir', 'auto']])
   await page.fill('.st-search', '언어와 시간'); await w()
-  eq('찾기: 낱말을 모두 담은 줄만', await rows(), ['lang', 'week'])
+  eq('찾기: 낱말을 모두 담은 줄만', await rows(), ['lang', 'week', 'dir'])
   await page.fill('.st-search', '업데이트'); await w()
   eq('찾기 "업데이트": 정보 · 업데이트의 줄', await rows(), ['version', 'auto', 'releases', 'source', 'privacy'])
   await page.fill('.st-search', '굵게'); await w()

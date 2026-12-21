@@ -1,19 +1,19 @@
 /* 페이지 태그(page-tags.js): 제목 아래 태그 줄, 고르기 창, 검색 결과의 태그 */
 .page-tags{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:-6px 0 14px;min-height:26px}
 .page-tags+.page-meta{margin-top:-6px}
-.page-tags .ptag-ic{display:inline-flex;color:var(--faint);margin-right:2px}
+.page-tags .ptag-ic{display:inline-flex;color:var(--faint);margin-inline-end:2px}
 .page-tags .ptag-ic svg{width:16px;height:16px}
 .page-tags .ptag-b{border:0;background:none;padding:0;font:inherit;cursor:pointer;border-radius:3px;max-width:100%}
 .page-tags .ptag-b:hover .ptag{background:color-mix(in srgb,var(--pc) 36%,var(--bg))}
 .page-tags .ptag-b:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .page-tags .ptag{font-size:14px;line-height:22px}
-.page-tags .ptag .x{margin-left:4px;color:var(--muted);font-weight:400;display:inline-flex;vertical-align:-2px;border-radius:3px}
+.page-tags .ptag .x{margin-inline-start:4px;color:var(--muted);font-weight:400;display:inline-flex;vertical-align:-2px;border-radius:3px}
 .page-tags .ptag .x:hover{color:var(--fg);background:color-mix(in srgb,var(--pc) 30%,transparent)}
 .page-tags .ptag .x svg{width:13px;height:13px}
 .page-tags .ptag-add{border:0;background:none;color:var(--faint);border-radius:4px;padding:1px 6px;cursor:pointer;font:inherit;font-size:14px;display:inline-flex;align-items:center;white-space:nowrap}
 .page-tags .ptag-add:hover{background:var(--hover);color:var(--muted)}
-.page-tags .ptag-add .bi{margin-right:.2em}
-.dbpop .oi .ptag+.og{margin-left:auto}
+.page-tags .ptag-add .bi{margin-inline-end:.2em}
+.dbpop .oi .ptag+.og{margin-inline-start:auto}
 .search .res .rtags{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}
 .search .res .rtags .ptag{font-size:12px;line-height:18px}
 .dbpop.search-tag .oi .ptag{max-width:70%}

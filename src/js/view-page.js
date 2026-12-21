@@ -60,6 +60,7 @@ function renderPageBody() {
   // 제목: 서식 · 멘션 · 링크를 담는다(page-title.js). 데이터베이스 페이지의 제목은 글자만
   const title = h('h1', { class: 'page-title txt', dataset: { mo: 'title' }, 'data-edit': 'title', 'data-ph': tt('제목 없음'), spellcheck: 'false' })
   fillTitle(title, p, edit)
+  autoDirEl(title) // 아랍어 · 히브리어 제목은 오른쪽에서 왼쪽(text-dir.js)
   if (edit) title.contentEditable = p.db ? 'plaintext-only' : 'true'
   head.append(title)
   const tags = renderPageTags(p, edit) // 제목 아래 태그 줄(page-tags.js)
@@ -289,6 +290,7 @@ function renderBlock(b, num, edit, vis) {
       el.append(text(b.html, b.id, PH[b.type] || ''))
     }
   }
+  applyBlockDir(el, b) // 글 방향(text-dir.js): 아랍어 · 히브리어 블록은 오른쪽에서 왼쪽
   cmDecorateRow(el, b)
   return el
 }

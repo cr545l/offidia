@@ -143,7 +143,7 @@ function sidePeekInit() {
   document.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse' || !document.body.classList.contains('side-hidden') || sideNarrow()) return
     const t = e.target instanceof Element ? e.target : null
-    const onBtn = !!t && !!t.closest('.side-toggle'), edge = e.clientX <= SIDE_PEEK_EDGE
+    const onBtn = !!t && !!t.closest('.side-toggle'), edge = UI_RTL ? e.clientX >= innerWidth - SIDE_PEEK_EDGE : e.clientX <= SIDE_PEEK_EDGE
     if (!onBtn && !edge && !(sidePeeking() && t && ui.sidebar.contains(t))) {
       SP.block = false
       cancelOpen()
@@ -202,7 +202,7 @@ function sideRzDown(e) {
   const x0 = e.clientX, w0 = ui.sidebar.offsetWidth
   let nw = w0, moved = false
   const move = (ev) => {
-    const want = w0 + ev.clientX - x0
+    const want = w0 + uiDx(ev.clientX - x0) // 오른쪽에서 왼쪽 화면은 사이드바가 오른쪽
     if (!moved) { if (Math.abs(want - w0) < 3) return; moved = true; document.body.classList.add('side-resizing') }
     if (want < SIDE_SHUT) return setSideHidden(true)
     setSideHidden(false)
@@ -253,6 +253,7 @@ function updateDocTitle() {
 }
 
 function renderAll() {
+  syncDocFonts() // 문서에 담은 글꼴 · 글꼴 설정(fonts.js)
   moBeforeRender() // 움직임: 그리기 전 자리(사이드바 표시, 창 상태)
   syncPeek() // 행을 옆 창·가운데 창으로 열어 둔 상태 맞추기
   if (!curPage()) S.pageId = S.doc.home

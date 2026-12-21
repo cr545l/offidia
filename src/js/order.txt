@@ -11,6 +11,10 @@ i18n-es.js
 demo-es.js
 i18n-fr.js
 demo-fr.js
+i18n-ar.js
+demo-ar.js
+i18n-he.js
+demo-he.js
 icons-data.js
 icons.js
 logo.js
@@ -21,6 +25,7 @@ page-icons.js
 core-fileformat.js
 core-sanitize.js
 core-model.js
+text-dir.js
 page-tags.js
 block-registry.js
 core-state.js
@@ -31,6 +36,7 @@ view-shell.js
 view-sidebar.js
 view-page.js
 view-page-look.js
+fonts.js
 nav.js
 favorites.js
 sidebar-sections.js

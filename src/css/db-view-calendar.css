@@ -4,14 +4,14 @@
 .db-cal-h .sp{flex:1}
 .db-cal-h button{border:0;background:none;border-radius:4px;padding:2px 8px;cursor:pointer;color:var(--muted)}
 .db-cal-h button:hover{background:var(--hover)}
-.db-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
-.db-cal .dow{font-size:12px;color:var(--faint);padding:4px 6px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-align:center}
-.db-cal .day{min-height:100px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.db-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-inline-start:1px solid var(--line)}
+.db-cal .dow{font-size:12px;color:var(--faint);padding:4px 6px;border-inline-end:1px solid var(--line);border-bottom:1px solid var(--line);text-align:center}
+.db-cal .day{min-height:100px;border-inline-end:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px;display:flex;flex-direction:column;gap:3px;min-width:0}
 .db-cal .day.out{background:var(--side)}
 .db-cal .day.out .dn{color:var(--faint)}
 .db-cal .day.drop-on{background:var(--sel)}
 .db-cal .dh{display:flex;align-items:center;gap:4px;height:22px}
-.db-cal .dn{margin-left:auto;font-size:12px;color:var(--muted);min-width:22px;height:22px;display:grid;place-items:center;border-radius:11px;padding:0 4px}
+.db-cal .dn{margin-inline-start:auto;font-size:12px;color:var(--muted);min-width:22px;height:22px;display:grid;place-items:center;border-radius:11px;padding:0 4px}
 .db-cal .today .dn{background:var(--danger);color:#fff}
 .db-cal .dadd{border:0;background:none;color:var(--faint);opacity:0;cursor:pointer;border-radius:4px;width:22px;height:22px;padding:0}
 .db-cal .day:hover .dadd{opacity:1}

@@ -371,6 +371,23 @@ const FX_MOMENT = {
     week: [1, 4], meridiem: fxMeridiemAmPm,
     ordinal: (n, u) => n + (u === 'w' ? (n === 1 ? 're' : 'e') : u === 'D' ? (n === 1 ? 'er' : '') : n === 1 ? 'er' : 'e'),
   },
+  // moment ar-ly(라틴 숫자 — moment ar은 숫자를 아랍-인도 숫자로 바꾸지만 offidia 아랍어 화면은 라틴 숫자를 쓴다)
+  ar: {
+    months: 'يناير_فبراير_مارس_أبريل_مايو_يونيو_يوليو_أغسطس_سبتمبر_أكتوبر_نوفمبر_ديسمبر', monthsShort: 'يناير_فبراير_مارس_أبريل_مايو_يونيو_يوليو_أغسطس_سبتمبر_أكتوبر_نوفمبر_ديسمبر',
+    weekdays: 'الأحد_الإثنين_الثلاثاء_الأربعاء_الخميس_الجمعة_السبت', weekdaysShort: 'أحد_إثنين_ثلاثاء_أربعاء_خميس_جمعة_سبت', weekdaysMin: 'ح_ن_ث_ر_خ_ج_س',
+    long: { LT: 'HH:mm', LTS: 'HH:mm:ss', L: 'D/\u200FM/\u200FYYYY', LL: 'D MMMM YYYY', LLL: 'D MMMM YYYY HH:mm', LLLL: 'dddd D MMMM YYYY HH:mm' },
+    week: [6, 12], meridiem: (h) => (h < 12 ? 'ص' : 'م'), ordinal: (n) => String(n),
+  },
+  // moment he
+  he: {
+    months: 'ינואר_פברואר_מרץ_אפריל_מאי_יוני_יולי_אוגוסט_ספטמבר_אוקטובר_נובמבר_דצמבר', monthsShort: 'ינו׳_פבר׳_מרץ_אפר׳_מאי_יוני_יולי_אוג׳_ספט׳_אוק׳_נוב׳_דצמ׳',
+    weekdays: 'ראשון_שני_שלישי_רביעי_חמישי_שישי_שבת', weekdaysShort: 'א׳_ב׳_ג׳_ד׳_ה׳_ו׳_ש׳', weekdaysMin: 'א_ב_ג_ד_ה_ו_ש',
+    long: { LT: 'HH:mm', LTS: 'HH:mm:ss', L: 'DD/MM/YYYY', LL: 'D [ב]MMMM YYYY', LLL: 'D [ב]MMMM YYYY HH:mm', LLLL: 'dddd, D [ב]MMMM YYYY HH:mm',
+      l: 'D/M/YYYY', ll: 'D MMM YYYY', lll: 'D MMM YYYY HH:mm', llll: 'ddd, D MMM YYYY H:mm' },
+    week: [0, 6],
+    meridiem: (h, m, lower) => (h < 5 ? 'לפנות בוקר' : h < 10 ? 'בבוקר' : h < 12 ? (lower ? 'לפנה"צ' : 'לפני הצהריים') : h < 18 ? (lower ? 'אחה"צ' : 'אחרי הצהריים') : 'בערב'),
+    ordinal: (n) => String(n),
+  },
 }
 /** 화면 언어의 formatDate 자료. 이름은 배열로 펴고, 소문자 긴 형식(l · ll · lll · llll)이 없으면 moment처럼 대문자 것에서 MMMM · MM · DD · dddd를 한 글자 줄여 만든다. */
 const FXL = (() => {

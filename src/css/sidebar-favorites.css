@@ -5,5 +5,5 @@
 .dbpop .rn .pb{border:1px solid var(--line);width:32px;height:30px;text-align:center;flex:none;padding:0}
 .dbpop .rn .rn-name{flex:1;margin:0}
 .dbpop .mv-list{max-height:280px;overflow:auto;margin-top:2px}
-.dbpop .mv-list .oi small{color:var(--faint);font-size:12px;margin-left:auto;padding-left:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:55%}
+.dbpop .mv-list .oi small{color:var(--faint);font-size:12px;margin-inline-start:auto;padding-inline-start:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:55%}
 .dbpop .mv-list .oi .mv-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}

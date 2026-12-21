@@ -3,18 +3,18 @@
 .blk-flash{animation:blk-flash 1.6s ease-out;border-radius:4px}
 .txt span[data-comment]:not([data-resolved]){background:rgba(255,212,0,.16);border-bottom:2px solid rgba(255,196,0,.85);padding-bottom:1px;cursor:pointer}
 ::highlight(cm-pending){background-color:rgba(255,212,0,.4)}
-.cm-badge{position:absolute;right:-48px;top:3px;display:inline-flex;align-items:center;gap:3px;border:0;background:none;color:var(--muted);font-size:12px;line-height:1.4;padding:2px 5px;border-radius:4px;cursor:pointer;white-space:nowrap;user-select:none}
+.cm-badge{position:absolute;inset-inline-end:-48px;top:3px;display:inline-flex;align-items:center;gap:3px;border:0;background:none;color:var(--muted);font-size:12px;line-height:1.4;padding:2px 5px;border-radius:4px;cursor:pointer;white-space:nowrap;user-select:none}
 .cm-badge:hover{background:var(--hover);color:var(--fg)}
 .dbpop.cm-pop{width:340px;max-width:calc(100vw - 16px);padding:10px}
 .dbpop.cm-panel{width:390px}
 .cm-thread{display:flex;flex-direction:column;gap:8px}
 .cm-item{min-width:0}
 .cm-meta{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--faint);min-height:22px}
-.cm-acts{margin-left:auto;display:flex;gap:2px}
+.cm-acts{margin-inline-start:auto;display:flex;gap:2px}
 .cm-acts .cm-btn:not(.keep){opacity:0}
 .cm-item:hover .cm-acts .cm-btn,.cm-acts .cm-btn:focus{opacity:1}
 .cm-text{white-space:pre-wrap;word-break:break-word;font-size:14px;line-height:1.5;color:var(--fg)}
-.cm-quote{border-left:3px solid rgba(255,196,0,.85);padding-left:8px;margin-bottom:8px;color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cm-quote{border-inline-start:3px solid rgba(255,196,0,.85);padding-inline-start:8px;margin-bottom:8px;color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cm-input{display:block;width:100%;box-sizing:border-box;resize:none;font:inherit;font-size:14px;line-height:1.5;color:var(--fg);background:var(--side);border:1px solid var(--line);border-radius:6px;padding:5px 8px;outline:none}
 .cm-input:focus{border-color:var(--accent)}
 .cm-row{display:flex;justify-content:flex-end;gap:6px;margin-top:6px}
@@ -35,10 +35,10 @@
 .cm-tab.on{background:var(--hover);color:var(--fg);font-weight:600}
 .cm-entry{padding:8px 2px 10px;border-bottom:1px solid var(--line)}
 .cm-entry:last-child{border-bottom:0}
-.cm-where{display:block;width:100%;text-align:left;border:0;background:none;color:var(--muted);font-size:12px;padding:3px 6px;margin:0 0 4px -6px;border-radius:4px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cm-where{display:block;width:100%;text-align:start;border:0;background:none;color:var(--muted);font-size:12px;padding:3px 6px;margin-block:0 4px;margin-inline:-6px 0;border-radius:4px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cm-where:hover{background:var(--hover);color:var(--fg)}
 .cm-empty{padding:14px 6px;color:var(--faint);line-height:1.5}
-@media (max-width:760px){.cm-badge{right:-22px;padding:2px 1px}.cm-badge span{display:none}}
+@media (max-width:760px){.cm-badge{inset-inline-end:-22px;padding:2px 1px}.cm-badge span{display:none}}
 @media print{.cm-badge,.cm-compose,.cm-acts{display:none!important}.txt span[data-comment]{background:none!important;border:0!important}}
 /* 팝오버 안에서는 .dbpop textarea(수식 편집용 고정폭·최소 높이)가 이기므로 다시 맞춘다 */
 .dbpop textarea.cm-input{font-family:inherit;font-size:14px;min-height:0;resize:none;padding:5px 8px;border-radius:6px}

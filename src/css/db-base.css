@@ -13,7 +13,7 @@
 .db-tab{border:0;background:none;padding:7px 8px;border-radius:5px;cursor:pointer;color:var(--muted);white-space:nowrap;display:flex;gap:5px;align-items:center;position:relative}
 .db-tab:hover{background:var(--hover)}
 .db-tab.on{color:var(--fg);font-weight:600}
-.db-tab.on::after{content:'';position:absolute;left:6px;right:6px;bottom:0;height:2px;background:var(--fg);border-radius:1px}
+.db-tab.on::after{content:'';position:absolute;inset-inline-start:6px;inset-inline-end:6px;bottom:0;height:2px;background:var(--fg);border-radius:1px}
 .db-tab .vi{font-size:12px}
 .db-tab.add{color:var(--faint);font-size:16px;padding:4px 8px}
 .db-tools{display:flex;align-items:center;gap:2px}
@@ -26,7 +26,7 @@
 .db-tools>.db-sort>svg{rotate:90deg}
 .db-tools>.db-tool-icon.on{background:var(--sel)}
 .db-tools>.db-tool-icon:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.db-tools>.db-new{background:var(--accent);color:#fff;font-weight:500;margin-left:4px}
+.db-tools>.db-new{background:var(--accent);color:#fff;font-weight:500;margin-inline-start:4px}
 .db-tools>.db-new:hover{background:var(--accent);filter:brightness(1.08)}
 .db-sbox{display:flex;align-items:center;gap:2px;color:var(--muted);border-radius:5px;padding:0 6px;cursor:text;height:28px}
 .db-sbox:hover{background:var(--hover)}
@@ -53,7 +53,7 @@
 .db-load-pick .icn{width:16px;height:16px}
 .db-gallery>.db-load-row{grid-column:1/-1}
 .tl-more .tl-side{align-items:center;padding:0 2px}
-.tl-more .tl-side.bare{border-right:0;background:none}
+.tl-more .tl-side.bare{border-inline-end:0;background:none}
 @media print{.db-load-row{display:none!important}}
 .db-missing{color:var(--faint);background:var(--callout);border-radius:6px;padding:12px}
 .db a{color:inherit;text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:2px}
@@ -61,8 +61,8 @@
 /* 옵션 알약: 색 이름 → --pc */
 .pill{--pc:var(--faint);display:inline-block;border-radius:3px;padding:0 6px;font-size:13px;line-height:20px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;color:var(--fg);background:color-mix(in srgb,var(--pc) 24%,var(--bg))}
 .pill[data-c=gray]{--pc:var(--t-gray)}.pill[data-c=brown]{--pc:var(--t-brown)}.pill[data-c=orange]{--pc:var(--t-orange)}.pill[data-c=yellow]{--pc:var(--t-yellow)}.pill[data-c=green]{--pc:var(--t-green)}.pill[data-c=blue]{--pc:var(--t-blue)}.pill[data-c=purple]{--pc:var(--t-purple)}.pill[data-c=pink]{--pc:var(--t-pink)}.pill[data-c=red]{--pc:var(--t-red)}
-.pill.st{border-radius:10px;padding:0 8px 0 7px}
-.pill.st::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--pc);margin-right:5px;vertical-align:1px}
+.pill.st{border-radius:10px;padding-block:0 0;padding-inline:7px 8px}
+.pill.st::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--pc);margin-inline-end:5px;vertical-align:1px}
 .pill.sw{width:18px;height:18px;padding:0}
 .pills{display:inline-flex;flex-wrap:wrap;gap:4px;vertical-align:middle}
 /* 값의 복사 단추(이슈 #30, copyValueBtn — db-render.js): 표 · 타임라인 칸, 카드의 제목 · 속성 줄, 행 페이지의 속성 줄에 마우스를 올리면
@@ -73,24 +73,24 @@
 .db-copy:hover{background:linear-gradient(var(--hover),var(--hover)),var(--bg);color:var(--fg)}
 .db-td>.db-copy,.tl-c>.db-copy,.ct>.db-copy,.cp>.db-copy,.v>.db-copy{position:absolute;top:6px;right:6px}
 .db-td:hover>.db-copy,.tl-c:hover>.db-copy{display:grid}
-.db-td.t-number>.db-copy{right:auto;left:6px}
+.db-td.t-number>.db-copy{inset-inline-end:auto;inset-inline-start:6px}
 .tl-c>.db-copy{top:50%;translate:0 -50%}
-.db-td.title>.db-copy,.tl-c.title>.db-copy{position:static;translate:none;margin-left:auto}
-.db-td.title:hover>.db-copy+.db-open,.tl-c.title:hover>.db-copy+.db-open{margin-left:4px}
+.db-td.title>.db-copy,.tl-c.title>.db-copy{position:static;translate:none;margin-inline-start:auto}
+.db-td.title:hover>.db-copy+.db-open,.tl-c.title:hover>.db-copy+.db-open{margin-inline-start:4px}
 /* 줄바꿈한 제목 칸: [열기]처럼 자리를 늘 비워 두어, 올려도 제목이 다시 줄바꿈되지 않는다 */
 .db-td.title.wrapped>.db-copy{display:grid;visibility:hidden}
 .db-td.title.wrapped:hover>.db-copy{visibility:visible}
-.db-td.title.wrapped>.db-copy+.db-open{margin-left:4px}
+.db-td.title.wrapped>.db-copy+.db-open{margin-inline-start:4px}
 /* 카드(보드 · 갤러리): 줄마다. 편집 중 오른쪽 위의 ⋯(rowMoreBtn)는 비켜 둔다 */
 .db-card>.ct,.db-card>.cp,.db-gcard>.ct,.db-gcard>.cp{position:relative}
-.db-card>.ct>.db-copy,.db-card>.cp>.db-copy,.db-gcard>.ct>.db-copy,.db-gcard>.cp>.db-copy{top:50%;translate:0 -50%;right:0}
-.db-gcard>.ct>.db-copy,.db-gcard>.cp>.db-copy{right:8px}
-.db-card:has(>.db-more)>.ct>.db-copy{right:24px}
-.db-gcard:has(>.db-more)>.ct>.db-copy{right:36px}
+.db-card>.ct>.db-copy,.db-card>.cp>.db-copy,.db-gcard>.ct>.db-copy,.db-gcard>.cp>.db-copy{top:50%;translate:0 -50%;inset-inline-end:0}
+.db-gcard>.ct>.db-copy,.db-gcard>.cp>.db-copy{inset-inline-end:8px}
+.db-card:has(>.db-more)>.ct>.db-copy{inset-inline-end:24px}
+.db-gcard:has(>.db-more)>.ct>.db-copy{inset-inline-end:36px}
 .db-card>.ct:hover>.db-copy,.db-card>.cp:hover>.db-copy,.db-gcard>.ct:hover>.db-copy,.db-gcard>.cp:hover>.db-copy{display:grid}
 /* 행 페이지의 속성 줄: 줄 오른쪽 끝 */
 .db-prop>.v{position:relative}
-.db-prop>.v>.db-copy{right:4px}
+.db-prop>.v>.db-copy{inset-inline-end:4px}
 .db-prop:hover>.v>.db-copy{display:grid}
 .db-pins .db-prop>.v>.db-copy,.row-mod .db-prop>.v>.db-copy{top:50%;translate:0 -50%}
 body.cell-dragging .db-copy,body.db-dragging .db-copy,body.db-resizing .db-copy{display:none!important}

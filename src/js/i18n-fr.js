@@ -3468,4 +3468,48 @@ I18N.fr = {
   // boot.js
   '편집을 이어가려면 ✏️ 편집을 누르세요': 'Cliquez sur ✏️ Modifier pour continuer à modifier',
   '이 파일의 문서 블록(#{id})을 읽을 수 없어 시작 문서를 보여 줍니다. 텍스트 편집기로 JSON을 확인하세요. 이 상태에서는 파일에 연결해도 덮어쓰지 않습니다.': 'Impossible de lire le bloc du document de ce fichier (#{id}), un document de départ est donc affiché. Vérifiez le JSON dans un éditeur de texte. Dans cet état, la connexion au fichier ne l\'écrasera pas.',
+
+  // text-dir.js
+  '왼쪽에서 오른쪽': 'De gauche à droite',
+  '오른쪽에서 왼쪽': 'De droite à gauche',
+  'dir::자동': 'Automatique',
+  '글 방향': 'Sens du texte',
+  '첫 글자로 정합니다': 'Selon la première lettre',
+
+  // fonts.js
+  '글꼴': 'Polices',
+  '글꼴 파일(woff2 · woff · ttf · otf)만 담을 수 있습니다': 'Seuls les fichiers de police (woff2 · woff · ttf · otf) peuvent être intégrés',
+  '큰 글꼴 파일': 'Fichier de police volumineux',
+  '글꼴 파일 {size}을(를) 이 HTML 파일에 담으면 문서가 그만큼 커지고 저장이 느려집니다. 글꼴은 woff2가 가장 작습니다.': 'Intégrer {size} de fichiers de police alourdit d’autant ce fichier HTML et ralentit l’enregistrement. Le format woff2 est le plus léger.',
+  '담기': 'Intégrer',
+  '‘{name}’은(는) 읽을 수 있는 글꼴 파일이 아닙니다': '‘{name}’ n’est pas un fichier de police lisible',
+  '글꼴 {n}개를 담았습니다': { one: '{n} fichier de police intégré', other: '{n} fichiers de police intégrés' },
+
+  // ai-chat-panel.js
+  '아랍어': 'Arabe',
+  '히브리어': 'Hébreu',
+
+  // settings.js
+  'font::기본': 'Par défaut',
+  '방향 컨트롤 항상 보이기': 'Toujours afficher les commandes de direction',
+  '블록 메뉴(⋮⋮)에 “글 방향”을 보여 줍니다. 아랍어 · 히브리어 화면에서는 늘 보입니다.': 'Affiche « Sens du texte » dans le menu du bloc (⋮⋮). Toujours affiché quand l’interface est en arabe ou en hébreu.',
+  '블록 메뉴(⋮⋮)에 “글 방향”을 늘 보여 줍니다. 끄면 방향을 정해 둔 블록에서만 보입니다. 아랍어 · 히브리어 글은 켜지 않아도 첫 글자를 보고 오른쪽에서 왼쪽으로 씁니다.': 'Affiche toujours « Sens du texte » dans le menu du bloc (⋮⋮). Désactivé, il n’apparaît que sur les blocs dont le sens est défini. Le texte en arabe ou en hébreu s’écrit quand même de droite à gauche d’après sa première lettre.',
+  '설치된 글꼴 {n}개': { one: '{n} police installée', other: '{n} polices installées' },
+  '설치된 글꼴 불러오기': 'Charger les polices installées',
+  '설치된 글꼴 목록을 읽지 못했습니다': 'Impossible de lire la liste des polices installées',
+  '화면 글꼴': 'Police de l’interface',
+  '메뉴 · 사이드바 · 설정 같은 화면의 글꼴입니다.': 'La police des menus, de la barre latérale, des paramètres et du reste de l’interface.',
+  '본문 글꼴': 'Police du texte',
+  '페이지 글의 글꼴입니다. 문서의 기본 글꼴이나 페이지 스타일(••• › 스타일)을 고른 페이지는 그쪽이 앞섭니다.': 'La police du texte des pages. La police par défaut du document ou un style de page choisi dans ••• › Style a la priorité.',
+  '코드 글꼴': 'Police du code',
+  '코드 블록 · 인라인 코드 · 고정폭 페이지의 글꼴입니다.': 'La police des blocs de code, du code en ligne et des pages Mono.',
+  '문서에 담은 글꼴': 'Polices intégrées',
+  '글꼴 파일(woff2 · woff · ttf · otf)을 이 HTML 파일에 담아 어느 컴퓨터에서 열어도 같은 글꼴로 보이게 합니다. 파일만큼 문서가 커집니다. 다른 사람과 나누려면 글꼴의 라이선스가 담아서 나누기를 허용하는지 확인하세요.': 'Intègre des fichiers de police (woff2 · woff · ttf · otf) dans ce fichier HTML pour que le texte s’affiche pareil sur tout ordinateur. Le document grossit de la taille des fichiers. Avant de le partager, vérifiez que la licence de chaque police autorise l’intégration et la redistribution.',
+  '글꼴 파일 추가…': 'Ajouter des fichiers de police…',
+  '문서 기본 글꼴': 'Police par défaut du document',
+  '모든 페이지의 글에 씁니다. 페이지마다 ••• › 스타일에서 다른 글꼴을 고를 수 있습니다.': 'Utilisée pour le texte de toutes les pages. Chaque page peut choisir une autre police dans ••• › Style.',
+  '글꼴 이름': 'Nom de la police',
+  '가변 굵기': 'Graisse variable',
+  '기울임': 'Italique',
+  '파일 {n}개 · {size} · {styles}': { one: '{n} fichier · {size} · {styles}', other: '{n} fichiers · {size} · {styles}' },
 }

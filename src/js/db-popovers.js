@@ -22,7 +22,7 @@ function placePop(el, rect) {
   el.style.left = '-9999px'; el.style.top = '0px'; el.style.maxHeight = ''
   document.body.append(el)
   const w = el.offsetWidth, ht = el.offsetHeight
-  const x = Math.max(8, Math.min(rect.left, innerWidth - w - 8))
+  const x = popX(rect, w) // 화면 방향의 시작 쪽 가장자리에 맞춘다(text-dir.js)
   const below = innerHeight - rect.bottom - 14, above = rect.top - 14
   let y
   if (ht <= below || below >= Math.min(ht, 280) || below >= above) {
@@ -406,7 +406,7 @@ function openPropMenu(dbId, propId, anchor, viewId) {
     pop.focus = focus
     rebuildPop()
     if (pop) {
-      pop.el.style.left = Math.max(8, Math.min(rect.left, innerWidth - pop.el.offsetWidth - 8)) + 'px'
+      pop.el.style.left = popX(rect, pop.el.offsetWidth) + 'px'
       if (focus && pop.el.contains(document.activeElement)) document.activeElement.scrollIntoView({ block: 'nearest' })
     }
   }

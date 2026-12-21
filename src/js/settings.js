@@ -43,6 +43,17 @@ function stSwitch(on, onFlip, { label = '', disabled = false } = {}) {
   b.addEventListener('click', () => { const next = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', String(next)); onFlip(next) })
   return b
 }
+/** 이 브라우저의 글꼴 이름 칸(fonts.js): 이 컴퓨터에 깔린 글꼴 이름. 그 글꼴로 미리 보여 주고, 깔린 글꼴 목록을 불러왔으면 고를 수 있다 */
+function stFontIn(kind, label) {
+  const v = userFonts()[kind] || ''
+  const inp = h('input', { type: 'text', class: 'st-in st-font', value: v, placeholder: tt('기본', null, 'font'), spellcheck: 'false', maxlength: 80, 'aria-label': label,
+    list: LOCAL_FONTS ? 'st-font-list' : null, style: v ? 'font-family:' + cssFamily(v) + (kind === 'mono' ? ',var(--mono)' : ',var(--font)') : null })
+  const apply = () => { setUserFont(kind, inp.value); const n = userFonts()[kind]; inp.style.fontFamily = n ? cssFamily(n) + (kind === 'mono' ? ',var(--mono)' : ',var(--font)') : '' }
+  inp.addEventListener('change', apply)
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); inp.blur() } })
+  const list = LOCAL_FONTS && kind === 'ui' ? h('datalist', { id: 'st-font-list' }, LOCAL_FONTS.map((n) => h('option', { value: n }))) : null
+  return list ? [inp, list] : inp
+}
 const stBtn = (label, onclick, { primary = false, disabled = false } = {}) => h('button', { type: 'button', class: 'xb st-btn' + (primary ? ' primary' : ''), disabled, onclick }, label)
 const stLink = (label, href) => h('a', { class: 'xb st-btn', href, target: '_blank', rel: 'noopener' }, label)
 
@@ -66,7 +77,18 @@ function stPrefs(repaint) {
       { key: 'week', name: tt('주 시작 요일'), desc: tt('캘린더 보기와 날짜를 고르는 달력이 이 요일부터 시작합니다. 보기를 새로 “주”로 묶을 때도 이 요일이 기본입니다. 자동은 지역에 맞춥니다.'),
         kw: 'week start monday sunday calendar', ctl: stSelect(uiWeekSaved() || '', [['', tt('자동') + ' (' + fmtDow(UI_WEEK_AUTO, 'long') + ')'], ['sun', fmtDow(0, 'long')], ['mon', fmtDow(1, 'long')]],
           (v) => { setUiWeekStart(v || null); repaint() }, { label: tt('주 시작 요일') }) },
+      { key: 'dir', name: tt('방향 컨트롤 항상 보이기'), kw: 'rtl ltr text direction arabic hebrew',
+        desc: UI_RTL ? tt('블록 메뉴(⋮⋮)에 “글 방향”을 보여 줍니다. 아랍어 · 히브리어 화면에서는 늘 보입니다.')
+          : tt('블록 메뉴(⋮⋮)에 “글 방향”을 늘 보여 줍니다. 끄면 방향을 정해 둔 블록에서만 보입니다. 아랍어 · 히브리어 글은 켜지 않아도 첫 글자를 보고 오른쪽에서 왼쪽으로 씁니다.'),
+        ctl: stSwitch(dirControlsOn(), (on) => setDirControls(on), { label: tt('방향 컨트롤 항상 보이기'), disabled: UI_RTL }) },
     ].filter(Boolean) },
+    { name: tt('글꼴'), end: typeof queryLocalFonts === 'function' ? stBtn(LOCAL_FONTS ? tt('설치된 글꼴 {n}개', { n: LOCAL_FONTS.length }) : tt('설치된 글꼴 불러오기'),
+      async () => { const n = await localFontNames(); if (!n.length) toast(tt('설치된 글꼴 목록을 읽지 못했습니다')); repaint() }, { disabled: !!LOCAL_FONTS }) : null,
+    rows: [
+      { key: 'font-ui', name: tt('화면 글꼴'), desc: tt('메뉴 · 사이드바 · 설정 같은 화면의 글꼴입니다.'), kw: 'font interface', ctl: stFontIn('ui', tt('화면 글꼴')) },
+      { key: 'font-text', name: tt('본문 글꼴'), desc: tt('페이지 글의 글꼴입니다. 문서의 기본 글꼴이나 페이지 스타일(••• › 스타일)을 고른 페이지는 그쪽이 앞섭니다.'), kw: 'font text body', ctl: stFontIn('text', tt('본문 글꼴')) },
+      { key: 'font-mono', name: tt('코드 글꼴'), desc: tt('코드 블록 · 인라인 코드 · 고정폭 페이지의 글꼴입니다.'), kw: 'font monospace code', ctl: stFontIn('mono', tt('코드 글꼴')) },
+    ] },
     { name: tt('다이어그램'), rows: [
       { key: 'mermaid', name: tt('Mermaid 온라인 렌더러'), kw: 'mermaid cdn',
         desc: tt('켜면 온라인일 때 cdn.jsdelivr.net에서 mermaid를 불러와 모든 문법을 그립니다. 다이어그램 내용은 밖으로 보내지 않습니다. 끄면 내장 렌더러(flowchart · sequence)만 씁니다.'),
@@ -156,6 +178,14 @@ function stDoc(repaint) {
       people > 0 && { key: 'people', name: tt('구성원'), desc: tt('이 문서에 나오는 사람 {n}명. 이름을 고칠 수 있습니다.', { n: people }), kw: 'people members',
         ctl: stBtn(tt('관리…'), async () => { await openPeopleDialog(); repaint() }, { disabled: off }) },
     ].filter(Boolean) },
+    { name: tt('글꼴'), rows: [
+      { key: 'fonts-add', name: tt('문서에 담은 글꼴'), kw: 'font embed woff ttf otf',
+        desc: tt('글꼴 파일(woff2 · woff · ttf · otf)을 이 HTML 파일에 담아 어느 컴퓨터에서 열어도 같은 글꼴로 보이게 합니다. 파일만큼 문서가 커집니다. 다른 사람과 나누려면 글꼴의 라이선스가 담아서 나누기를 허용하는지 확인하세요.'),
+        ctl: stBtn(tt('글꼴 파일 추가…'), () => pickDocFonts(repaint), { disabled: off }) },
+      ...docFontFamilies().map((fam) => stDocFontRow(fam, off, repaint)),
+      docFontFamilies().length > 0 && { key: 'font-default', name: tt('문서 기본 글꼴'), desc: tt('모든 페이지의 글에 씁니다. 페이지마다 ••• › 스타일에서 다른 글꼴을 고를 수 있습니다.'), kw: 'font default',
+        ctl: stSelect(S.doc.font || '', [['', tt('기본', null, 'font')], ...docFontFamilies().map((f) => [f, f])], (v) => { setDocDefaultFont(v); repaint() }, { label: tt('문서 기본 글꼴'), disabled: off }) },
+    ].filter(Boolean) },
     { name: tt('휴지통'), rows: [
       { key: 'trash', name: tt('휴지통 자동 정리'), desc: tt('휴지통에 들어간 지 이만큼 지난 페이지는 영구 삭제합니다.'), kw: 'trash',
         ctl: stSelect(String(trashDays()), dayOpts.map(([v, l]) => [String(v), l]), (v) => {
@@ -165,6 +195,17 @@ function stDoc(repaint) {
         }, { label: tt('휴지통 자동 정리'), disabled: off }) },
     ] },
   ].filter(Boolean)
+}
+/** 문서에 담은 글꼴 하나의 줄: 이름(고칠 수 있다) · 파일 수와 크기 · 빼기 */
+function stDocFontRow(fam, off, repaint) {
+  const files = docFonts().filter((f) => f.family === fam)
+  const size = files.reduce((n, f) => n + Math.floor(str(S.doc.assets[f.src.slice(6)]).length * 0.75), 0)
+  const name = h('input', { type: 'text', class: 'st-in st-font', value: fam, spellcheck: 'false', maxlength: 80, disabled: off, 'aria-label': tt('글꼴 이름'), style: 'font-family:' + cssFamily(fam) + ',var(--font)' })
+  name.addEventListener('change', () => { if (!renameDocFont(fam, name.value)) name.value = fam; else repaint() })
+  name.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); name.blur() } })
+  const styles = files.map((f) => (f.weight === '100 900' ? tt('가변 굵기') : String(f.weight)) + (f.italic ? ' ' + tt('기울임') : '')).join(' · ')
+  return { key: 'font:' + fam, name: fam, desc: tt('파일 {n}개 · {size} · {styles}', { n: files.length, size: fmtBytes(size), styles }), kw: 'font ' + fam,
+    ctl: [name, stBtn(tt('빼기'), () => { removeDocFont(fam); repaint() }, { disabled: off })] }
 }
 function stAbout(repaint) {
   const i = updAvailable(), last = UPD.info

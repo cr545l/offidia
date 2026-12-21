@@ -8,7 +8,7 @@
 .dbpop .rowlink{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
 .db .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .db .seg button{border:0;background:none;padding:3px 12px;cursor:pointer;color:var(--muted);font-size:13px}
-.db .seg button+button{border-left:1px solid var(--line)}
+.db .seg button+button{border-inline-start:1px solid var(--line)}
 .db .seg button:hover{background:var(--hover)}
 .db .seg button.on{background:var(--sel);color:var(--fg);font-weight:600}
 .db .sp{flex:1}
@@ -43,5 +43,5 @@ path.ch-mark:hover,.ch-mark:hover .ch-dot{opacity:.8}
 .ch-tip .tt{font-weight:600;margin-bottom:2px}
 .ch-tip .tl{display:flex;gap:6px;align-items:center;color:var(--muted)}
 .ch-tip .tl.on{color:var(--fg)}
-.ch-tip .tl b{margin-left:auto;padding-left:14px;font-variant-numeric:tabular-nums;font-weight:600}
+.ch-tip .tl b{margin-inline-start:auto;padding-inline-start:14px;font-variant-numeric:tabular-nums;font-weight:600}
 .ch-tip .th{font-size:11px;color:var(--faint);margin-top:3px}

@@ -1,5 +1,5 @@
 /* ---- 앱 업데이트: 상단 배지 · 대화상자 (app-update.js) ---- */
-.upd-badge{flex:none;display:inline-flex;align-items:center;gap:4px;border:0;border-radius:999px;padding:3px 10px 3px 7px;cursor:pointer;white-space:nowrap;
+.upd-badge{flex:none;display:inline-flex;align-items:center;gap:4px;border:0;border-radius:999px;padding-block:3px 3px;padding-inline:7px 10px;cursor:pointer;white-space:nowrap;
   font:inherit;font-size:12.5px;font-weight:600;color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,transparent)}
 .upd-badge:hover{background:color-mix(in srgb,var(--accent) 22%,transparent)}
 .upd-badge[hidden]{display:none}
@@ -8,8 +8,8 @@
   color:var(--fg);font-size:13px;line-height:1.6;overflow-wrap:anywhere}
 .upd-notes .upd-h{font-weight:600;margin-top:6px}
 .upd-notes .upd-h:first-child{margin-top:0}
-.upd-notes .upd-li{position:relative;padding-left:14px}
-.upd-notes .upd-li::before{content:'•';position:absolute;left:3px;color:var(--muted)}
+.upd-notes .upd-li{position:relative;padding-inline-start:14px}
+.upd-notes .upd-li::before{content:'•';position:absolute;inset-inline-start:3px;color:var(--muted)}
 .upd-notes .upd-gap{height:4px}
 .modal .upd-body .x-note a{color:var(--accent)}
 .modal .upd-auto{margin-top:12px;font-size:14px}

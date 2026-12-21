@@ -65,7 +65,7 @@ function placePopup(el, rect) {
   el.style.left = '-9999px'; el.style.top = '0px'
   document.body.append(el)
   const w = el.offsetWidth, ht = el.offsetHeight
-  const x = Math.max(8, Math.min(rect.left, innerWidth - w - 8))
+  const x = popX(rect, w) // 화면 방향의 시작 쪽 가장자리에 맞춘다(text-dir.js)
   let y = rect.bottom + 6
   if (y + ht > innerHeight - 8) y = Math.max(8, rect.top - ht - 6)
   el.style.left = x + 'px'; el.style.top = y + 'px'

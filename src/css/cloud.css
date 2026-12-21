@@ -12,15 +12,15 @@
 .cl-head b{font-size:14px}
 .cl-acct{font-size:12px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .cl-acct.on{color:var(--ok)}
-.cl-logout,.cl-copy{margin-left:auto;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.cl-logout,.cl-copy{margin-inline-start:auto;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
 .cl-logout:hover,.cl-copy:hover{background:var(--hover)}
 .cl-copy .icn{width:13px;height:13px}
 .cl-app{border-top:1px solid var(--line);padding-top:8px}
 .cl-app summary{cursor:pointer;font-size:13px;color:var(--muted);list-style-position:inside}
-.cl-need{font-size:12px;color:var(--warn);margin-left:4px}
+.cl-need{font-size:12px;color:var(--warn);margin-inline-start:4px}
 .cl-need.on{color:var(--ok)}
 .cl-app[open]{display:flex;flex-direction:column;gap:8px}
-.cl-steps{margin:0;padding-left:20px;font-size:13px;line-height:1.6;color:var(--muted)}
+.cl-steps{margin:0;padding-inline-start:20px;font-size:13px;line-height:1.6;color:var(--muted)}
 .cl-steps li+li{margin-top:6px}
 .cl-steps .x-note{margin:2px 0 0;font-size:12.5px}
 .cl-link,.cl-open{display:inline-flex;align-items:center;gap:2px;font-size:13px;color:var(--accent);text-decoration:none;border-radius:4px;padding:1px 2px;align-self:flex-start}
@@ -48,7 +48,7 @@
 .modal .cl-wait{margin:0;font-size:13px}
 .cl-codebox{display:flex;align-items:center;gap:10px;margin-top:8px}
 .cl-usercode{font-family:var(--mono);font-size:24px;font-weight:600;letter-spacing:.12em;color:var(--fg);background:var(--code-bg);border-radius:8px;padding:6px 14px;user-select:all}
-.cl-codebox .cl-copy{margin-left:0}
+.cl-codebox .cl-copy{margin-inline-start:0}
 .cl-files{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden;max-height:46vh;overflow-y:auto}
 .cl-file{display:flex;align-items:center;gap:10px;padding:9px 12px;cursor:pointer;font-size:14px;min-width:0}
 .cl-file+.cl-file{border-top:1px solid var(--line)}
@@ -93,7 +93,7 @@
 .sc-tag{font-size:12px;border-radius:999px;padding:1px 8px;background:var(--hover);color:var(--muted)}
 .sc-tag.warn{background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--warn)}
 .sc-diff{font-size:13px;border-radius:8px;background:var(--code-bg);padding:8px 12px}
-.sc-diff ul{margin:4px 0 0;padding-left:18px;line-height:1.6}
+.sc-diff ul{margin:4px 0 0;padding-inline-start:18px;line-height:1.6}
 .sc-diff .sc-pages{color:var(--muted);overflow-wrap:anywhere}
 .sc-diff .x-note{margin:2px 0 0}
 /* 이 쪽을 남기는 단추: 카드 맨 아래(양쪽 카드 높이가 같아 단추 줄이 맞는다), 위에 누르면 무슨 일이 생기는지 */

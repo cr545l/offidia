@@ -322,11 +322,12 @@ function arrowNav(e, el) {
 }
 function arrowLR(e, el) {
   if (e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || !getSelection().isCollapsed) return
-  const left = e.key === 'ArrowLeft', off = caretOffset(el)
-  if (left ? off !== 0 : off !== el.textContent.length) return
-  const list = editables(), target = list[list.indexOf(el) + (left ? -1 : 1)]
+  // 오른쪽에서 왼쪽 블록(아랍어 · 히브리어)에서는 →가 글의 앞쪽이다
+  const back = (e.key === 'ArrowLeft') !== isRtlEl(el), off = caretOffset(el)
+  if (back ? off !== 0 : off !== el.textContent.length) return
+  const list = editables(), target = list[list.indexOf(el) + (back ? -1 : 1)]
   if (!target) return
   e.preventDefault()
-  setCaret(target, left ? 'end' : 0)
+  setCaret(target, back ? 'end' : 0)
 }
 

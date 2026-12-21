@@ -1,0 +1,24 @@
+/* ---- 글 방향 (이슈 #36) — 규칙은 src/js/text-dir.js 머리 주석 ---- */
+/* 화면 전체(아랍어 · 히브리어 화면은 html dir=rtl)는 다른 CSS가 논리 속성(margin-inline-start · inset-inline-end …)이라 따라온다.
+   여기에는 블록 밖에서 문서 글이 보이는 곳과, 늘 왼쪽에서 오른쪽인 곳만 둔다. */
+
+/* 칸마다 글의 첫 글자로 방향과 정렬을 정한다: 단순 표의 칸, 데이터베이스 칸 · 카드 · 목록, 백링크, 댓글, AI 답 */
+.tbl .txt,.db-td,.db-card .ct,.db-gcard .ct,.db-gcard .ptxt,.db-li .lt,.db-cal .ev,.db-feed .fd-title,.bl .bl-t,.cm-text,.ai-md>:is(p,li,h1,h2,h3,h4,blockquote),.ai-u .ai-bubble{unicode-bidi:plaintext}
+/* 목록 속 이름(사이드바 · 이동 경로 · 보기 탭 · 메뉴): 글자 순서만 바로잡고 정렬은 화면 방향 그대로 */
+.tnode .tt,.side-more .tt,.crumbs a,.crumbs span,.db-tab,.db-title,.menu .item .lb,.search .sr-t,.fav .tt{unicode-bidi:plaintext;text-align:match-parent}
+/* 글 안의 칩(페이지 멘션 · 날짜 · 사람 · 선택 값): 앞뒤 글과 순서가 섞이지 않게 */
+.txt :is(a[data-page],time[data-date],[data-person]),.pill,.db-chip{unicode-bidi:isolate}
+/* 늘 왼쪽에서 오른쪽: 인라인 코드 · 단축키 · 수식, 타임라인 · 차트(가로축이 시간 · 값) */
+:is(.txt,.ai-md,.st-desc,.menu) :is(code,kbd),.txt [data-tex]{direction:ltr;unicode-bidi:isolate}
+.db-tl,.db-chart .ch-svg{direction:ltr}
+
+/* 블록 안에 붙지만 화면 방향을 따르는 UI(노션과 같다): 댓글 배지는 늘 화면의 끝 쪽 여백에 */
+.blk>.cm-badge{inset-inline-end:auto;right:-48px}
+html[dir=rtl] .blk>.cm-badge{right:auto;left:-48px}
+@media (max-width:760px){.blk>.cm-badge{right:-22px}html[dir=rtl] .blk>.cm-badge{right:auto;left:-22px}}
+
+/* 토글 삼각형: 오른쪽에서 왼쪽 블록에서는 닫혔을 때 왼쪽을 가리키고, 펼치면 아래로 */
+.blk:dir(rtl)>.marker .tri{transform:scaleX(-1)}
+.blk.open:dir(rtl)>.marker{transform:rotate(-90deg)}
+/* 켜고 끄는 스위치(설정 창): 오른쪽에서 왼쪽 화면에서는 손잡이가 왼쪽으로 움직인다 */
+.st-sw[aria-checked="true"]:dir(rtl)::after{transform:translateX(-14px)}

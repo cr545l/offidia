@@ -1,6 +1,6 @@
 /* ---- 수식 편집 창 (db-formula-editor.js) ---- */
 .modal.fxm{width:min(880px,100%);height:min(680px,calc(100vh - 40px));max-height:100%;padding:0;display:flex;flex-direction:column;overflow:hidden}
-.fxm .fxm-hd{display:flex;align-items:center;gap:8px;padding:14px 14px 10px 20px;flex:none}
+.fxm .fxm-hd{display:flex;align-items:center;gap:8px;padding-block:14px 10px;padding-inline:20px 14px;flex:none}
 .fxm .fxm-hd h2{margin:0;flex:1;min-width:0;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fxm .fxm-ti{display:grid;place-items:center;color:var(--muted)}
 .fxm .fxm-ti svg{width:18px;height:18px}
@@ -39,12 +39,12 @@
 
 /* 아래: 왼쪽 목록 · 오른쪽 설명 */
 .fxm .fxm-body{flex:1;min-height:0;display:flex;border-top:1px solid var(--line)}
-.fxm .fxm-side{width:250px;flex:none;display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
+.fxm .fxm-side{width:250px;flex:none;display:flex;flex-direction:column;min-height:0;border-inline-end:1px solid var(--line)}
 .fxm .fxm-q{margin:10px 10px 6px;padding:5px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font-size:13px;outline:none}
 .fxm .fxm-q:focus{border-color:var(--accent)}
 .fxm .fxm-list{flex:1;min-height:0;overflow:auto;padding:0 6px 10px}
 .fxm .fxm-cat{padding:10px 8px 3px;font-size:12px;font-weight:600;color:var(--muted)}
-.fxm .fxm-it{display:flex;align-items:center;gap:8px;width:100%;min-height:28px;padding:3px 8px;border:0;border-radius:6px;background:none;color:var(--fg);text-align:left;cursor:pointer;font-size:13px}
+.fxm .fxm-it{display:flex;align-items:center;gap:8px;width:100%;min-height:28px;padding:3px 8px;border:0;border-radius:6px;background:none;color:var(--fg);text-align:start;cursor:pointer;font-size:13px}
 .fxm .fxm-it:hover{background:var(--hover)}
 .fxm .fxm-it.on{background:color-mix(in srgb,var(--accent) 14%,transparent)}
 .fxm .fxm-it .ic{display:grid;place-items:center;width:18px;flex:none;color:var(--muted)}
@@ -72,5 +72,5 @@
 @media (max-width:640px){
   .modal.fxm{height:calc(100vh - 24px)}
   .fxm .fxm-body{flex-direction:column}
-  .fxm .fxm-side{width:auto;height:45%;flex:none;border-right:0;border-bottom:1px solid var(--line)}
+  .fxm .fxm-side{width:auto;height:45%;flex:none;border-inline-end:0;border-bottom:1px solid var(--line)}
 }

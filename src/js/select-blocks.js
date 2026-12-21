@@ -223,7 +223,7 @@ function onScrollerMouseDown(e) {
     if (t.closest('.g-add')) startRubber(e)
     return
   }
-  if (t === sc && e.clientX > sc.getBoundingClientRect().left + sc.clientWidth) return // 스크롤 막대
+  if (t === sc && (isRtlEl(sc) ? e.clientX < sc.getBoundingClientRect().left + sc.offsetWidth - sc.clientWidth : e.clientX > sc.getBoundingClientRect().left + sc.clientWidth)) return // 스크롤 막대(오른쪽에서 왼쪽 화면은 왼쪽)
   const toggleId = blockToggleClickId(e)
   if (toggleId) {
     e.preventDefault()

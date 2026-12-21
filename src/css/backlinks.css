@@ -1,11 +1,11 @@
 /* ---- 백링크 ---- */
 .backlinks{margin:-10px 0 16px;font-size:14px}
-.bl-toggle{border:0;background:none;color:var(--muted);padding:2px 6px;margin-left:-6px;border-radius:4px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.bl-toggle{border:0;background:none;color:var(--muted);padding:2px 6px;margin-inline-start:-6px;border-radius:4px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
 .bl-toggle:hover{background:var(--hover)}
 .bl-tw{display:inline-flex;font-size:11px;color:var(--faint)}
 .bl-toggle.fixed{cursor:default}
 .bl-toggle.fixed:hover{background:none}
-.bl-list{display:flex;flex-direction:column;margin-top:4px;border-left:2px solid var(--line);padding-left:6px}
+.bl-list{display:flex;flex-direction:column;margin-top:4px;border-inline-start:2px solid var(--line);padding-inline-start:6px}
 .bl{display:flex;gap:8px;align-items:baseline;padding:3px 6px;border-radius:4px;color:var(--fg);text-decoration:none;min-width:0}
 .bl:hover{background:var(--hover)}
 .bl .bl-t{font-weight:500;border-bottom:1px solid var(--line)}

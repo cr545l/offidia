@@ -10,7 +10,7 @@
 //   부팅할 때 한 번 정하므로 모듈 최상위의 표·상수도 tt()로 만들 수 있다. 바꾸면 저장을 마친 뒤 다시 연다.
 // - 번역하지 않는 한글(입력을 알아듣는 패턴, 검색 키워드 등)은 그 줄 끝에 // i18n-ignore 를 단다.
 const UI_LANG_KEY = 'offidia:lang'
-const UI_LANGS = { ko: '한국어', en: 'English', es: 'Español', fr: 'Français', zh: '简体中文', ja: '日本語' } // i18n-ignore — 언어 이름은 늘 그 언어로 적는다
+const UI_LANGS = { ko: '한국어', en: 'English', es: 'Español', fr: 'Français', zh: '简体中文', ja: '日本語', ar: 'العربية', he: 'עברית' } // i18n-ignore — 언어 이름은 늘 그 언어로 적는다
 const I18N = {}
 const UI_LANG = (() => {
   let saved = null
@@ -23,7 +23,13 @@ const UI_LANG = (() => {
 })()
 // 숫자 표기 · 글자 정렬 · 복수형: 늘 화면 언어의 기본 로캘이다. 지역을 따르게 하면 안 된다 — 화면에 보인 숫자를 다시 읽는 곳이
 // 있어서(데이터베이스 칸 복사 → 붙여넣기, CSV, 차트) 소수점이 쉼표인 지역(en-ZA 1 234,5 · en-CH 1'234.5)에서 값이 바뀐다.
-const UI_LOCALE = { ko: 'ko-KR', en: 'en-US', es: 'es-419', fr: 'fr-CA', zh: 'zh-CN', ja: 'ja-JP' }[UI_LANG]
+// 아랍어는 라틴 숫자(0-9)로 쓴다: 지역(ar-EG · ar-SA)에 따라 아랍-인도 숫자(١٢٣)가 나오면 화면의 숫자 · 날짜를 다시 읽는 곳이 깨진다.
+const UI_LOCALE = { ko: 'ko-KR', en: 'en-US', es: 'es-419', fr: 'fr-CA', zh: 'zh-CN', ja: 'ja-JP', ar: 'ar-u-nu-latn', he: 'he-IL' }[UI_LANG]
+// ---- 글 방향: 아랍어 · 히브리어 화면은 오른쪽에서 왼쪽으로(노션처럼 화면 전체를 거울처럼 뒤집는다) ----
+// CSS는 논리 속성(margin-inline-start · inset-inline-end …)으로 쓰므로 html의 dir만 바꾸면 따라온다. 자리를 계산하는 JS는 UI_RTL을 본다.
+// 문서의 글 방향은 화면 언어와 따로다: 블록마다 첫 글자로 정하고(dir=auto), 블록 메뉴에서 직접 정할 수 있다(text-dir.js).
+const UI_RTL_LANGS = new Set(['ar', 'he'])
+const UI_RTL = UI_RTL_LANGS.has(UI_LANG)
 // 날짜 · 시각 표기의 지역(UI_DATE_LOCALE): 고른 값 → 브라우저 언어 목록에서 화면 언어와 같은 언어의 지역(en-AU 등) → 시스템 로캘 → UI_LOCALE.
 // 영어 화면이 늘 en-US(12/15/2026)로 보이던 것을 고친다. 고른 지역은 화면 언어가 같을 때만 쓴다.
 const UI_REGION_KEY = 'offidia:region'
@@ -32,8 +38,11 @@ const UI_REGIONS = {
   en: ['en-US', 'en-GB', 'en-AU', 'en-NZ', 'en-IE', 'en-CA', 'en-IN', 'en-ZA'], 
   es: ['es-419', 'es-CL', 'es-MX', 'es-ES', 'es-US', 'es-CA'],
   fr: ['fr-CA', 'fr-FR', 'fr-BE', 'fr-CH'],
-  zh: ['zh-CN', 'zh-SG', 'zh-TW', 'zh-HK'], ja: ['ja-JP'] 
+  zh: ['zh-CN', 'zh-SG', 'zh-TW', 'zh-HK'], ja: ['ja-JP'],
+  ar: ['ar-EG', 'ar-SA', 'ar-AE', 'ar-JO', 'ar-LB', 'ar-MA', 'ar-DZ', 'ar-TN'], he: ['he-IL'],
 }
+/** 날짜 · 시각을 쓸 때의 로캘: 아랍어는 라틴 숫자와 그레고리력으로 고정한다(ar-SA는 기본이 이슬람력, ar-EG는 아랍-인도 숫자) */
+const uiLatn = (l) => (String(l).split('-')[0].toLowerCase() === 'ar' && !/-u-/.test(l) ? l + '-u-nu-latn-ca-gregory' : l)
 const uiLocaleOk = (l) => { try { return typeof l === 'string' && /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(l) && Intl.DateTimeFormat.supportedLocalesOf([l]).length > 0 } catch { return false } }
 const uiLocaleBase = (l) => String(l || '').split('-')[0].toLowerCase()
 const UI_REGION_AUTO = (() => {
@@ -45,9 +54,10 @@ const UI_REGION_AUTO = (() => {
 const UI_DATE_LOCALE = (() => {
   let saved = null
   try { saved = JSON.parse(localStorage.getItem(UI_REGION_KEY) || 'null') } catch { /* 저장소를 못 쓰는 환경 */ }
-  return saved && uiLocaleBase(saved) === UI_LANG && uiLocaleOk(saved) ? saved : UI_REGION_AUTO
+  return uiLatn(saved && uiLocaleBase(saved) === UI_LANG && uiLocaleOk(saved) ? saved : UI_REGION_AUTO)
 })()
 document.documentElement.lang = UI_LANG
+document.documentElement.dir = UI_RTL ? 'rtl' : 'ltr'
 
 let uiPlural = null
 function tt(src, vars, ctx) {
@@ -100,7 +110,8 @@ const UI_H24 = (() => { try { const o = new Intl.DateTimeFormat(UI_DATE_LOCALE, 
 const fmtHM = (hh, mm) => (UI_LANG === 'ko' ? `${hh < 12 ? '오전' : '오후'} ${hh % 12 || 12}:${uiPad2(mm)}` // i18n-ignore
   : UI_LANG === 'zh' ? `${hh < 12 ? '上午' : '下午'}${hh % 12 || 12}:${uiPad2(mm)}`
   : UI_LANG === 'ja' ? `${hh < 12 ? '午前' : '午後'}${hh % 12 || 12}:${uiPad2(mm)}`
-    : UI_H24 ? `${uiPad2(hh)}:${uiPad2(mm)}` // 24시간제 지역(en-GB 등)
+    : UI_H24 ? `${uiPad2(hh)}:${uiPad2(mm)}` // 24시간제 지역(en-GB · he-IL · ar-MA 등)
+    : UI_LANG === 'ar' ? `${hh % 12 || 12}:${uiPad2(mm)} ${hh < 12 ? 'ص' : 'م'}`
     : `${hh % 12 || 12}:${uiPad2(mm)} ${hh < 12 ? 'AM' : 'PM'}`)
 /** 요일 이름. i: 0(일)~6(토). form: 'short'(일 · Sun · 周日 · 日) | 'long'(일요일 · Sunday · 星期日 · 日曜日) */
 const UI_DOW = {
@@ -110,6 +121,8 @@ const UI_DOW = {
   fr: { short: ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'], long: ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'] },
   zh: { short: ['周日', '周一', '周二', '周三', '周四', '周五', '周六'], long: ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'] },
   ja: { short: ['日', '月', '火', '水', '木', '金', '土'], long: ['日曜日', '月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日'] },
+  ar: { short: ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'], long: ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'] },
+  he: { short: ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'], long: ['יום ראשון', 'יום שני', 'יום שלישי', 'יום רביעי', 'יום חמישי', 'יום שישי', 'שבת'] },
 }
 const fmtDow = (i, form = 'short') => (UI_DOW[UI_LANG] || UI_DOW.en)[form][((i % 7) + 7) % 7]
 /** 글자 정렬: 지금 언어의 순서(숫자는 크기대로) */
@@ -176,7 +189,7 @@ async function uiSettingReload(key, next) {
 // ---- 지역 형식: 설정 창 › 환경설정 › 날짜 형식 ----
 const UI_SAMPLE_DAY = new Date(2026, 11, 15, 15, 5)
 /** 이 지역의 날짜 · 시각 보기: 15/12/2026 · 3:05 pm */
-const uiRegionSample = (loc) => { try { return UI_SAMPLE_DAY.toLocaleDateString(loc) + ' · ' + UI_SAMPLE_DAY.toLocaleTimeString(loc, { hour: 'numeric', minute: '2-digit' }) } catch { return '' } }
+const uiRegionSample = (loc) => { try { loc = uiLatn(loc); return UI_SAMPLE_DAY.toLocaleDateString(loc) + ' · ' + UI_SAMPLE_DAY.toLocaleTimeString(loc, { hour: 'numeric', minute: '2-digit' }) } catch { return '' } }
 const uiRegionName = (loc) => { try { const r = loc.split('-')[1]; return (Intl.DisplayNames && r && new Intl.DisplayNames([UI_LOCALE], { type: 'region' }).of(r)) || loc } catch { return loc } }
 /** 고른 지역 형식(null = 브라우저 설정 따르기). 다른 언어용으로 고른 값은 없는 것으로 친다 */
 const uiRegionSaved = () => { const v = lsGet(UI_REGION_KEY, null); return v && uiLocaleBase(v) === UI_LANG && uiLocaleOk(v) ? v : null }

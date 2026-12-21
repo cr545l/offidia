@@ -3469,4 +3469,48 @@ I18N.en = {
   // boot.js
   '편집을 이어가려면 ✏️ 편집을 누르세요': 'Click ✏️ Edit to keep editing',
   '이 파일의 문서 블록(#{id})을 읽을 수 없어 시작 문서를 보여 줍니다. 텍스트 편집기로 JSON을 확인하세요. 이 상태에서는 파일에 연결해도 덮어쓰지 않습니다.': 'Can’t read this file’s document block (#{id}), so a starter document is shown. Check the JSON in a text editor. While in this state, connecting to the file won’t overwrite it.',
+
+  // text-dir.js
+  '왼쪽에서 오른쪽': 'Left to right',
+  '오른쪽에서 왼쪽': 'Right to left',
+  'dir::자동': 'Auto',
+  '글 방향': 'Text direction',
+  '첫 글자로 정합니다': 'Set by the first letter',
+
+  // fonts.js
+  '글꼴': 'Fonts',
+  '글꼴 파일(woff2 · woff · ttf · otf)만 담을 수 있습니다': 'Only font files (woff2 · woff · ttf · otf) can be embedded',
+  '큰 글꼴 파일': 'Large font file',
+  '글꼴 파일 {size}을(를) 이 HTML 파일에 담으면 문서가 그만큼 커지고 저장이 느려집니다. 글꼴은 woff2가 가장 작습니다.': 'Embedding {size} of font files makes this HTML file that much larger and slower to save. woff2 is the smallest font format.',
+  '담기': 'Embed',
+  '‘{name}’은(는) 읽을 수 있는 글꼴 파일이 아닙니다': '‘{name}’ isn’t a readable font file',
+  '글꼴 {n}개를 담았습니다': { one: 'Embedded {n} font file', other: 'Embedded {n} font files' },
+
+  // ai-chat-panel.js
+  '아랍어': 'Arabic',
+  '히브리어': 'Hebrew',
+
+  // settings.js
+  'font::기본': 'Default',
+  '방향 컨트롤 항상 보이기': 'Always show direction controls',
+  '블록 메뉴(⋮⋮)에 “글 방향”을 보여 줍니다. 아랍어 · 히브리어 화면에서는 늘 보입니다.': 'Shows “Text direction” in the block menu (⋮⋮). It’s always shown when the interface is in Arabic or Hebrew.',
+  '블록 메뉴(⋮⋮)에 “글 방향”을 늘 보여 줍니다. 끄면 방향을 정해 둔 블록에서만 보입니다. 아랍어 · 히브리어 글은 켜지 않아도 첫 글자를 보고 오른쪽에서 왼쪽으로 씁니다.': 'Always shows “Text direction” in the block menu (⋮⋮). When off, it appears only on blocks with a direction set. Arabic and Hebrew text is still written right to left based on its first letter.',
+  '설치된 글꼴 {n}개': { one: '{n} installed font', other: '{n} installed fonts' },
+  '설치된 글꼴 불러오기': 'Load installed fonts',
+  '설치된 글꼴 목록을 읽지 못했습니다': 'Couldn’t read the list of installed fonts',
+  '화면 글꼴': 'Interface font',
+  '메뉴 · 사이드바 · 설정 같은 화면의 글꼴입니다.': 'The font for menus, the sidebar, settings and the rest of the interface.',
+  '본문 글꼴': 'Text font',
+  '페이지 글의 글꼴입니다. 문서의 기본 글꼴이나 페이지 스타일(••• › 스타일)을 고른 페이지는 그쪽이 앞섭니다.': 'The font for page text. The document’s default font, or a page style chosen in ••• › Style, takes precedence.',
+  '코드 글꼴': 'Code font',
+  '코드 블록 · 인라인 코드 · 고정폭 페이지의 글꼴입니다.': 'The font for code blocks, inline code and Mono pages.',
+  '문서에 담은 글꼴': 'Embedded fonts',
+  '글꼴 파일(woff2 · woff · ttf · otf)을 이 HTML 파일에 담아 어느 컴퓨터에서 열어도 같은 글꼴로 보이게 합니다. 파일만큼 문서가 커집니다. 다른 사람과 나누려면 글꼴의 라이선스가 담아서 나누기를 허용하는지 확인하세요.': 'Embeds font files (woff2 · woff · ttf · otf) in this HTML file so text looks the same on any computer. The document grows by the size of the files. Before sharing, check that each font’s license allows embedding and redistribution.',
+  '글꼴 파일 추가…': 'Add font files…',
+  '문서 기본 글꼴': 'Document default font',
+  '모든 페이지의 글에 씁니다. 페이지마다 ••• › 스타일에서 다른 글꼴을 고를 수 있습니다.': 'Used for text on every page. Each page can pick a different font in ••• › Style.',
+  '글꼴 이름': 'Font name',
+  '가변 굵기': 'Variable weight',
+  '기울임': 'Italic',
+  '파일 {n}개 · {size} · {styles}': { one: '{n} file · {size} · {styles}', other: '{n} files · {size} · {styles}' },
 }

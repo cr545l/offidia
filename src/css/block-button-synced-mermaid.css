@@ -28,24 +28,24 @@
 /* 동기화 블록(노션처럼): 머리 줄은 테두리 윗변 자리(4px)만 차지한다. 평소에는 테두리도 막대도 없고,
    마우스를 올리면(.grp-hot) 옅은 테두리, 캐럿이 안에 있거나 블록을 고르면(.grp-on) 진한 테두리와 왼쪽 위에 뜬 막대 */
 .blk[data-type=synced]{height:4px;margin:4px 0 0}
-.sync-bar{position:absolute;left:calc(var(--indent,0)*26px - 8px);bottom:calc(100% + 6px);display:flex;align-items:center;gap:1px;padding:3px;border-radius:8px;background:var(--bg);box-shadow:var(--shadow);font-size:12.5px;line-height:1;color:var(--muted);white-space:nowrap;user-select:none;
+.sync-bar{position:absolute;inset-inline-start:calc(var(--indent,0)*26px - 8px);bottom:calc(100% + 6px);display:flex;align-items:center;gap:1px;padding:3px;border-radius:8px;background:var(--bg);box-shadow:var(--shadow);font-size:12.5px;line-height:1;color:var(--muted);white-space:nowrap;user-select:none;
   visibility:hidden;opacity:0;transform:translateY(3px);transition:opacity .12s var(--ease-out,ease),transform .12s var(--ease-out,ease),visibility 0s linear .12s}
 .grp-on>.sync-bar{visibility:visible;opacity:1;transform:none;transition:opacity .12s var(--ease-out,ease),transform .12s var(--ease-out,ease)}
 .sync-bar button{display:inline-flex;align-items:center;gap:5px;height:26px;border:0;background:none;color:inherit;border-radius:5px;padding:0 8px;cursor:pointer;font:inherit}
 .sync-bar button:hover{background:var(--hover);color:var(--fg)}
 .sync-bar .icn{width:14px;height:14px;flex:none}
-.sync-bar .icn.dd{width:12px;height:12px;margin-left:-2px}
+.sync-bar .icn.dd{width:12px;height:12px;margin-inline-start:-2px}
 .sync-bar .sync-tag{color:var(--t-red);font-weight:500}
 .sync-bar .sync-tag:hover{color:var(--t-red)}
 .sync-bar .sync-tag .n{color:var(--muted);font-weight:400}
 .sync-bar .more{padding:0 5px}
 .sync-bar .sep{flex:none;width:1px;height:16px;margin:0 3px;background:var(--line)}
-.grp-frame{position:absolute;z-index:-1;pointer-events:none;top:-2px;bottom:-2px;left:calc(var(--gi,0)*26px - 8px);right:-8px;border:0 solid var(--grp-c,var(--line));border-left-width:1px;border-right-width:1px}
+.grp-frame{position:absolute;z-index:-1;pointer-events:none;top:-2px;bottom:-2px;inset-inline-start:calc(var(--gi,0)*26px - 8px);inset-inline-end:-8px;border:0 solid var(--grp-c,var(--line));border-inline-start-width:1px;border-inline-end-width:1px}
 .grp-sync{--grp-c:color-mix(in srgb,var(--t-red) 40%,transparent)}
 .grp-sync>.grp-frame{opacity:0;transition:opacity .15s var(--ease-out,ease)}
 .grp-sync.grp-hot>.grp-frame,.grp-sync.grp-on>.grp-frame{opacity:1}
 .grp-sync.grp-on{--grp-c:color-mix(in srgb,var(--t-red) 75%,transparent)}
-.grp-sync.grp-on>.grp-frame{border-left-width:2px;border-right-width:2px}
+.grp-sync.grp-on>.grp-frame{border-inline-start-width:2px;border-inline-end-width:2px}
 .grp-tpl{--grp-c:var(--accent)}
 .grp-head>.grp-frame{top:0;border-top-width:1px;border-radius:6px 6px 0 0}
 .grp-last>.grp-frame{bottom:0;border-bottom-width:1px;border-radius:0 0 6px 6px}
@@ -61,7 +61,7 @@ body.editing .blk.grp-sync.grp-last{margin-bottom:10px}
 @keyframes grp-flash{from{background:var(--sel)}to{background:transparent}}
 /* 보기 모드: 동기화 머리 줄과 테두리는 숨긴다(자식은 편집 모드에서도 머리 줄과 같은 깊이로 그린다: renderRange) */
 body:not(.editing) .grp-frame,body:not(.editing) .blk[data-type=synced]{display:none}
-.blk[data-type=code] .mmd-modes{position:absolute;top:5px;left:84px;display:flex;gap:2px}
+.blk[data-type=code] .mmd-modes{position:absolute;top:5px;inset-inline-start:84px;display:flex;gap:2px}
 .mmd-modes button{border:0;background:none;color:var(--faint);padding:2px 6px;border-radius:4px;cursor:pointer;font-size:12px}
 .mmd-modes button:hover{background:var(--hover)}
 .mmd-modes button.on{color:var(--fg);background:var(--hover)}
@@ -70,8 +70,8 @@ body:not(.editing) .grp-frame,body:not(.editing) .blk[data-type=synced]{display:
 .blk[data-mview=preview] .body>.txt{display:none}
 .blk[data-mview=split] .body{display:flex}
 .blk[data-mview=split] .body>.txt{flex:1 1 50%;min-width:0}
-.blk[data-mview=split] .mmd-view{flex:1 1 50%;border-left:1px solid var(--line)}
-.mmd-msg{color:var(--muted);font-size:13px;text-align:left;white-space:pre-wrap}
+.blk[data-mview=split] .mmd-view{flex:1 1 50%;border-inline-start:1px solid var(--line)}
+.mmd-msg{color:var(--muted);font-size:13px;text-align:start;white-space:pre-wrap}
 .mmd-msg.err{color:var(--danger)}
 .mmd-view svg{max-width:100%;height:auto}
 .mmd-svg{font-family:var(--font)}
@@ -92,5 +92,5 @@ body:not(.editing) .grp-frame,body:not(.editing) .blk[data-type=synced]{display:
 .mmd-svg .mframe{fill:none;stroke:var(--muted)}
 .mmd-svg .mtab{fill:var(--callout);stroke:var(--muted)}
 .mmd-svg .mact{fill:var(--callout);stroke:var(--muted)}
-@media (max-width:760px){.blk[data-mview=split] .body{flex-direction:column}.blk[data-mview=split] .mmd-view{border-left:0;border-top:1px solid var(--line);padding-top:16px}}
+@media (max-width:760px){.blk[data-mview=split] .body{flex-direction:column}.blk[data-mview=split] .mmd-view{border-inline-start:0;border-top:1px solid var(--line);padding-top:16px}}
 @media print{.grp-frame,.blk[data-type=synced],.ubtn-cfg,.ubtn-tpl,.mmd-modes{display:none!important}.blk.grp-sync.grp-last{margin-bottom:2px}.mmd-view{overflow:visible}}

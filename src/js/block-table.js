@@ -104,13 +104,14 @@ function tblControls(b, wrap, table) {
     if (!cell) { rz.hidden = true; rzCol = -1; return }
     const w = wrap.getBoundingClientRect(), q = cell.getBoundingClientRect(), t = table.getBoundingClientRect()
     rzCol = x
-    Object.assign(rz.style, { left: q.right - w.left - 4 + 'px', top: t.top - w.top + 'px', height: t.height + 'px' })
+    Object.assign(rz.style, { left: (isRtlEl(table) ? q.left : q.right) - w.left - 4 + 'px', top: t.top - w.top + 'px', height: t.height + 'px' })
     rz.hidden = false
   }
   table.addEventListener('mousemove', (e) => {
     if (tblDragging) return
     const cells = table.rows[0] ? Array.from(table.rows[0].cells) : []
-    const x = cells.findIndex((c) => Math.abs(e.clientX - c.getBoundingClientRect().right) <= 4)
+    const rtl = isRtlEl(table) // 오른쪽에서 왼쪽 화면: 열의 끝 쪽 경계는 왼쪽
+    const x = cells.findIndex((c) => { const q = c.getBoundingClientRect(); return Math.abs(e.clientX - (rtl ? q.left : q.right)) <= 4 })
     if (x >= 0) rzAt(x); else if (!rz.matches(':hover')) rz.hidden = true
   })
   wrap.addEventListener('mouseleave', () => { if (!tblDragging) rz.hidden = true })
@@ -126,12 +127,12 @@ function tblResizeDown(e, id, x, table, follow) {
   const cells = Array.from(table.rows, (r) => r.cells[x]).filter(Boolean)
   if (!cells.length) return
   const orig = cells.map((c) => c.getAttribute('style'))
-  const w0 = Math.round(cells[0].getBoundingClientRect().width), x0 = e.clientX
+  const w0 = Math.round(cells[0].getBoundingClientRect().width), x0 = e.clientX, rtl = isRtlEl(table)
   let w = w0
   tblDragging = true
   document.body.classList.add('tbl-resizing', 'tbl-resizing-col')
   const move = (ev) => {
-    w = Math.round(Math.max(TBL_MIN_W, Math.min(TBL_MAX_W, w0 + ev.clientX - x0)))
+    w = Math.round(Math.max(TBL_MIN_W, Math.min(TBL_MAX_W, w0 + (rtl ? x0 - ev.clientX : ev.clientX - x0))))
     for (const c of cells) Object.assign(c.style, { width: w + 'px', minWidth: w + 'px', maxWidth: w + 'px' })
     follow()
   }
@@ -221,10 +222,11 @@ function tblAddDown(e, id, kind, table, bar) {
     })
     for (let y = nR; y < tr; y++) table.tBodies[0].append(h('tr', { class: 'tbl-new' }, Array.from({ length: tc }, (_, x) => newCell(y, x))))
     const sc = table.closest('.tbl-scroll')
-    if (sc && tc > nC) sc.scrollLeft = sc.scrollWidth // 늘어난 열이 보이게
+    if (sc && tc > nC) sc.scrollLeft = isRtlEl(sc) ? -sc.scrollWidth : sc.scrollWidth // 늘어난 열이 보이게(오른쪽에서 왼쪽이면 끝이 왼쪽)
   }
+  const sx = isRtlEl(table) ? -1 : 1 // 오른쪽에서 왼쪽 화면: 왼쪽으로 끌어야 열이 늘어난다
   const move = (ev) => {
-    const dx = ev.clientX - x0, dy = ev.clientY - y0
+    const dx = sx * (ev.clientX - x0), dy = ev.clientY - y0
     if (!started) {
       if (Math.hypot(dx, dy) < 4) return
       started = tblDragging = true
@@ -284,9 +286,10 @@ function tblHandleDown(e, id, kind, [r, c], table, handle) {
     const rects = (kind === 'row' ? Array.from(table.rows) : Array.from(table.rows[0].cells)).map((x) => x.getBoundingClientRect())
     const t = table.getBoundingClientRect(), pos = kind === 'row' ? ev.clientY : ev.clientX
     let g = rects.length
-    for (let k = 0; k < rects.length; k++) { const q = rects[k]; if (pos < (kind === 'row' ? q.top + q.height / 2 : q.left + q.width / 2)) { g = k; break } }
+    const rtl = kind !== 'row' && isRtlEl(table) // 오른쪽에서 왼쪽 화면: 열은 오른쪽부터 놓인다
+    for (let k = 0; k < rects.length; k++) { const q = rects[k]; if (kind === 'row' ? pos < q.top + q.height / 2 : rtl ? pos > q.left + q.width / 2 : pos < q.left + q.width / 2) { g = k; break } }
     to = g > index ? g - 1 : g
-    const edge = g < rects.length ? (kind === 'row' ? rects[g].top : rects[g].left) : (kind === 'row' ? rects[g - 1].bottom : rects[g - 1].right)
+    const edge = g < rects.length ? (kind === 'row' ? rects[g].top : rtl ? rects[g].right : rects[g].left) : (kind === 'row' ? rects[g - 1].bottom : rtl ? rects[g - 1].left : rects[g - 1].right)
     Object.assign(line.style, kind === 'row' ? { left: t.left + 'px', top: edge - 2 + 'px', width: t.width + 'px', height: '4px' }
       : { left: edge - 2 + 'px', top: t.top + 'px', width: '4px', height: t.height + 'px' })
   }

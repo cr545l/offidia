@@ -4,7 +4,7 @@
 .viewer-zoom-control.active{background:var(--hover)}
 .viewer-zoom-control label{white-space:nowrap}
 .viewer-zoom-control .viewer-zoom-icon{width:18px;height:18px;justify-self:center;color:var(--muted)}
-.viewer-zoom-control output{text-align:right;font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.viewer-zoom-control output{text-align:end;font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted)}
 .viewer-zoom-control input{appearance:none;width:100%;height:28px;margin:0;background:transparent;cursor:pointer}
 .viewer-zoom-control input::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:var(--press)}
 .viewer-zoom-control input::-moz-range-track{height:3px;border-radius:3px;background:var(--press)}
@@ -37,7 +37,7 @@
 .page-cover{position:relative;margin:0;height:30vh;min-height:150px;max-height:300px;overflow:hidden;background:var(--side) center/cover no-repeat;user-select:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .page-cover img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .page-cover .cover-missing{display:grid;place-items:center;height:100%;color:var(--faint);font-size:14px}
-.page-cover .cover-tools{position:absolute;right:16px;bottom:12px;display:flex;gap:1px;opacity:0;transition:opacity .15s;border-radius:5px;overflow:hidden;background:var(--line);box-shadow:var(--shadow)}
+.page-cover .cover-tools{position:absolute;inset-inline-end:16px;bottom:12px;display:flex;gap:1px;opacity:0;transition:opacity .15s;border-radius:5px;overflow:hidden;background:var(--line);box-shadow:var(--shadow)}
 .page-cover:hover .cover-tools,.page-cover.moving .cover-tools{opacity:1}
 .page-cover .cover-tools button{border:0;background:var(--bg);color:var(--muted);font-size:12px;padding:5px 10px;cursor:pointer}
 .page-cover .cover-tools button:hover{color:var(--fg)}
@@ -49,9 +49,11 @@
 .page.f-serif{font-family:Lyon-Text,Georgia,"Noto Serif KR","Nanum Myeongjo",AppleMyungjo,Batang,"바탕",serif}
 html:lang(ja) .page.f-serif{font-family:Lyon-Text,Georgia,"Noto Serif JP","Source Han Serif JP","Hiragino Mincho ProN","Yu Mincho",YuMincho,"MS PMincho","Noto Serif KR","Nanum Myeongjo",AppleMyungjo,Batang,serif}
 html:lang(zh) .page.f-serif{font-family:Lyon-Text,Georgia,"Noto Serif SC","Source Han Serif SC","Songti SC",SimSun,"Noto Serif KR","Nanum Myeongjo",AppleMyungjo,Batang,serif}
+html:lang(ar) .page.f-serif{font-family:Lyon-Text,Georgia,"Noto Naskh Arabic","Times New Roman","Noto Serif KR","Nanum Myeongjo",AppleMyungjo,Batang,serif}
+html:lang(he) .page.f-serif{font-family:Lyon-Text,Georgia,"Noto Serif Hebrew","Times New Roman","Noto Serif KR","Nanum Myeongjo",AppleMyungjo,Batang,serif}
 .page.f-mono{font-family:var(--mono)}
 .page.small-text .blocks,.page.small-text .db-props,.page.small-text .backlinks{font-size:14px}
-.scroller .page.full-width{max-width:none;padding-left:96px;padding-right:96px}
+.scroller .page.full-width{max-width:none;padding-inline-start:96px;padding-inline-end:96px}
 .db-gcard .prev .prev-cover{width:100%;height:100%;background:center/cover no-repeat}
 .lock-badge{border:0;background:none;color:var(--muted);font-size:13px;padding:3px 8px;border-radius:5px;cursor:pointer;white-space:nowrap;flex:none}
 .lock-badge:hover{background:var(--hover)}
@@ -63,10 +65,14 @@ html:lang(zh) .page.f-serif{font-family:Lyon-Text,Georgia,"Noto Serif SC","Sourc
 .menu .pl-fonts button b{font-size:24px;font-weight:500;line-height:1.2;color:var(--fg)}
 .menu .pl-fonts button:hover{background:var(--hover)}
 .menu .pl-fonts button.on,.menu .pl-fonts button.on b{color:var(--accent)}
+/* 문서에 담은 글꼴이 있으면 네 칸씩 줄을 바꾸고 긴 이름은 줄인다 */
+.menu .pl-fonts.many{flex-wrap:wrap}
+.menu .pl-fonts.many button{flex:0 0 calc(25% - 3px);min-width:0}
+.menu .pl-fonts button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .menu .pl-sep{height:1px;background:var(--line);margin:6px 0}
 .menu .pl-stats{padding:8px 14px 4px;font-size:12px;color:var(--muted);line-height:1.75;border-top:1px solid var(--line);margin-top:6px}
 .menu .pl-stats b{font-weight:600;color:var(--fg)}
 .menu .pl-stats .t{color:var(--faint)}
-@media (max-width:760px){.scroller .page.full-width{padding-left:22px;padding-right:22px}}
+@media (max-width:760px){.scroller .page.full-width{padding-inline-start:22px;padding-inline-end:22px}}
 @media print{.page-cover .cover-tools,.page-cover .cover-hint,.lock-badge{display:none!important}.page-cover{height:180px;min-height:0;margin-bottom:12px}.scroller .page.full-width{padding:0}.scroller .page.has-cover{padding-top:0}}
 

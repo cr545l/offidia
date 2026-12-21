@@ -1,6 +1,6 @@
 /* ---- 노션 API 가져오기 (import-notion.js): 시크릿 · 고르기. 칸 · 단계 · 오류 모양은 cloud.css의 것을 함께 쓴다 ---- */
 .ni-form .cl-steps .x-note{margin-top:2px}
-.ni-all{font-size:13px;color:var(--muted);padding:0 12px 0 2px}
+.ni-all{font-size:13px;color:var(--muted);padding-block:0 0;padding-inline:2px 12px}
 .ni-list{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;max-height:38vh;overflow-y:auto;flex:none}
 .ni-item{display:flex;align-items:center;gap:8px;padding:7px 12px;font-size:14px;cursor:pointer;min-width:0}
 .ni-item+.ni-item{border-top:1px solid var(--line)}
@@ -17,7 +17,7 @@
 .ni-again .x-row{margin:0}
 /* offidia 문서에서 가져오기(import-offidia.js): 고르기 나무 — 줄 모양은 위의 ni-list · ni-item */
 .oi-list{max-height:44vh}
-.oi-list .ni-item{padding-left:calc(6px + var(--d,0) * 20px);gap:6px}
+.oi-list .ni-item{padding-inline-start:calc(6px + var(--d,0) * 20px);gap:6px}
 .oi-tw{flex:none;width:18px;height:18px;display:inline-grid;place-items:center;border:0;background:none;color:var(--muted);padding:0;cursor:pointer;border-radius:4px}
 button.oi-tw:hover{background:var(--line)}
 .oi-tw svg{width:14px;height:14px}

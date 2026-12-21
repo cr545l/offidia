@@ -145,7 +145,7 @@ function aiResizeStart(e) {
   if (e.button !== 0 || AC.mode !== 'side') return
   e.preventDefault()
   const x0 = e.clientX, w0 = AC.el.offsetWidth, max = Math.max(320, Math.min(900, innerWidth - 360))
-  const move = (ev) => { AC.w = Math.max(320, Math.min(max, w0 + x0 - ev.clientX)); AC.el.style.setProperty('--ai-w', AC.w + 'px') }
+  const move = (ev) => { AC.w = Math.max(320, Math.min(max, w0 - uiDx(ev.clientX - x0))); AC.el.style.setProperty('--ai-w', AC.w + 'px') } // 오른쪽에서 왼쪽 화면은 패널이 왼쪽
   const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); document.body.classList.remove('db-resizing'); aiSaveUi() }
   document.body.classList.add('db-resizing')
   addEventListener('pointermove', move); addEventListener('pointerup', up)
@@ -189,9 +189,10 @@ function aiHelloEl() {
   const ask = (q) => () => aiSend(q)
   const fill = (q) => () => { AC.p.input.value = q; aiAutosize(); aiPaintSend(); AC.p.input.focus(); AC.p.input.setSelectionRange(q.length, q.length) }
   // 한국어 · 영어 화면: 페이지가 대부분 한국어면 영어로, 아니면 한국어로 옮기자고 한다(언어 이름과 요청 문장은 화면 언어로).
-  // 중국어 · 일본어 화면: 페이지가 이미 그 글자로 쓰였으면 영어로, 아니면 화면 언어로
+  // 중국어 · 일본어 · 아랍어 · 히브리어 화면: 페이지가 이미 그 글자로 쓰였으면 영어로, 아니면 화면 언어로
   const text = cur ? (cur.title || '') + ' ' + (cur.blocks || []).map(blockPlain).join(' ') : ''
-  const own = { zh: [/[\u4e00-\u9fff]/g, tt('중국어')], ja: [/[\u3040-\u30ff\u4e00-\u9fff]/g, tt('일본어')] }[UI_LANG]
+  const own = { zh: [/[\u4e00-\u9fff]/g, tt('중국어')], ja: [/[\u3040-\u30ff\u4e00-\u9fff]/g, tt('일본어')],
+    ar: [/[\u0600-\u06ff\u0750-\u077f]/g, tt('아랍어')], he: [/[\u0590-\u05ff]/g, tt('히브리어')] }[UI_LANG]
   const lang = own ? (aiMostlyIn(text, own[0]) ? tt('영어') : own[1]) : cur && aiMostlyKorean(text) ? tt('영어') : tt('한국어')
   const list = hasText ? [
     sug(svgIcon('text'), tt('이 페이지 요약하기'), ask(tt('이 페이지를 요약해 줘.'))),

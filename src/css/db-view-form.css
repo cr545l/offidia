@@ -11,7 +11,7 @@
 .fm-card.build input:focus{border-bottom-color:var(--accent)}
 .fm-q{border:1px solid var(--line);border-radius:8px;padding:8px 12px 12px;margin:10px 0;background:var(--bg)}
 .fm-qh{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin-bottom:4px}
-.fm-grip{cursor:grab;color:var(--faint);letter-spacing:-2px;padding:2px 6px 2px 2px;border-radius:4px;user-select:none;touch-action:none}
+.fm-grip{cursor:grab;color:var(--faint);letter-spacing:-2px;padding-block:2px 2px;padding-inline:2px 6px;border-radius:4px;user-select:none;touch-action:none}
 .fm-grip:hover{background:var(--hover)}
 .fm-qp{border:0;background:var(--side);border-radius:4px;padding:1px 8px;cursor:pointer;color:var(--muted);display:inline-flex;gap:5px;align-items:center;font-size:13px}
 .fm-qp:hover{background:var(--hover)}
@@ -41,7 +41,7 @@
 .fm-field.err .fm-in{border-color:var(--danger)}
 .fm-err{color:var(--danger);font-size:13px;margin-top:4px}
 .fm-opts{display:flex;flex-direction:column;gap:2px;margin-top:6px;align-items:flex-start}
-.fm-opt{display:inline-flex;gap:8px;align-items:center;border:1px solid transparent;background:none;border-radius:6px;padding:4px 10px 4px 8px;cursor:pointer;max-width:100%}
+.fm-opt{display:inline-flex;gap:8px;align-items:center;border:1px solid transparent;background:none;border-radius:6px;padding-block:4px 4px;padding-inline:8px 10px;cursor:pointer;max-width:100%}
 .fm-opt:hover:not(:disabled){background:var(--hover)}
 .fm-opt.on{border-color:var(--accent);background:var(--sel)}
 .fm-opt:focus-visible,.fm-btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
@@ -63,5 +63,5 @@
 .fm-done .fm-acts{justify-content:center}
 .fm-full{position:fixed;inset:0;z-index:45;background:var(--side);overflow:auto;padding:64px 16px 80px;outline:none}
 .fm-full .fm-card{box-shadow:var(--shadow);border-color:transparent;border-top-color:var(--accent)}
-.fm-close{position:fixed;top:14px;right:20px;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:4px 12px;cursor:pointer;color:var(--muted);z-index:1}
+.fm-close{position:fixed;top:14px;inset-inline-end:20px;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:4px 12px;cursor:pointer;color:var(--muted);z-index:1}
 .fm-close:hover{background:var(--hover)}

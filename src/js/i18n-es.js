@@ -3471,4 +3471,48 @@ I18N.es = {
   // boot.js
   '편집을 이어가려면 ✏️ 편집을 누르세요': 'Haz clic en ✏️ Editar para seguir editando',
   '이 파일의 문서 블록(#{id})을 읽을 수 없어 시작 문서를 보여 줍니다. 텍스트 편집기로 JSON을 확인하세요. 이 상태에서는 파일에 연결해도 덮어쓰지 않습니다.': 'No se puede leer el bloque del documento de este archivo (#{id}), así que se muestra un documento inicial. Revisa el JSON en un editor de texto. En este estado, conectar al archivo no lo sobrescribirá.',
+
+  // text-dir.js
+  '왼쪽에서 오른쪽': 'De izquierda a derecha',
+  '오른쪽에서 왼쪽': 'De derecha a izquierda',
+  'dir::자동': 'Automático',
+  '글 방향': 'Dirección del texto',
+  '첫 글자로 정합니다': 'Según la primera letra',
+
+  // fonts.js
+  '글꼴': 'Fuentes',
+  '글꼴 파일(woff2 · woff · ttf · otf)만 담을 수 있습니다': 'Solo se pueden incrustar archivos de fuente (woff2 · woff · ttf · otf)',
+  '큰 글꼴 파일': 'Archivo de fuente grande',
+  '글꼴 파일 {size}을(를) 이 HTML 파일에 담으면 문서가 그만큼 커지고 저장이 느려집니다. 글꼴은 woff2가 가장 작습니다.': 'Incrustar {size} de archivos de fuente hará que este archivo HTML crezca lo mismo y se guarde más lento. woff2 es el formato de fuente más pequeño.',
+  '담기': 'Incrustar',
+  '‘{name}’은(는) 읽을 수 있는 글꼴 파일이 아닙니다': '‘{name}’ no es un archivo de fuente válido',
+  '글꼴 {n}개를 담았습니다': { one: 'Se incrustó {n} archivo de fuente', other: 'Se incrustaron {n} archivos de fuente' },
+
+  // ai-chat-panel.js
+  '아랍어': 'Árabe',
+  '히브리어': 'Hebreo',
+
+  // settings.js
+  'font::기본': 'Predeterminada',
+  '방향 컨트롤 항상 보이기': 'Mostrar siempre los controles de dirección',
+  '블록 메뉴(⋮⋮)에 “글 방향”을 보여 줍니다. 아랍어 · 히브리어 화면에서는 늘 보입니다.': 'Muestra «Dirección del texto» en el menú del bloque (⋮⋮). Con la interfaz en árabe o hebreo se muestra siempre.',
+  '블록 메뉴(⋮⋮)에 “글 방향”을 늘 보여 줍니다. 끄면 방향을 정해 둔 블록에서만 보입니다. 아랍어 · 히브리어 글은 켜지 않아도 첫 글자를 보고 오른쪽에서 왼쪽으로 씁니다.': 'Muestra siempre «Dirección del texto» en el menú del bloque (⋮⋮). Si está desactivado, solo aparece en los bloques con una dirección fijada. El texto en árabe o hebreo se escribe igualmente de derecha a izquierda según su primera letra.',
+  '설치된 글꼴 {n}개': { one: '{n} fuente instalada', other: '{n} fuentes instaladas' },
+  '설치된 글꼴 불러오기': 'Cargar fuentes instaladas',
+  '설치된 글꼴 목록을 읽지 못했습니다': 'No se pudo leer la lista de fuentes instaladas',
+  '화면 글꼴': 'Fuente de la interfaz',
+  '메뉴 · 사이드바 · 설정 같은 화면의 글꼴입니다.': 'La fuente de los menús, la barra lateral, los ajustes y el resto de la interfaz.',
+  '본문 글꼴': 'Fuente del texto',
+  '페이지 글의 글꼴입니다. 문서의 기본 글꼴이나 페이지 스타일(••• › 스타일)을 고른 페이지는 그쪽이 앞섭니다.': 'La fuente del texto de las páginas. La fuente predeterminada del documento o un estilo de página elegido en ••• › Estilo tienen prioridad.',
+  '코드 글꼴': 'Fuente del código',
+  '코드 블록 · 인라인 코드 · 고정폭 페이지의 글꼴입니다.': 'La fuente de los bloques de código, el código en línea y las páginas Mono.',
+  '문서에 담은 글꼴': 'Fuentes incrustadas',
+  '글꼴 파일(woff2 · woff · ttf · otf)을 이 HTML 파일에 담아 어느 컴퓨터에서 열어도 같은 글꼴로 보이게 합니다. 파일만큼 문서가 커집니다. 다른 사람과 나누려면 글꼴의 라이선스가 담아서 나누기를 허용하는지 확인하세요.': 'Incrusta archivos de fuente (woff2 · woff · ttf · otf) en este archivo HTML para que el texto se vea igual en cualquier equipo. El documento crece lo que ocupen los archivos. Antes de compartirlo, comprueba que la licencia de cada fuente permite incrustarla y redistribuirla.',
+  '글꼴 파일 추가…': 'Añadir archivos de fuente…',
+  '문서 기본 글꼴': 'Fuente predeterminada del documento',
+  '모든 페이지의 글에 씁니다. 페이지마다 ••• › 스타일에서 다른 글꼴을 고를 수 있습니다.': 'Se usa en el texto de todas las páginas. Cada página puede elegir otra fuente en ••• › Estilo.',
+  '글꼴 이름': 'Nombre de la fuente',
+  '가변 굵기': 'Grosor variable',
+  '기울임': 'Cursiva',
+  '파일 {n}개 · {size} · {styles}': { one: '{n} archivo · {size} · {styles}', other: '{n} archivos · {size} · {styles}' },
 }

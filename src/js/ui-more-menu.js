@@ -77,6 +77,8 @@ function blocksToMarkdown(list) {
   return out.join('\n')
 }
 /** 다른 앱에 붙여 넣을 HTML. 이어지는 목록은 <ul>/<ol>로 묶고 들여쓰기는 안쪽 목록으로. */
+/** 내보낼 블록의 dir 속성: 정해 둔 방향, 아니면 글이 오른쪽에서 왼쪽일 때만(왼쪽에서 오른쪽 글의 내보내기는 그대로) */
+const htmlDirAttr = (b) => { const d = TEXT_DIRS.includes(b.dir) ? b.dir : textDirOf(htmlToText(b.html || '')) === 'rtl' ? 'rtl' : ''; return d ? ` dir="${d}"` : '' }
 function blocksToHtml(list) {
   list = flattenBoxes(exportFlatten(list))
   const base = list.length ? Math.min(...list.map(indentOf)) : 0
@@ -95,16 +97,16 @@ function blocksToHtml(list) {
     if (tag) {
       closeTo(ind, tag)
       if (!stack.length || stack[stack.length - 1].ind < ind) { out += `<${tag}>`; stack.push({ tag, ind }) }
-      out += `<li>${b.type === 'todo' ? (b.checked ? '[x] ' : '[ ] ') : ''}${html}</li>`
+      out += `<li${htmlDirAttr(b)}>${b.type === 'todo' ? (b.checked ? '[x] ' : '[ ] ') : ''}${html}</li>`
       continue
     }
     closeTo(-1)
     switch (b.type) {
-      case 'h1': case 'h2': case 'h3': out += `<${b.type}>${html}</${b.type}>`; break
-      case 'quote': out += `<blockquote>${html}</blockquote>`; break
+      case 'h1': case 'h2': case 'h3': out += `<${b.type}${htmlDirAttr(b)}>${html}</${b.type}>`; break
+      case 'quote': out += `<blockquote${htmlDirAttr(b)}>${html}</blockquote>`; break
       case 'callout': { // 안쪽 블록은 상자 안에(가져오기의 wrap이 .kids를 자식 블록으로 읽는다)
         const j = kidsEnd(list, i)
-        out += `<aside>${escapeHtml(iconText(b.icon, '💡'))} ${html}${j > i + 1 ? `<div class="kids">${blocksToHtml(list.slice(i + 1, j))}</div>` : ''}</aside>`
+        out += `<aside${htmlDirAttr(b)}>${escapeHtml(iconText(b.icon, '💡'))} ${html}${j > i + 1 ? `<div class="kids">${blocksToHtml(list.slice(i + 1, j))}</div>` : ''}</aside>`
         i = j - 1
         break
       }
@@ -115,7 +117,7 @@ function blocksToHtml(list) {
       case 'bookmark': case 'video': case 'audio': case 'file': case 'pdf': case 'embed': out += mediaHtml(b); break
       case 'page': { const q = pageById(b.page); out += `<p>📄 ${escapeHtml(q ? q.title || tt('제목 없음') : tt('삭제된 페이지'))}</p>`; break }
       case 'database': { const d = blockDb(b); if (d) out += (d.title ? `<h3>${escapeHtml(d.title)}</h3>` : '') + dbToHtml(d, Array.isArray(b.views) ? b.id : ''); break }
-      default: { const def = BLOCK_DEFS[b.type]; out += def ? (def.html ? def.html(b, list) : '') : `<p>${html}</p>` }
+      default: { const def = BLOCK_DEFS[b.type]; out += def ? (def.html ? def.html(b, list) : '') : `<p${htmlDirAttr(b)}>${html}</p>` }
     }
   }
   closeTo(-1)

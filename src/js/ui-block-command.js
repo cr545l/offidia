@@ -38,7 +38,7 @@ function openBlockCmd() {
   ]
   const rect = row.getBoundingClientRect()
   const input = h('input', { class: 'menu-filter', placeholder: tt('블록 명령 걸러 찾기…'), spellcheck: 'false', 'aria-label': tt('블록 명령') })
-  input.style.left = Math.max(8, Math.min(rect.left, innerWidth - 256)) + 'px'
+  input.style.left = popX(rect, 248) + 'px'
   input.style.top = Math.max(8, Math.min(rect.bottom + 4, innerHeight - 48)) + 'px'
   document.body.append(input)
   const ctx = { input }

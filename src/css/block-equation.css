@@ -2,7 +2,7 @@
 .eq{padding:14px 8px;border-radius:6px;text-align:center;overflow-x:auto;overflow-y:hidden;font-size:1.15em;min-height:24px}
 .editing .eq{cursor:pointer}
 .editing .eq:hover{background:var(--hover)}
-.eq.empty{color:var(--faint);background:var(--callout);font-size:14px;text-align:left;padding:12px 14px}
+.eq.empty{color:var(--faint);background:var(--callout);font-size:14px;text-align:start;padding:12px 14px}
 .imath{border-radius:3px;padding:0 1px}
 .editing .imath{cursor:pointer}
 .editing .imath:hover{background:var(--hover)}

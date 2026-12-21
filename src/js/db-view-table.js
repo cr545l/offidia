@@ -81,7 +81,8 @@ function startResize(e, dbId, viewId, propId, th) {
   const cells = root.querySelectorAll(`:is(.db-th, .db-td, .db-tf)[data-prop="${CSS.escape(propId)}"]`)
   const orig = Array.from(cells, (c) => c.style.width)
   let w = w0
-  const move = (ev) => { w = Math.max(60, Math.min(800, w0 + ev.clientX - x0)); for (const c of cells) c.style.width = w + 'px' }
+  const rtl = isRtlEl(root) // 오른쪽에서 왼쪽 화면: 열의 끝 쪽 경계는 왼쪽
+  const move = (ev) => { w = Math.max(60, Math.min(800, w0 + (rtl ? x0 - ev.clientX : ev.clientX - x0))); for (const c of cells) c.style.width = w + 'px' }
   const up = () => {
     window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up)
     document.body.classList.remove('db-resizing')

@@ -14,6 +14,7 @@ function openBlockMenu(anchor) {
     { label: tt('위로 이동'), icon: '↑', hint: 'Ctrl+Shift+↑', action: () => moveSelection(-1) },
     { label: tt('아래로 이동'), icon: '↓', hint: 'Ctrl+Shift+↓', action: () => moveSelection(1) },
     { label: tt('색'), icon: '🎨', hint: tt('글자 색 · 배경 색'), action: () => openMenu(rect, colorItems((c) => setBlockColor(selHeads(), c)), { keyboard: true }) },
+    ...textDirMenuItems(heads, rect),
     { label: tt('댓글'), icon: '💬', hint: 'Ctrl+Shift+M', action: () => cmOpenForBlock(selHeads()[0]) },
     { label: tt('블록 링크 복사'), icon: '🔗', action: copyBlockLink },
     { label: tt('옮기기'), icon: '↪', hint: tt('다른 페이지로'), action: () => openMoveTo(rect) },

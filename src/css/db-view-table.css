@@ -1,25 +1,25 @@
 /* 표 */
-.db-table{overflow-x:auto;margin-left:-26px;padding-bottom:2px}
-.db-table>.db-add-row,.db-table>.db-load-row,.db-table>.db-count,.db-table>.db-empty{margin-left:26px}
+.db-table{overflow-x:auto;margin-inline-start:-26px;padding-bottom:2px}
+.db-table>.db-add-row,.db-table>.db-load-row,.db-table>.db-count,.db-table>.db-empty{margin-inline-start:26px}
 .db-tr{display:flex;position:relative;width:fit-content;min-width:100%}
 .db-thead{color:var(--muted)}
 .db-thead::after{content:'';flex:1;border-bottom:1px solid var(--line)}
-.db-gut{flex:none;width:26px;position:sticky;left:0;z-index:3;background:var(--bg)}
-.db-th,.db-td{flex:none;min-height:34px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 8px;position:relative}
+.db-gut{flex:none;width:26px;position:sticky;inset-inline-start:0;z-index:3;background:var(--bg)}
+.db-th,.db-td{flex:none;min-height:34px;border-inline-end:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 8px;position:relative}
 .db-td{overflow:hidden}
-.db-tr>.db-th:last-child,.db-tr>.db-td:last-child{border-right:0}
+.db-tr>.db-th:last-child,.db-tr>.db-td:last-child{border-inline-end:0}
 .db-th{display:flex;align-items:center;gap:6px;white-space:nowrap;user-select:none;min-width:0}
 .editing .db-th{cursor:pointer}
 .editing .db-th:hover{background:var(--hover)}
 .db-th .pi,.db-prop .k .pi,.dbpop .pi{font-size:12px;color:var(--faint);width:16px;text-align:center;flex:none}
 .db-th .pn{overflow:hidden;text-overflow:ellipsis;min-width:0}
 /* 속성 설명(이슈 #29): 이름 뒤 옅은 ⓘ. 마우스를 올리면 말풍선(propDescMark), 보기 모드에서는 눌러도 뜬다 */
-.db-th .pdi,.db-prop .k .pdi{flex:none;display:inline-grid;place-items:center;margin-left:-2px;color:var(--faint)}
+.db-th .pdi,.db-prop .k .pdi{flex:none;display:inline-grid;place-items:center;margin-inline-start:-2px;color:var(--faint)}
 .db-th .pdi .icn,.db-prop .k .pdi .icn,.tl-c .pdi .icn{width:12px;height:12px}
-.tl-c .pdi{display:inline-grid;vertical-align:-1px;margin-left:4px;color:var(--faint)}
-.db-th.add{width:44px;border-right:0;justify-content:center;color:var(--faint);cursor:pointer;font-size:16px}
+.tl-c .pdi{display:inline-grid;vertical-align:-1px;margin-inline-start:4px;color:var(--faint)}
+.db-th.add{width:44px;border-inline-end:0;justify-content:center;color:var(--faint);cursor:pointer;font-size:16px}
 .db-table>.db-add-row{width:fit-content}
-.db-th .rz{position:absolute;right:-4px;top:0;bottom:0;width:8px;cursor:col-resize;z-index:2}
+.db-th .rz{position:absolute;inset-inline-end:-4px;top:0;bottom:0;width:8px;cursor:col-resize;z-index:2}
 .db-th .rz:hover{background:var(--accent);opacity:.45}
 body.db-resizing,body.db-resizing *{cursor:col-resize!important;user-select:none!important}
 .db-td{white-space:nowrap;text-overflow:ellipsis;line-height:22px}
@@ -32,18 +32,18 @@ body.db-resizing,body.db-resizing *{cursor:col-resize!important;user-select:none
    제목이 그 앞에서 말줄임(…)으로 줄어든다. 편집 중에는 칸 전체가 입력 칸 하나로 바뀐다(editCell). */
 .db-td.title{display:flex;align-items:center}
 .db-td.title>.tv{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.db-td .db-open{flex:none;margin-left:auto;display:none;border:1px solid var(--line);background:var(--bg);border-radius:4px;font-size:12px;line-height:20px;padding:0 6px;color:var(--muted);cursor:pointer;font-weight:400}
+.db-td .db-open{flex:none;margin-inline-start:auto;display:none;border:1px solid var(--line);background:var(--bg);border-radius:4px;font-size:12px;line-height:20px;padding:0 6px;color:var(--muted);cursor:pointer;font-weight:400}
 .db-tr:hover .db-td .db-open{display:block}
-.db-tr:hover .db-td.title>.tv{margin-right:6px}
+.db-tr:hover .db-td.title>.tv{margin-inline-end:6px}
 .db-td .db-open:hover{background:var(--hover)}
 /* 줄바꿈 칸: 올릴 때마다 제목이 다시 줄바꿈되어 행 높이가 흔들리지 않게, 단추 자리를 늘 비워 두고 보이기만 바꾼다 */
 .db-td.title.wrapped{align-items:flex-start}
-.db-td.title.wrapped>.tv{margin-right:6px}
+.db-td.title.wrapped>.tv{margin-inline-end:6px}
 .db-td.title.wrapped>.db-open{display:block;visibility:hidden}
 .db-tr:hover .db-td.title.wrapped>.db-open{visibility:visible}
 /* 가로로 잘린 제목 열에서는 보이는 오른쪽 경계 안으로 열기 단추를 당긴다. */
-@media screen{.db-tr:hover .db-td.title,.db-td.title.wrapped{padding-right:calc(8px + var(--db-title-clip,0px))}}
-.db-td.t-number{text-align:right;font-variant-numeric:tabular-nums}
+@media screen{.db-tr:hover .db-td.title,.db-td.title.wrapped{padding-inline-end:calc(8px + var(--db-title-clip,0px))}}
+.db-td.t-number{text-align:end;font-variant-numeric:tabular-nums}
 .db-td input[type=checkbox],.db-prop input[type=checkbox],.db-card input[type=checkbox],.db-gcard input[type=checkbox]{width:16px;height:16px;margin:0;vertical-align:middle;accent-color:var(--accent);pointer-events:none}
 .db-rh{display:grid;place-items:center;color:transparent;cursor:grab;font-size:12px;letter-spacing:-2px;border-radius:4px;user-select:none;touch-action:none}
 .db-tr:hover .db-rh{color:var(--faint)}
@@ -55,7 +55,7 @@ body.db-resizing,body.db-resizing *{cursor:col-resize!important;user-select:none
 .db :is(.db-td,.tl-c).title.editing-cell>.db-open{display:block;visibility:visible;position:absolute;top:50%;right:calc(8px + var(--db-title-clip,0px));transform:translateY(-50%);opacity:0;pointer-events:none;transition:opacity .12s}
 .db :is(.db-td,.tl-c).title.editing-cell.open-near>.db-open{opacity:1;pointer-events:auto}
 @media (hover:none){
-  .db :is(.db-td,.tl-c).title.editing-cell>.db-open{position:static;transform:none;margin-left:6px;opacity:1;pointer-events:auto}
+  .db :is(.db-td,.tl-c).title.editing-cell>.db-open{position:static;transform:none;margin-inline-start:6px;opacity:1;pointer-events:auto}
   .db :is(.db-td,.tl-c).title.editing-cell>.db-cell-input{min-width:0}
 }
 /* 큰 표: 화면 밖의 행은 배치·그리기를 건너뛴다(행 3000개 표에서 커밋마다 300ms 넘던 레이아웃이 20ms 아래로).
@@ -66,7 +66,7 @@ body.db-resizing,body.db-resizing *{cursor:col-resize!important;user-select:none
 .db-table.has-wrap .db-tr[data-row]>.db-td{height:auto}
 .db-td.wrapped{white-space:normal;overflow-wrap:anywhere}
 .db-td.wrapped :is(.pills,.db-files){flex-wrap:wrap}
-.db-table .frozen{position:sticky;left:calc(26px + var(--freeze-left));z-index:2;background:var(--bg)}
-.db-table.selable .frozen{left:calc(48px + var(--freeze-left))}
+.db-table .frozen{position:sticky;inset-inline-start:calc(26px + var(--freeze-left));z-index:2;background:var(--bg)}
+.db-table.selable .frozen{inset-inline-start:calc(48px + var(--freeze-left))}
 .db-table .db-tr>.frozen{box-shadow:inset 0 0 0 100vmax transparent}
 .db-table .db-tr.sel>.frozen{background:var(--bg);box-shadow:inset 0 0 0 100vmax var(--sel)}

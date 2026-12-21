@@ -2,7 +2,7 @@
 .icn{width:1.15em;height:1.15em;flex:none;display:inline-block;vertical-align:-.21em;overflow:visible}
 .icn.tri{fill:currentColor;stroke-width:1.6} /* 토글 삼각형: 속을 채운 둥근 삼각형 */
 /* 단추 글 앞 아이콘 칸(ico · withIcon): 폭이 고정이라 여러 줄의 글자가 한 세로줄에서 시작한다 */
-.bi{display:inline-flex;align-items:center;justify-content:center;width:1.25em;margin-right:.45em;flex:none;vertical-align:-.2em}
+.bi{display:inline-flex;align-items:center;justify-content:center;width:1.25em;margin-inline-end:.45em;flex:none;vertical-align:-.2em}
 .bi .icn{vertical-align:0}
 /* 팝오버 동작 목록은 노션처럼 아이콘을 글보다 옅게 */
 .dbpop .pb:not(.danger) .bi,.menu .bi{color:var(--muted)}
@@ -13,7 +13,7 @@
 .menu .item .ic .icn{width:18px;height:18px}
 .menu .item.danger .ic{color:inherit}
 .menu .item .lb{flex:1;min-width:0}
-.menu .item .mk{flex:none;display:grid;place-items:center;color:var(--fg);padding-left:6px}
+.menu .item .mk{flex:none;display:grid;place-items:center;color:var(--fg);padding-inline-start:6px}
 .menu .item .mk .icn{width:16px;height:16px}
 .menu .item.off{opacity:.45;cursor:default}
 /* 슬래시 메뉴: 설명이 붙는 큰 목록이라 아이콘을 상자에 담는다(노션처럼) */
@@ -21,7 +21,8 @@
 .menu-slash .item .ic .icn{width:18px;height:18px}
 /* 고르기 칸(ui-select.js)을 펼친 목록 · 닫힌 칸의 아이콘 */
 .menu-sel{z-index:125}
-select.has-ic{background-image:var(--sel-ic)!important;background-repeat:no-repeat!important;background-position:8px 50%!important;background-size:16px 16px!important;padding-left:30px!important}
+select.has-ic{background-image:var(--sel-ic)!important;background-repeat:no-repeat!important;background-position:8px 50%!important;background-size:16px 16px!important;padding-inline-start:30px!important}
+select.has-ic:dir(rtl){background-position:right 8px center!important}
 
 /* 사이드바 */
 .side-btn .si{width:18px;height:18px;display:grid;place-items:center;color:var(--muted)}
@@ -63,14 +64,14 @@ select.has-ic{background-image:var(--sel-ic)!important;background-repeat:no-repe
 
 /* 서식 막대 */
 .fmtbar button .icn{width:16px;height:16px;vertical-align:-3px}
-.fmtbar button .icn.dd{width:12px;height:12px;margin-left:3px;vertical-align:-1px;opacity:.7}
+.fmtbar button .icn.dd{width:12px;height:12px;margin-inline-start:3px;vertical-align:-1px;opacity:.7}
 .db-sbox span{display:grid;place-items:center}
 .db-sbox span .icn,.db-tools .db-auto .icn{width:16px;height:16px}
 .db-tools .db-auto{display:inline-flex;align-items:center;gap:3px}
 /* 페이지 토론의 댓글 칸: 자리표시 글 앞 아이콘 */
 .cm-compose.has-ic{position:relative}
-.cm-compose .cm-ic{position:absolute;left:9px;top:8px;display:grid;color:var(--faint);pointer-events:none}
+.cm-compose .cm-ic{position:absolute;inset-inline-start:9px;top:8px;display:grid;color:var(--faint);pointer-events:none}
 .cm-compose .cm-ic .icn{width:16px;height:16px}
-.cm-compose.has-ic .cm-input{padding-left:32px}
+.cm-compose.has-ic .cm-input{padding-inline-start:32px}
 .cm-compose.has-ic:focus-within .cm-ic{opacity:0}
-.cm-compose.has-ic:focus-within .cm-input{padding-left:8px}
+.cm-compose.has-ic:focus-within .cm-input{padding-inline-start:8px}

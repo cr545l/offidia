@@ -80,7 +80,7 @@ function placeLinkPop(el, a, y) {
   document.body.append(el)
   const w = el.offsetWidth, ht = el.offsetHeight
   const top = r.bottom + 4 + ht > innerHeight - 8 ? r.top - ht - 4 : r.bottom + 4
-  el.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, r.left))) + 'px'
+  el.style.left = Math.round(popX(r, w)) + 'px'
   el.style.top = Math.round(Math.max(8, top)) + 'px'
 }
 const linkEditable = (a) => { const ed = editableOf(a); return S.mode === 'edit' && !pageLocked() && ed && ed.isContentEditable ? ed : null }

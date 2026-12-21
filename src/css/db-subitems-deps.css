@@ -1,20 +1,20 @@
 /* 하위 항목 · 종속성 */
 .db-sub-ind{display:inline-block;flex:none;height:1px;vertical-align:middle}
-.db-sub-tg{display:inline-block;border:0;background:none;color:var(--faint);border-radius:4px;width:20px;height:20px;padding:0;margin-right:2px;font-size:12px;line-height:20px;flex:none;vertical-align:middle;text-align:center}
+.db-sub-tg{display:inline-block;border:0;background:none;color:var(--faint);border-radius:4px;width:20px;height:20px;padding:0;margin-inline-end:2px;font-size:12px;line-height:20px;flex:none;vertical-align:middle;text-align:center}
 button.db-sub-tg{cursor:pointer}
 button.db-sub-tg:hover{background:var(--hover);color:var(--fg)}
 .db-sub-tg.none{opacity:0}
 .db-tr:hover .db-sub-tg.none,.db-li:hover .db-sub-tg.none,.db-sub-tg.none:focus-visible{opacity:.55}
 .db-tr.sub-ghost>.db-td,.db-li.sub-ghost,.tl-row.sub-ghost .tl-c,.tl-row.sub-ghost .tl-barx{opacity:.5}
 .db-tr.sub-drop>.db-td{background:color-mix(in srgb,var(--accent) 16%,var(--bg))}
-.db-sub-add{color:var(--faint);font-size:13px;padding:5px 8px 5px calc(30px + var(--sd,0)*18px);cursor:pointer;user-select:none;position:sticky;left:0;width:fit-content;border-radius:4px}
-.db-table .db-sub-add{padding-left:calc(58px + var(--sd,0)*18px)}
-.db-table.selable .db-sub-add{padding-left:calc(80px + var(--sd,0)*18px)}
+.db-sub-add{color:var(--faint);font-size:13px;padding-block:5px 5px;padding-inline:calc(30px + var(--sd,0)*18px) 8px;cursor:pointer;user-select:none;position:sticky;inset-inline-start:0;width:fit-content;border-radius:4px}
+.db-table .db-sub-add{padding-inline-start:calc(58px + var(--sd,0)*18px)}
+.db-table.selable .db-sub-add{padding-inline-start:calc(80px + var(--sd,0)*18px)}
 .db-sub-add:hover{background:var(--hover);color:var(--muted)}
 .sub-badge{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .sub-badge .bar{display:inline-block;width:44px;height:4px;border-radius:2px;background:var(--line);overflow:hidden}
 .sub-badge .bar b{display:block;height:100%;background:var(--t-green)}
-.db-blocked{margin-left:5px;font-size:12px;cursor:help}
+.db-blocked{margin-inline-start:5px;font-size:12px;cursor:help}
 .db-hier .v{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
 .db-hier .k{cursor:default}
 .db-hier .dn{color:var(--muted)}

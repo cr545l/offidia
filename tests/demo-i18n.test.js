@@ -145,16 +145,49 @@ withDoc('demo-edited.html', DOC.replace('단순한 것이 오래 간다.', '단�
       ok(!T.errs.length, 'ja: no console errors', T.errs)
       await T.ctx.close()
     }
+    // ---- 아랍어 · 히브리어(오른쪽에서 왼쪽 화면, 이슈 #36): 옮긴 데모 · 그림 · CSV · /명령, 데모 문단은 오른쪽에서 왼쪽으로 판정된다 ----
+    for (const [locale, lang, want, fxWord, hero, avatar, person] of [
+      ['ar-EG', 'ar', ['عرض offidia التوضيحي', 'البدء', 'البدء — عرض offidia التوضيحي', false], /تجاوز المنتصف|تمت المراجعة/, 'ملاحظات في ملف واحد', '>س<', 'سما الخطيب'],
+      ['he-IL', 'he', ['הדגמת offidia', 'צעדים ראשונים', 'צעדים ראשונים — הדגמת offidia', false], /מעל החצי|אושר/, 'פתקים בקובץ אחד', '>נ<', 'נועה כהן'],
+    ]) {
+      const T = await open('demo.html', locale)
+      eq(`${lang}: 데모를 옮긴다`, await T.ev('[S.doc.title, S.doc.pages[0].title, document.title, dirty()]'), want)
+      eq(`${lang}: 화면은 오른쪽에서 왼쪽`, await T.ev('[document.documentElement.lang, document.documentElement.dir]'), [lang, 'rtl'])
+      const left = await T.ev('(docText(S.doc).match(/.{0,30}[가-힣]+.{0,30}/g) || []).slice(0, 8)')
+      ok(!left.length, `${lang}: 옮긴 문서 전체에 한글이 없다`, left)
+      const fx = JSON.parse(await T.ev(FX))
+      eq(`${lang}: 수식(prop 이름을 옮긴 식)의 숫자는 한국어와 같다`, fx.map((col) => col.map((v) => (v != null && /^[\d.]+$/.test(v) ? v : typeof v))), fxKo.map((col) => col.map((v) => (v != null && /^[\d.]+$/.test(v) ? v : typeof v))))
+      ok(fx.flat().some((v) => fxWord.test(v)), `${lang}: 수식의 글도 옮긴다`, fx)
+      eq(`${lang}: 옮긴 제목 서식 예시도 서식째 보인다`, await T.ev(RICH), [true, true, true, true, true])
+      const asset = await T.ev(`[decodeURIComponent(escape(atob(S.doc.assets['img-hero'].split(',')[1]))), decodeURIComponent(escape(atob(S.doc.assets['avatar-1'].split(',')[1]))), decodeURIComponent(escape(atob(S.doc.assets['file-csv'].split(',')[1])))]`)
+      ok(asset[0].includes(hero) && asset[1].includes(avatar) && asset[2].includes(person) && asset[2].startsWith('\ufeff') && !HANGUL.test(asset.join('')), `${lang}: 글자가 든 그림 · CSV도 그 언어판으로 바꾼다`, asset[0].slice(-120))
+      const slash = await T.ev(`(() => { const t = JSON.stringify(S.doc); return [...new Set((t.match(/<code>\\/[^<]+<\\/code>/g) || []).map((c) => c.slice(7, -7)))] })()`)
+      const notFound = await T.ev(`${JSON.stringify(slash)}.filter((q) => !slashItems(q, {}).some((it) => !it.section))`)
+      ok(slash.length > 15 && !notFound.length, `${lang}: 시작 문서의 /명령을 그 언어의 슬래시 메뉴가 찾는다`, { slash, notFound })
+      const bad = [], ltr = []
+      for (const id of ['p-start', 'p-demo', 'p-dm-proj', 'p-dm-tasks', 'p-help-page', 'p-look-title', 'p-help-db', 'p-help-keys']) {
+        await T.page.evaluate((id) => { location.hash = '#p/' + id }, id)
+        await T.page.waitForTimeout(250)
+        const lines = (await T.page.evaluate(() => document.body.innerText)).split('\n').filter((l) => HANGUL.test(l))
+        if (lines.length) bad.push([id, lines.slice(0, 3)])
+        // 글 블록(코드 · 수식 빼고)은 첫 글자로 오른쪽에서 왼쪽이 된다: 왼쪽에서 오른쪽으로 판정된 블록이 없어야 한다
+        ltr.push(...(await T.page.evaluate(() => [...document.querySelectorAll('.page .blocks .blk[data-dir-auto][dir="ltr"]')].map((b) => b.textContent.slice(0, 40)))).map((t) => id + ': ' + t))
+      }
+      ok(!bad.length, `${lang}: 데모 페이지 화면에 한글이 없다`, bad)
+      ok(!ltr.length, `${lang}: 데모의 글 블록은 모두 오른쪽에서 왼쪽`, ltr)
+      ok(!T.errs.length, `${lang}: no console errors`, T.errs)
+      await T.ctx.close()
+    }
     // ---- 호스팅 데모도 브라우저 언어로 열린다(“브라우저 설정 따르기”) ----
     for (const file of ['hosted.html', 'hosted-old.html']) {
       const got = []
-      for (const locale of ['ko-KR', 'ja-JP', 'zh-CN', 'es-ES', 'fr-FR', 'de-DE']) {
+      for (const locale of ['ko-KR', 'ja-JP', 'zh-CN', 'es-ES', 'fr-FR', 'ar-EG', 'he-IL', 'de-DE']) {
         const T = await open(file, locale)
         got.push([locale, ...(await T.ev('[UI_LANG, S.doc.pages[0].title]'))])
         await T.ctx.close()
       }
       eq(`${file}: 호스팅 데모는 브라우저 언어로(모르는 언어는 영어)`, got,
-        [['ko-KR', 'ko', '시작하기'], ['ja-JP', 'ja', 'はじめに'], ['zh-CN', 'zh', '快速上手'], ['es-ES', 'es', 'Primeros pasos'], ['fr-FR', 'fr', 'Premiers pas'], ['de-DE', 'en', 'Getting started']])
+        [['ko-KR', 'ko', '시작하기'], ['ja-JP', 'ja', 'はじめに'], ['zh-CN', 'zh', '快速上手'], ['es-ES', 'es', 'Primeros pasos'], ['fr-FR', 'fr', 'Premiers pas'], ['ar-EG', 'ar', 'البدء'], ['he-IL', 'he', 'צעדים ראשונים'], ['de-DE', 'en', 'Getting started']])
     }
     {
       // 언어를 영어로 골랐다가 “브라우저 설정 따르기”를 고르면 한국어 브라우저에서는 한국어로 돌아온다.

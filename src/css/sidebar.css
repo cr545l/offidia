@@ -1,21 +1,21 @@
 /* ---- sidebar ---- */
-.sidebar{position:relative;width:var(--side-w,250px);flex:none;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;font-size:14px}
+.sidebar{position:relative;width:var(--side-w,250px);flex:none;background:var(--side);border-inline-end:1px solid var(--line);display:flex;flex-direction:column;min-height:0;font-size:14px}
 body.side-hidden .sidebar{display:none}
 /* 접힌 사이드바 엿보기: 왼쪽 끝이나 사이드바 단추에 마우스를 올리면 본문 위에 떠서 나온다(view-shell.js sidePeekInit).
    빠져 들어가는 동안(mo-peek-leaving)은 그려 두기만 하고 누를 수 없다 */
-body.side-hidden.side-peek .sidebar,body.side-hidden .sidebar.mo-peek-leaving{display:flex;position:fixed;top:0;left:0;bottom:0;z-index:40;box-shadow:var(--shadow)}
+body.side-hidden.side-peek .sidebar,body.side-hidden .sidebar.mo-peek-leaving{display:flex;position:fixed;top:0;inset-inline-start:0;bottom:0;z-index:40;box-shadow:var(--shadow)}
 .sidebar.mo-peek-leaving{pointer-events:none}
-.side-header{height:46px;flex:none;display:flex;align-items:center;gap:4px;padding:0 8px 0 46px}
+.side-header{height:46px;flex:none;display:flex;align-items:center;gap:4px;padding-block:0 0;padding-inline:46px 8px}
 .side-header>.tb-btn{position:relative;display:grid;place-items:center;width:30px;height:28px;padding:0;color:var(--muted)}
 .side-header>.tb-btn:hover{color:var(--fg)}
 .menu.side-new-menu{min-width:180px}
 /* 너비 손잡이: 오른쪽 경계선 위. 끌면 너비가 바뀌고, 왼쪽 끝 가까이 끌거나 누르기만 하면 접힌다(view-shell.js sideRzDown) */
-.side-rz{position:absolute;top:0;bottom:0;right:-4px;width:8px;z-index:6;cursor:col-resize;touch-action:none}
-.side-rz::after{content:'';position:absolute;top:0;bottom:0;left:3px;width:2px;background:transparent;transition:background-color .12s}
+.side-rz{position:absolute;top:0;bottom:0;inset-inline-end:-4px;width:8px;z-index:6;cursor:col-resize;touch-action:none}
+.side-rz::after{content:'';position:absolute;top:0;bottom:0;inset-inline-start:3px;width:2px;background:transparent;transition:background-color .12s}
 .side-rz:hover::after,body.side-resizing .side-rz::after{background:var(--press)}
 body.side-resizing,body.side-resizing *{cursor:col-resize!important;-webkit-user-select:none!important;user-select:none!important}
 body.side-resizing iframe{pointer-events:none}
-.ws{display:flex;align-items:center;gap:6px;flex:none;padding:6px 8px 6px 14px;border-top:1px solid var(--line);font-weight:600}
+.ws{display:flex;align-items:center;gap:6px;flex:none;padding-block:6px 6px;padding-inline:14px 8px;border-top:1px solid var(--line);font-weight:600}
 .ws .ws-icon{flex:none;width:22px;height:22px;margin:-1px;padding:0;border:0;border-radius:4px;background:none;color:var(--fg);display:grid;place-items:center;font-size:18px;line-height:1;cursor:pointer}
 .ws .ws-icon:disabled{cursor:default}
 .ws .ws-icon:not(:disabled):hover{background:var(--hover)}
@@ -30,16 +30,16 @@ body.side-resizing iframe{pointer-events:none}
 .ws .ws-name[contenteditable="plaintext-only"]{flex:1;cursor:text;padding-inline:6px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--accent);outline:none}
 .ws .ws-caret{width:14px;height:14px;flex:none;pointer-events:none;color:var(--muted)}
 .ws .ws-name[contenteditable="plaintext-only"] + .ws-caret{display:none}
-.ws-actions{display:flex;flex:none;gap:2px;margin-left:auto}
+.ws-actions{display:flex;flex:none;gap:2px;margin-inline-start:auto}
 .ws-actions>.tb-btn{display:grid;place-items:center;width:26px;height:28px;padding:0;color:var(--muted)}
 .ws-actions>.tb-btn .icn{width:16px;height:16px}
 .menu.doc-menu{max-width:calc(100vw - 16px);max-height:min(75vh,560px);border:1px solid var(--line)}
-.side-btn{display:flex;align-items:center;gap:8px;margin:0 6px;padding:5px 8px;border:0;background:none;border-radius:5px;cursor:pointer;color:var(--muted);text-align:left;width:calc(100% - 12px)}
+.side-btn{display:flex;align-items:center;gap:8px;margin:0 6px;padding:5px 8px;border:0;background:none;border-radius:5px;cursor:pointer;color:var(--muted);text-align:start;width:calc(100% - 12px)}
 .side-btn:hover{background:var(--hover)}
 /* 구획(즐겨찾기 · 최근 · 페이지): 한 스크롤 안에 선다(sidebar-sections.js). 머리 줄은 노션처럼 마우스를 올리면 바탕이 깔리고
    이름 옆에 접힘 화살표, 오른쪽 끝에 ↗(라이브러리) · •••(구획 메뉴) · +(새 페이지)가 나온다. 머리를 누르면 접고 편다 */
 .side-scroll{flex:1;min-height:0;overflow:auto;padding:0 6px 12px;user-select:none}
-.side-label{display:flex;align-items:center;gap:4px;height:30px;margin-top:10px;padding:0 4px 0 8px;border-radius:5px;font-size:12px;font-weight:600;color:var(--faint);cursor:pointer}
+.side-label{display:flex;align-items:center;gap:4px;height:30px;margin-top:10px;padding-block:0 0;padding-inline:8px 4px;border-radius:5px;font-size:12px;font-weight:600;color:var(--faint);cursor:pointer}
 .side-label:hover,.side-label:has([aria-expanded="true"].sl-menu){background:var(--hover);color:var(--muted)}
 .side-label .sl-name{display:flex;align-items:center;gap:5px;min-width:0;height:100%;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer;white-space:nowrap}
 .side-label .sl-name:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:4px}
@@ -47,17 +47,17 @@ body.side-resizing iframe{pointer-events:none}
 .side-label .fold .icn{width:12px;height:12px;transition:transform .16s var(--ease-out,ease)}
 .side-label .fold.shut .icn{transform:rotate(-90deg)}
 .side-label:hover .fold,.side-label:has([aria-expanded="true"].sl-menu) .fold,.side-label .sl-name:focus-visible .fold{opacity:1}
-.side-label .sl-a{display:flex;align-items:center;gap:2px;margin-left:auto;opacity:0;pointer-events:none}
+.side-label .sl-a{display:flex;align-items:center;gap:2px;margin-inline-start:auto;opacity:0;pointer-events:none}
 .side-label:hover .sl-a,.side-label:has(:focus-visible) .sl-a,.side-label:has([aria-expanded="true"].sl-menu) .sl-a{opacity:1;pointer-events:auto}
 @media (hover:none){.side-label .sl-a{opacity:1;pointer-events:auto}}
 .side-label .sl-a button{display:grid;place-items:center;border:0;background:none;width:22px;height:22px;border-radius:4px;cursor:pointer;color:var(--muted);padding:0}
 .side-label .sl-a button:hover{background:var(--press);color:var(--fg)}
 .side-label .sl-a .icn{width:16px;height:16px}
 /* 표시 개수를 넘은 구획 끝의 "더 보기" 줄(라이브러리로) */
-.side-more{display:flex;align-items:center;gap:2px;height:30px;border-radius:5px;cursor:pointer;color:var(--faint);padding:0 4px 0 2px;font-size:13px}
+.side-more{display:flex;align-items:center;gap:2px;height:30px;border-radius:5px;cursor:pointer;color:var(--faint);padding-block:0 0;padding-inline:2px 4px;font-size:13px}
 .side-more:hover{background:var(--hover);color:var(--muted)}
 .side-more .tw{width:20px;flex:none}
-.side-more .ti{width:20px;flex:none;display:grid;place-items:center;margin-right:6px}
+.side-more .ti{width:20px;flex:none;display:grid;place-items:center;margin-inline-end:6px}
 .side-more .ti .icn{width:16px;height:16px}
 .side-more .tt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tree{user-select:none}
@@ -67,12 +67,12 @@ body.side-resizing iframe{pointer-events:none}
 .tree-ghost .ti :is(.emo,.icon-img,.pgi,.pgi-wait){width:18px;height:18px;vertical-align:middle}
 .tree-ghost .ti.default-icon .pgi{color:var(--muted);stroke-width:1.75}
 .tree-ghost .tt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tnode{display:flex;align-items:center;gap:2px;height:30px;border-radius:5px;cursor:pointer;color:var(--muted);padding-right:4px;padding-left:calc(var(--d,0)*14px + 2px)}
+.tnode{display:flex;align-items:center;gap:2px;height:30px;border-radius:5px;cursor:pointer;color:var(--muted);padding-inline-end:4px;padding-inline-start:calc(var(--d,0)*14px + 2px)}
 .tnode:hover{background:var(--hover)}
 .tnode.on{background:var(--press);color:var(--fg);font-weight:500}
 .tnode .tw{width:20px;height:20px;flex:none;display:grid;place-items:center;border-radius:4px;font-size:10px;color:var(--faint)}
 .tnode .tw:hover{background:var(--press)}
-.tnode .ti{width:20px;flex:none;text-align:center;margin-right:6px}
+.tnode .ti{width:20px;flex:none;text-align:center;margin-inline-end:6px}
 .tnode .ti.default-icon .pgi{color:var(--muted);stroke-width:1.75}
 .tnode .tt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tnode .ta{display:flex;gap:2px;opacity:0;pointer-events:none}

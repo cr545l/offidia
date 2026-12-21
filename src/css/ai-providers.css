@@ -20,8 +20,8 @@
 .ai-key:focus,.ai-base:focus,.ai-model:focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--sel)}
 .ai-key,.ai-base{font-family:var(--mono);font-size:13px}
 .ai-keybox{position:relative;width:260px;max-width:100%}
-.ai-keybox .ai-key{width:100%;padding-right:36px}
-.ai-eye{position:absolute;right:3px;top:50%;translate:0 -50%;width:28px;height:24px;display:grid;place-items:center;border:0;border-radius:5px;background:none;color:var(--faint);cursor:pointer;padding:0}
+.ai-keybox .ai-key{width:100%;padding-inline-end:36px}
+.ai-eye{position:absolute;inset-inline-end:3px;top:50%;translate:0 -50%;width:28px;height:24px;display:grid;place-items:center;border:0;border-radius:5px;background:none;color:var(--faint);cursor:pointer;padding:0}
 .ai-eye:hover{background:var(--hover);color:var(--fg)}
 .ai-eye .icn{width:15px;height:15px}
 .ai-verify.busy{cursor:progress}
@@ -29,13 +29,13 @@
 /* 글 흐름으로 둔다(좁은 창에서도 아이콘이 글 앞에 붙어 있게) */
 .ai-cap{color:var(--muted)}
 .ai-cap[hidden]{display:none}
-.ai-cap .icn{width:14px;height:14px;vertical-align:-2px;margin-right:4px}
+.ai-cap .icn{width:14px;height:14px;vertical-align:-2px;margin-inline-end:4px}
 .ai-cap[data-tools="yes"]{color:var(--ok)}
 .ai-cap[data-tools="no"],.ai-cap[data-tools="nochat"]{color:var(--danger)}
 .ai-cap[data-tools="unknown"]{color:var(--warn)}
-.ai-cap-from{color:var(--faint);margin-left:4px}
+.ai-cap-from{color:var(--faint);margin-inline-start:4px}
 .ai-cap-from::before{content:'· '}
-.ai-probe{margin-left:4px;border:0;background:none;color:var(--accent);font:inherit;padding:0 4px;border-radius:4px;cursor:pointer;white-space:nowrap}
+.ai-probe{margin-inline-start:4px;border:0;background:none;color:var(--accent);font:inherit;padding:0 4px;border-radius:4px;cursor:pointer;white-space:nowrap}
 .ai-probe:hover:not(:disabled){background:var(--hover)}
 .ai-probe:disabled{color:var(--faint);cursor:default}
 .ai-probe.busy{cursor:progress}

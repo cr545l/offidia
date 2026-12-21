@@ -1,8 +1,8 @@
 /* ---- main ---- */
 .main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
 .topbar{height:46px;flex:none;display:flex;align-items:center;gap:6px;padding:0 10px;font-size:14px}
-body.side-hidden .topbar{padding-left:46px}
-.topbar>.side-toggle{position:fixed;top:9px;left:10px;z-index:41}
+body.side-hidden .topbar{padding-inline-start:46px}
+.topbar>.side-toggle{position:fixed;top:9px;inset-inline-start:10px;z-index:41}
 .tb-btn{border:0;background:none;border-radius:5px;padding:4px 8px;cursor:pointer;color:var(--fg);white-space:nowrap}
 .tb-btn:hover{background:var(--hover)}
 .crumbs{flex:1;min-width:0;display:flex;align-items:center;gap:2px;overflow:hidden;white-space:nowrap}
@@ -46,11 +46,11 @@ body:not(.editing) .status.edit-only.syncing{display:flex!important}
 .editing .page-icon:hover{background:var(--hover)}
 /* 제목 위 단추 줄(아이콘 추가 · 커버 추가 · 댓글 추가 · 백링크): 머리(.page-head)에 마우스를 올렸을 때만.
    자리는 늘 지킨다(나타나도 제목이 움직이지 않게). 터치 화면처럼 올릴 수 없으면 늘 보인다. 움직임은 motion.css */
-.page-tools{height:28px;display:flex;align-items:center;gap:2px;margin-left:-6px}
+.page-tools{height:28px;display:flex;align-items:center;gap:2px;margin-inline-start:-6px}
 .page-tools button{border:0;background:none;color:var(--faint);border-radius:4px;padding:2px 6px;cursor:pointer;font-size:14px;display:inline-flex;align-items:center;white-space:nowrap;opacity:0}
 .page-tools button:hover{background:var(--hover);color:var(--muted)}
-.page-tools .bl-ic{display:inline-flex;margin-right:.45em}
-.page-tools .bl-tw{margin-left:2px}
+.page-tools .bl-ic{display:inline-flex;margin-inline-end:.45em}
+.page-tools .bl-tw{margin-inline-start:2px}
 .page-head:is(:hover,.hover) .page-tools button,.page-tools:has(:focus-visible) button{opacity:1}
 @media (hover:none){.page-tools button{opacity:1}}
 .page-title{font-size:40px;font-weight:700;line-height:1.2;outline:none;margin:4px 0 14px;word-break:break-word}

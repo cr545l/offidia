@@ -1,5 +1,5 @@
 /* 관계형 · 파일 · 버튼 · 수식 · 날짜 기간 · 상태 그룹 */
-.pill.st.done::before{content:'✓';width:auto;height:auto;background:none;border-radius:0;color:var(--pc);font-size:11px;font-weight:700;margin-right:4px;vertical-align:0}
+.pill.st.done::before{content:'✓';width:auto;height:auto;background:none;border-radius:0;color:var(--pc);font-size:11px;font-weight:700;margin-inline-end:4px;vertical-align:0}
 .db a.db-rel,.db-prop .v a.db-rel,.db-rel{display:inline-flex;align-items:center;max-width:100%;border-radius:3px;padding:0 5px;line-height:20px;font-size:13px;background:var(--hover);color:var(--fg);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
 a.db-rel:hover{background:var(--press)}
 .db-files{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;vertical-align:middle;max-width:100%}
@@ -15,8 +15,8 @@ a.db-rel:hover{background:var(--press)}
 .db-btn:active{background:var(--press)}
 .db-td.t-unique_id,.db-td.t-formula,.db-td.t-rollup{cursor:default}
 .db-cal .ev.span{background:color-mix(in srgb,var(--accent) 16%,var(--bg));box-shadow:none;border-radius:0;margin:0 -4px;padding:2px 8px;white-space:pre}
-.db-cal .ev.span.s0{border-radius:4px 0 0 4px;margin-left:0}
-.db-cal .ev.span.s1{border-radius:0 4px 4px 0;margin-right:0}
+.db-cal .ev.span.s0{border-radius:4px 0 0 4px;margin-inline-start:0}
+.db-cal .ev.span.s1{border-radius:0 4px 4px 0;margin-inline-end:0}
 .db-cal .ev.span.s0.s1{border-radius:4px}
 .db-cal .ev.span:hover{background:color-mix(in srgb,var(--accent) 26%,var(--bg))}
 /* 고른 기간 일정: 띠 조각마다 위·아래 테두리, 첫날·끝날 조각에만 옆 테두리(조각 사이에 세로줄이 생기지 않게) */
@@ -36,11 +36,11 @@ a.db-rel:hover{background:var(--press)}
 .dbpop .hint{font-size:12px;line-height:1.5}
 .dbpop .row select.gsel{flex:none;width:86px;padding:4px}
 .dbpop .row select.rel{flex:none;width:92px;padding:4px 2px}
-.dbpop .oi .og{margin-left:auto;font-size:12px}
-.dbpop .oi .og~.ck,.dbpop .oi .og~.oe{margin-left:0}
+.dbpop .oi .og{margin-inline-start:auto;font-size:12px}
+.dbpop .oi .og~.ck,.dbpop .oi .og~.oe{margin-inline-start:0}
 .dbpop .olist.rel .oi:hover{background:var(--hover)}
 .dbpop .olist.rel .oi .rt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.dbpop .cur .db-rel .x{margin-left:5px}
+.dbpop .cur .db-rel .x{margin-inline-start:5px}
 .dbpop .fitem input{flex:1}
 .dbpop .fitem .fthumb{flex:none;width:28px;height:28px;object-fit:cover;border-radius:4px;display:grid;place-items:center;background:var(--side)}
 .dbpop .fitem .fsz{flex:none;font-size:12px}
@@ -65,16 +65,16 @@ a.db-rel:hover{background:var(--press)}
 .dbb .dbb-args{display:flex;flex-direction:column;gap:6px;margin-top:8px;font-size:13px}
 .dbb .dbb-line,.dbb .dbb-cond,.dbb .dbb-set{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}
 .dbb .dbb-lb{flex:none;min-width:72px;font-size:12px;color:var(--muted)}
-.dbb .dbb-sets{display:flex;flex-direction:column;gap:6px;padding:6px 0 0 10px;border-left:2px solid var(--line)}
-.dbb .dbb-where{display:flex;flex-direction:column;gap:6px;padding-left:10px;border-left:2px dashed var(--line)}
+.dbb .dbb-sets{display:flex;flex-direction:column;gap:6px;padding-block:6px 0;padding-inline:10px 0;border-inline-start:2px solid var(--line)}
+.dbb .dbb-where{display:flex;flex-direction:column;gap:6px;padding-inline-start:10px;border-inline-start:2px dashed var(--line)}
 .dbb .dbb-prop{max-width:180px}
 .dbb .dbb-val{flex:1;min-width:120px}
 .dbb .dbb-url{flex:1;min-width:200px}
-.dbb .dbb-fxmsg{flex-basis:100%;font-size:12px;color:var(--muted);padding-left:2px}
+.dbb .dbb-fxmsg{flex-basis:100%;font-size:12px;color:var(--muted);padding-inline-start:2px}
 .dbb .dbb-fxmsg.err{color:var(--danger)}
 .dbb .dbb-hint{font-size:12px;color:var(--faint)}
 .dbb .dbb-chips{display:flex;flex-wrap:wrap;gap:4px;align-items:center;flex:1;min-width:120px}
-.dbb .dbb-chip{display:inline-flex;align-items:center;gap:2px;padding:1px 2px 1px 7px;border-radius:4px;background:var(--hover);font-size:13px}
+.dbb .dbb-chip{display:inline-flex;align-items:center;gap:2px;padding-block:1px 1px;padding-inline:7px 2px;border-radius:4px;background:var(--hover);font-size:13px}
 .dbb .dbb-chip .x{border:0;background:none;color:var(--muted);cursor:pointer;padding:0 4px;border-radius:3px}
 .dbb .dbb-chip .x:hover{background:var(--line);color:var(--fg)}
 .dbb .dbb-icon{display:inline-flex;align-items:center;min-height:24px;font-size:18px}

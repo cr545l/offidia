@@ -7,9 +7,9 @@
 .tl-inner{position:relative;min-width:100%}
 .tl-hrow,.tl-row{display:flex;position:relative}
 .tl-row{height:34px;border-top:1px solid var(--line)}
-.tl-side{flex:none;display:flex;position:sticky;left:0;z-index:3;background:var(--bg);border-right:1px solid var(--line)}
-.tl-c{flex:none;padding:5px 8px;line-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;font-size:14px;border-right:1px solid var(--line);min-width:0}
-.tl-c:last-child{border-right:0}
+.tl-side{flex:none;display:flex;position:sticky;left:0;z-index:3;background:var(--bg);border-inline-end:1px solid var(--line)}
+.tl-c{flex:none;padding:5px 8px;line-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;font-size:14px;border-inline-end:1px solid var(--line);min-width:0}
+.tl-c:last-child{border-inline-end:0}
 .tl-c.title{font-weight:500}
 .tl-c .pills{flex-wrap:nowrap}
 .tl-c input[type=checkbox]{width:16px;height:16px;margin:0;vertical-align:middle;accent-color:var(--accent);pointer-events:none}
@@ -19,9 +19,9 @@
 /* 제목 칸의 [열기]: 표와 같이 글과 한 줄에 나란히 둔다. 보이면 제목이 그 앞에서 말줄임으로 줄어든다(겹치지 않는다) */
 .tl-c.title{display:flex;align-items:center}
 .tl-c.title>.tv{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.tl-c .db-open{flex:none;margin-left:auto;display:none;border:1px solid var(--line);background:var(--bg);border-radius:4px;font-size:12px;line-height:20px;padding:0 6px;color:var(--muted);cursor:pointer;font-weight:400}
+.tl-c .db-open{flex:none;margin-inline-start:auto;display:none;border:1px solid var(--line);background:var(--bg);border-radius:4px;font-size:12px;line-height:20px;padding:0 6px;color:var(--muted);cursor:pointer;font-weight:400}
 .tl-row:hover .tl-c .db-open{display:block}
-.tl-row:hover .tl-c.title>.tv{margin-right:6px}
+.tl-row:hover .tl-c.title>.tv{margin-inline-end:6px}
 .tl-c .db-open:hover{background:var(--hover)}
 .tl-sh .tl-c{color:var(--muted);font-size:13px;height:44px;padding-top:19px}
 .tl-sh .pi{font-size:12px;color:var(--faint)}
@@ -31,10 +31,10 @@
 .tl-low{position:absolute;top:22px;height:22px;font-size:11px;color:var(--faint);text-align:center;line-height:22px;overflow:hidden;white-space:nowrap}
 .tl-low.cur{color:var(--danger);font-weight:700}
 .tl-grid{position:absolute;top:44px;bottom:0;pointer-events:none;z-index:0}
-.tl-grid i{position:absolute;top:0;bottom:0;width:0;border-left:1px solid var(--line);opacity:.55}
+.tl-grid i{position:absolute;top:0;bottom:0;width:0;border-inline-start:1px solid var(--line);opacity:.55}
 .tl-grid i.major{opacity:1;top:-44px}
 .tl-grid i.wk{border:0;background:var(--side);opacity:.8}
-.tl-grid i.now{border-left:2px solid var(--danger);opacity:.85;z-index:1}
+.tl-grid i.now{border-inline-start:2px solid var(--danger);opacity:.85;z-index:1}
 .tl-track{flex:none;position:relative;height:100%}
 .editing .tl-track.add,.editing .tl-track.empty{cursor:pointer}
 .editing .tl-track.empty:hover{background:var(--hover)}
@@ -42,7 +42,7 @@
 .tl-barx.ed{cursor:grab}
 .tl-barx:hover{background:color-mix(in srgb,var(--pc) 36%,var(--bg))}
 .tl-bt{position:absolute;left:8px;top:0;pointer-events:none;color:var(--fg)}
-.tl-barx.out .tl-bt{left:100%;margin-left:6px;color:var(--muted)}
+.tl-barx.out .tl-bt{left:100%;margin-inline-start:6px;color:var(--muted)}
 .tl-barx .rz{position:absolute;top:0;bottom:0;width:7px;cursor:ew-resize;border-radius:5px}
 .tl-barx .rz.l{left:0}
 .tl-barx .rz.r{right:0}
@@ -50,10 +50,10 @@
 .tl-barx.drag{z-index:2;box-shadow:inset 0 0 0 2px var(--pc),0 2px 6px rgba(15,15,15,.2)}
 .tl-dtip{position:absolute;bottom:100%;left:0;margin-bottom:3px;background:var(--fg);color:var(--bg);border-radius:4px;padding:0 6px;font-size:11px;line-height:18px;pointer-events:none}
 .tl-ghost{position:absolute;top:4px;height:24px;border-radius:5px;border:1px dashed var(--faint);color:var(--faint);display:grid;place-items:center;font-size:13px;pointer-events:none}
-.tl-new{color:var(--faint);cursor:pointer;border-right:0}
+.tl-new{color:var(--faint);cursor:pointer;border-inline-end:0}
 .tl-new:hover{background:var(--hover)}
 .tl-g{background:var(--side);height:32px}
-.tl-side.tl-gl{background:var(--side);align-items:center;gap:8px;padding:0 8px;border-right:0}
+.tl-side.tl-gl{background:var(--side);align-items:center;gap:8px;padding:0 8px;border-inline-end:0}
 .tl-gl .cnt{color:var(--faint);font-size:13px}
 .tl-gl .tg{border:0;background:none;color:var(--faint);border-radius:4px;cursor:pointer;width:22px;height:22px;padding:0;font-size:12px;flex:none}
 .tl-gl .tg:hover{background:var(--hover);color:var(--fg)}

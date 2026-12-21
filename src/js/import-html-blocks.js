@@ -105,7 +105,12 @@ function htmlToBlocks(html) {
   const doc = new DOMParser().parseFromString(html, 'text/html') // 스크립트는 돌지 않고 이미지도 불러오지 않는다
   const out = []
   let buf = [] // 아직 문단이 되지 않은 인라인 노드
-  const emit = (b, ctx) => { setIndent(b, ctx.indent); if (ctx.color && !b.color) b.color = ctx.color; out.push(b); return b }
+  const emit = (b, ctx) => {
+    setIndent(b, ctx.indent); if (ctx.color && !b.color) b.color = ctx.color
+    // dir="rtl" · "ltr": 첫 글자로 정해지는 방향과 다를 때만 블록 방향으로 남긴다(text-dir.js) — 같으면 자동으로 충분하다
+    if (ctx.dir && !b.dir && TEXT_TYPES.has(b.type) && textDirOf(htmlToText(b.html || '')) !== ctx.dir) b.dir = ctx.dir
+    out.push(b); return b
+  }
   const flush = (ctx, type = 'p') => {
     const nodes = buf
     buf = []
@@ -127,7 +132,8 @@ function htmlToBlocks(html) {
     }
   }
   function block(el, ctx) {
-    const tag = el.tagName, color = colorOf(el), cls = classOf(el)
+    const tag = el.tagName, color = colorOf(el), cls = classOf(el), dir = str(el.getAttribute('dir')).toLowerCase()
+    if (TEXT_DIRS.includes(dir)) ctx = { ...ctx, dir }
     const c = color ? { ...ctx, color } : ctx
     if (/^H[1-6]$/.test(tag)) { walk(el, c); flush(c, 'h' + Math.min(3, +tag[1])); return }
     switch (tag) {

@@ -13,11 +13,12 @@ function onColResize(e) {
   if (!a || !b) return
   e.preventDefault()
   const wa = ea.getBoundingClientRect().width, wb = eb.getBoundingClientRect().width, total = (a.w || 1) + (b.w || 1), x0 = e.clientX
+  const rtl = isRtlEl(ea.parentElement) // 오른쪽에서 왼쪽 화면은 첫 열이 오른쪽: 왼쪽으로 끌면 앞 열이 넓어진다
   let na = a.w || 1, nb = b.w || 1
   document.body.classList.add('col-resizing')
   hideGutter()
   const move = (ev) => {
-    const d = Math.max(Math.min(0, 60 - wa), Math.min(Math.max(0, wb - 60), ev.clientX - x0))
+    const d = Math.max(Math.min(0, 60 - wa), Math.min(Math.max(0, wb - 60), rtl ? x0 - ev.clientX : ev.clientX - x0))
     na = total * (wa + d) / (wa + wb)
     nb = total - na
     ea.style.flex = `${na} 1 0`

@@ -4,7 +4,7 @@
 .dbpop.fwide{width:min(736px,calc(100vw - 16px));min-width:0;max-width:none}
 .dbpop .flist{display:flex;flex-direction:column}
 .dbpop .fnode{display:flex;align-items:flex-start;gap:6px;padding:4px 0}
-.dbpop .fj{flex:none;width:78px;color:var(--muted);font-size:13px;line-height:30px;text-align:right}
+.dbpop .fj{flex:none;width:78px;color:var(--muted);font-size:13px;line-height:30px;text-align:end}
 .dbpop .fj select{width:100%;padding:3px 4px;font-size:13px}
 .dbpop .fcond{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:1;min-width:0;min-height:30px}
 .dbpop .fcond .fv{flex:1;width:90px}
@@ -15,17 +15,17 @@
 .dbpop .fadd{display:flex;gap:4px}
 .dbpop .fadd .pb{width:auto}
 .dbpop .glist{max-height:190px;overflow:auto}
-.dbpop .glist .row .faint:last-child{margin-left:auto;font-size:12px}
+.dbpop .glist .row .faint:last-child{margin-inline-start:auto;font-size:12px}
 .db-grp{width:fit-content;min-width:100%;border-radius:6px}
 .db-grp.drop-on{background:var(--hover)}
-.db-gh{display:flex;align-items:center;gap:6px;padding:12px 0 4px;position:sticky;left:0;width:fit-content;font-weight:500}
-.db-grp.sub>.db-gh,.db-lane>.db-gh{padding:6px 0 4px 18px;font-weight:400}
-.db-lane>.db-gh{padding-left:0}
-.db-table .db-gh{padding-left:26px}
-.db-table .db-grp.sub>.db-gh{padding-left:44px}
-.db-table .db-grp :is(.db-add-row,.db-load-row){margin-left:26px;position:sticky;left:26px;width:fit-content}
-.db-list .db-grp.sub,.db-gallery-g .db-grp.sub{padding-left:18px}
-.db-list .db-grp.sub>.db-gh,.db-gallery-g .db-grp.sub>.db-gh{padding-left:0}
+.db-gh{display:flex;align-items:center;gap:6px;padding:12px 0 4px;position:sticky;inset-inline-start:0;width:fit-content;font-weight:500}
+.db-grp.sub>.db-gh,.db-lane>.db-gh{padding-block:6px 4px;padding-inline:18px 0;font-weight:400}
+.db-lane>.db-gh{padding-inline-start:0}
+.db-table .db-gh{padding-inline-start:26px}
+.db-table .db-grp.sub>.db-gh{padding-inline-start:44px}
+.db-table .db-grp :is(.db-add-row,.db-load-row){margin-inline-start:26px;position:sticky;inset-inline-start:26px;width:fit-content}
+.db-list .db-grp.sub,.db-gallery-g .db-grp.sub{padding-inline-start:18px}
+.db-list .db-grp.sub>.db-gh,.db-gallery-g .db-grp.sub>.db-gh{padding-inline-start:0}
 .db-gh .tg,.db-gh .ga{border:0;background:none;color:var(--faint);border-radius:4px;cursor:pointer;width:22px;height:22px;padding:0;font-size:12px;flex:none}
 .db-gh .tg:hover,.db-gh .ga:hover{background:var(--hover);color:var(--fg)}
 .db-gh .ga{opacity:0;font-size:15px}
@@ -35,8 +35,8 @@
 .editing .db-list.grouped .db-li,.editing .db-gallery-g .db-gcard{touch-action:none}
 .db-gallery-g{padding:4px 0}
 .db-gallery-g>.db-gcard.add{min-height:44px;margin-top:10px}
-.db-tf{flex:none;min-height:32px;padding:6px 8px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:var(--muted);user-select:none}
-.db-tf .cl{color:var(--faint);font-size:11px;margin-right:6px}
+.db-tf{flex:none;min-height:32px;padding:6px 8px;text-align:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:var(--muted);user-select:none}
+.db-tf .cl{color:var(--faint);font-size:11px;margin-inline-end:6px}
 .db-tf b{font-weight:500;color:var(--fg);font-variant-numeric:tabular-nums}
 .db-tf .ch{color:var(--faint);opacity:0}
 .db-calc:hover .ch{opacity:1}
