@@ -1,0 +1,60 @@
+/* ---- 공유(share.js): 상단 바의 [공유] 단추와 노션식 공유 팝오버 ---- */
+/* 글자가 있는 단추라 아이콘 단추(.tb-btn)와 따로 그린다(편집 단추처럼) */
+.topbar>.share-btn{flex:none;display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 8px;border:0;background:none;border-radius:5px;cursor:pointer;color:var(--fg);font:inherit;font-size:14px;white-space:nowrap}
+.topbar>.share-btn:hover{background:var(--hover)}
+.share-btn svg{width:15px;height:15px;color:var(--muted)}
+.share-btn.on svg{color:var(--accent)}
+.share-btn.live svg{color:var(--ok)}
+.share-btn .sh-n{font-size:12px;color:var(--ok);font-variant-numeric:tabular-nums}
+/* 좁은 창: 아이콘만(이어진 기기 수는 남긴다) */
+@media (max-width:760px){.share-btn .sh-lbl{display:none}}
+
+.dbpop.share-pop{width:min(420px,calc(100vw - 16px));max-width:none;padding:0;box-sizing:border-box}
+.sh{display:flex;flex-direction:column}
+.sh-head{display:flex;align-items:center;gap:14px;padding:0 14px;border-bottom:1px solid var(--line)}
+.sh-tab{padding:10px 0 8px;font-weight:600;box-shadow:inset 0 -2px 0 var(--fg)}
+.sh-na{margin:12px 14px 0;color:var(--danger);font-size:13px;line-height:1.5}
+.sh-join{display:flex;gap:8px;padding:14px 14px 4px}
+.sh-code-in{flex:1;min-width:0;font:inherit;font-size:14px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);outline:none}
+.sh-code-in:focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--sel)}
+.sh-code-in:not(:placeholder-shown){font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.sh .xb{display:inline-flex;align-items:center;gap:6px;font-size:14px;padding:5px 12px}
+.sh .xb svg{width:15px;height:15px}
+.sh .xb.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.sh .xb:disabled{opacity:.5;cursor:default}
+.sh .xb.on{background:var(--hover)}
+.sh-room{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:14px 14px 4px}
+.sh-code-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sh-code{font-family:var(--mono);font-size:18px;letter-spacing:.06em;padding:3px 10px;border-radius:6px;background:var(--code-bg);color:var(--fg);user-select:all}
+.sh-qr{line-height:0;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.sh-hint{color:var(--muted);font-size:12px;line-height:1.5}
+.sh-peers{display:flex;flex-direction:column;gap:2px;padding:10px 14px 4px}
+.sh-peer{display:flex;align-items:center;gap:10px;min-height:36px}
+.sh-av{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--hover);color:var(--muted)}
+.sh-av svg{width:15px;height:15px}
+.sh-peer.ready .sh-av{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.sh-peer.connecting .sh-av,.sh-peer.open .sh-av{color:var(--accent)}
+.sh-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sh-me{color:var(--muted)}
+.sh-peer small{flex:none;color:var(--muted);font-size:13px}
+.sh-wait{color:var(--muted);font-size:12px;padding-inline-start:38px}
+.sh-peers .p2p-err{padding-inline-start:38px}
+.sh-sec{padding:10px 14px 4px;font-size:12px;color:var(--muted)}
+.sh-acc{display:flex;align-items:flex-start;gap:10px;padding:2px 14px 12px}
+.sh-acc-ic{flex:none;width:28px;height:28px;border-radius:6px;display:grid;place-items:center;background:var(--hover);color:var(--muted)}
+.sh-acc.on .sh-acc-ic{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.sh-acc-ic svg{width:15px;height:15px}
+.sh-acc>div{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.sh-acc-btn{display:inline-flex;align-items:center;gap:4px;border:0;background:none;color:var(--fg);font:inherit;font-size:14px;padding:3px 6px;margin-inline-start:-6px;border-radius:5px;cursor:pointer}
+.sh-acc-btn:hover{background:var(--hover)}
+.sh-acc-btn:disabled{cursor:default;color:var(--muted)}
+.sh-acc-btn svg{width:14px;height:14px;color:var(--muted)}
+.sh-acc small{color:var(--muted);font-size:12px;line-height:1.5}
+.sh-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
+.sh-set{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--muted);font:inherit;font-size:13px;padding:4px 6px;margin-inline-start:-6px;border-radius:5px;cursor:pointer}
+.sh-set:hover{background:var(--hover);color:var(--fg)}
+.sh-set svg{width:15px;height:15px}
+/* 설정 › 기기 간 동기화의 지금 상태 */
+.p2p-now{display:block;margin-top:4px;color:var(--muted)}
+/* 일반 사용 권한 메뉴는 팝오버(.dbpop, z-index 55) 위에 */
+.menu.share-access-menu{z-index:60}

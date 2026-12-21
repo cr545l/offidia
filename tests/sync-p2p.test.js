@@ -61,14 +61,15 @@ function relay() {
   const file = H.copy('p2p.html', 'full+hook')
   const errs = []
   // fsa: 파일 선택 창을 쓸 수 있는 브라우저(편집을 켜면 저장할 파일을 묻는다) — 보기 모드로 연다
-  async function device(name, kind = 'full+hook', { fsa = false } = {}) {
+  // hash: 주소 뒤에 붙일 것(공유 링크 #p2p=코드로 열기)
+  async function device(name, kind = 'full+hook', { fsa = false, hash = '' } = {}) {
     const f = kind === 'full+hook' ? file : H.copy(name + '.html', kind)
     const ctx = await browser.newContext({ viewport: { width: 1200, height: 800 } })
     if (!fsa) await ctx.addInitScript(H.noPicker)
     await ctx.addInitScript((r) => { try { localStorage.setItem('offidia:p2p-relays', r) } catch {} }, RELAYS)
     const page = await ctx.newPage(); page.setDefaultTimeout(15000)
     errs.push(...[]); const e = H.watchErrors(page); errs.push({ name, e })
-    await page.goto(H.url(f))
+    await page.goto(H.url(f) + hash)
     await page.waitForFunction(() => !!window.offidia)
     if (!fsa) { await page.evaluate(() => window.offidia.setMode('edit')); await page.waitForSelector('body.editing') }
     const ev = (s) => page.evaluate((x) => window.__ev(x), s)
@@ -95,17 +96,45 @@ function relay() {
   eq('merge: deleted on one side but edited on the other → kept', merged.delEdit, 1)
   eq('merge: row properties merge per property', merged.props, { p1: 2, p2: 3 })
 
-  // ---- 1. 방 만들기 → 코드로 들어가기 ----
-  const code = await A.ev(`(async () => { const c = p2pNewCode(); await p2pStart(c, false); return c })()`)
+  // ---- 1. 상단 바의 공유 단추: A가 링크 복사로 공유를 시작하고, B는 받은 코드를 넣어 들어간다 ----
+  const clip = (D) => D.page.evaluate(() => { navigator.clipboard.writeText = (t) => { window.__clip = t; return Promise.resolve() } })
+  const shareState = (D) => D.page.evaluate(() => {
+    const q = (s) => document.querySelector('.share-pop ' + s)
+    return { acc: q('.sh-acc-btn') && q('.sh-acc-btn').textContent, join: !!q('.sh-code-in'), code: q('.sh-code') && q('.sh-code').textContent,
+      peers: [...document.querySelectorAll('.share-pop .sh-peer')].map((x) => x.className.replace('sh-peer ', '')) }
+  })
+  await clip(A)
+  eq('share button: not shared yet → a lock and "공유" on one line', await A.page.$eval('.share-btn', (b) => {
+    const [i, l] = [b.querySelector('svg').getBoundingClientRect(), b.querySelector('.sh-lbl').getBoundingClientRect()]
+    return [b.classList.contains('on'), b.textContent, Math.abs((i.top + i.bottom) - (l.top + l.bottom)) < 4 && i.right <= l.left]
+  }), [false, '공유', true])
+  await A.page.click('.share-btn')
+  await A.page.waitForSelector('.share-pop')
+  eq('share popover: this device only, a box for a received code, me in the list', await shareState(A), { acc: '이 기기만', join: true, code: null, peers: ['me'] })
+  await A.page.click('.share-pop .sh-copy') // 링크 복사: 공유를 시작하고 링크를 복사한다
+  await until(A, '!!P2P.code && !!P2P.room')
+  const code = await A.ev('P2P.code')
   ok(/^[2-9A-HJ-NP-Z]{12}$/.test(code), 'room code: 12 unambiguous characters', code)
-  await B.ev(`p2pStart(${JSON.stringify(p2pShow(code))}, true)`)
+  eq('copy link on a local file: starts sharing and copies a link to the official page', await A.page.evaluate(() => window.__clip), 'https://cr545l.github.io/offidia/#p2p=' + p2pShow(code))
+  await A.page.waitForSelector('.share-pop .sh-code')
+  eq('share popover while sharing: the code, anyone with the link or code', await shareState(A), { acc: '링크나 코드가 있는 모든 기기', join: false, code: p2pShow(code), peers: ['me'] })
+  await A.page.click('.share-pop .sh-code-row .xb:last-child') // QR 코드
+  ok(await A.page.$('.share-pop .sh-qr svg'), 'QR code of the link on demand')
+  await A.ev('closePop()')
+  await B.page.click('.share-btn')
+  await B.page.waitForSelector('.share-pop .sh-code-in')
+  await B.page.fill('.share-pop .sh-code-in', p2pShow(code).toLowerCase())
+  await B.page.click('.share-pop .sh-join .primary')
   const dbg = async (D) => D.ev(`JSON.stringify({ state: P2P.state, err: P2P.err, relays: P2P.sig && P2P.sig.relays(), peers: [...P2P.peers.values()].map((p) => ({ s: p.state, pc: p.pc.connectionState, sig: p.pc.signalingState, dc: p.dc && p.dc.readyState })) })`)
   try { await ready(A); await ready(B) } catch (e) { console.log('A', await dbg(A)); console.log('B', await dbg(B)); console.log('relay events', R.events.length); throw e }
   ok(true, 'two devices connect through the relay (WebRTC)')
   ok(R.events.length > 0 && R.events.every((e) => e.kind === 25078 && /^[0-9a-f]{64}$/.test(e.id) && /^[0-9a-f]{128}$/.test(e.sig) && !e.content.includes('offer') && !e.content.includes('sdp')),
     'the relay only sees signed ephemeral events with encrypted content', R.events.slice(0, 1))
   eq('one leader, one follower', [await A.ev('p2pReadyPeers()[0].leader'), await B.ev('p2pReadyPeers()[0].leader')].sort(), [false, true])
-  ok(await A.page.$('.status .st-p2p.on'), 'status shows connected devices')
+  eq('top bar share button shows connected devices', [await A.page.$eval('.share-btn', (b) => b.className), await A.page.$eval('.share-btn .sh-n', (x) => x.textContent)], ['share-btn on live', '1'])
+  await B.page.waitForSelector('.share-pop .sh-peer.ready')
+  eq('the joined device\'s popover lists the other device as connected', (await shareState(B)).peers, ['me', 'ready'])
+  await B.ev('closePop()')
 
   // ---- 2. 양쪽 편집이 건너간다 ----
   const home = await A.ev('S.doc.home')
@@ -203,8 +232,24 @@ function relay() {
   await E.page.evaluate(() => window.offidia.setMode('view')); await E.page.waitForSelector('body:not(.editing)')
   await E.page.evaluate(() => window.offidia.setMode('edit')); await E.page.waitForSelector('body.editing'); await sleep(300)
   eq('in a room: leaving editing does not warn about unsaved changes, and the note shows once per room', [await E.page.$$eval('.toast:not([hidden])', (l) => l.map((t) => t.textContent)), await E.page.$$eval('.modal', (l) => l.length)], [[], 0])
-  await E.ev('p2pStop(true)'); await E.ctx.close()
+  await E.page.click('.share-btn'); await E.page.waitForSelector('.share-pop .sh-acc-btn')
+  await E.page.click('.share-pop .sh-acc-btn'); await E.page.waitForSelector('.share-access-menu')
+  await E.page.click('.share-access-menu .item:first-of-type') // 이 기기만 = 방에서 나가기
+  await until(E, `!P2P.code && P2P.peers.size === 0`)
+  eq('access "this device only" leaves the room', [await E.page.$eval('.share-btn', (b) => b.classList.contains('on')), (await shareState(E)).acc], [false, '이 기기만'])
+  await E.ctx.close()
   await until(A, 'p2pReadyPeers().length === 1'); await until(B, 'p2pReadyPeers().length === 1')
+
+  // ---- 4c. 공유 링크로 연 페이지(다른 문서): 들어갈지 한 번만 묻고, 상대 문서로 바꿀지는 다시 묻지 않는다 ----
+  const aDoc = await A.ev('S.doc.docId')
+  const L = await device('L', 'empty+hook', { hash: '#p2p=' + p2pShow(code) })
+  await L.page.waitForSelector('.modal .acts button.primary', { timeout: 15000 })
+  ok((await L.page.textContent('.modal')).includes('공유받은'), 'opening a share link asks once whether to join', await L.page.textContent('.modal'))
+  await L.page.click('.modal .acts button.primary')
+  await until(L, `S.doc.docId === '${aDoc}' && p2pReadyPeers().length >= 1`, 30000)
+  eq('the shared document opens without a second question', [await L.ev(`!!blockById('p2p-a3', pageById(S.doc.home))`), await L.page.$$eval('.modal', (l) => l.length)], [true, 0])
+  await L.ev('p2pStop(true)'); await L.ctx.close()
+  await until(A, 'p2pReadyPeers().length === 1')
 
   // ---- 5. 잠근 문서: 다른 기기는 그 암호를 물어 같은 키로 ----
   await A.ev(`(async () => { const salt = crypto.getRandomValues(new Uint8Array(16)); await encUse(await encDerive('p2p secret pass', salt, 1000), salt, 1000); touched(null) })()`)

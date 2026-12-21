@@ -102,7 +102,7 @@ function renderStatus() {
   if (F.handle) ui.status.setAttribute('aria-haspopup', 'menu')
   else ui.status.removeAttribute('aria-haspopup')
   const pct = Math.floor(frac * 100), where = sync ? sync.label : job ? job.where : F.handle ? handleLabel(F.handle) + mirrorStatusTag() : ''
-  ui.status.replaceChildren(...[h('span', { class: 'dot' }), encOn() && h('span', { class: 'st-lock', title: tt('암호로 잠근 문서') }, svgIcon('lock')), p2pStatusTag(), h('span', null, text),
+  ui.status.replaceChildren(...[h('span', { class: 'dot' }), encOn() && h('span', { class: 'st-lock', title: tt('암호로 잠근 문서') }, svgIcon('lock')), h('span', null, text),
     frac >= 0 && h('span', { class: 'sbar', role: 'progressbar', 'aria-label': sync ? tt('동기화 중…') : job ? job.text : tt('저장 중…'), 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct) },
       h('i', { style: 'width:' + pct + '%' })),
     where && h('span', { style: 'color:var(--faint)' }, '· ' + where)].filter(Boolean))

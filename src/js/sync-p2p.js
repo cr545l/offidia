@@ -25,11 +25,13 @@ const P2P_CHUNK = 48000 // 데이터 채널 메시지 하나의 글자 수(넘�
 const P2P_ROOM_KEY = () => 'offidia:p2p-room:' + S.doc.docId // { code, on }
 const P2P_DEV_KEY = 'offidia:p2p-device'
 const P2P_RELAY_KEY = 'offidia:p2p-relays'
+const P2P_WEB = 'https://cr545l.github.io/offidia/' // 공식 페이지: 로컬 파일 · 앱에서 낸 공유 링크가 여는 곳(p2pLink)
 const P2P = {
   code: '', sig: null, me: '', dev: '', joined: false, peers: new Map(), state: 'off', err: '', timer: 0, lastInput: 0, snap: null,
   skip: new Set(), // 이번에 잇지 않기로 한 세션(다른 문서 · 암호를 넣지 않음): 다시 알려 와도 무시한다(15초마다 다시 묻지 않게)
   views: new Set(), // 상태가 바뀌면 다시 그릴 것(설정 창의 줄 · 상태 표시)
   noted: false, // 이 방에서 편집을 켤 때 함께 편집한다고 알렸다(p2pEditNote)
+  viaLink: false, // 공유 링크(#p2p=)로 들어왔다: 상대 문서로 바꿀지 다시 묻지 않는다(p2pOnHello)
 }
 
 // ---- secp256k1 · BIP-340 서명(Nostr 이벤트) ----
@@ -191,12 +193,12 @@ function p2pDeviceName() {
 }
 const p2pAvailable = () => typeof RTCPeerConnection === 'function' && encAvailable()
 /** 방에 들어간다(만든 방도 같다). joined: 코드를 넣고 들어왔다 — 다른 문서가 열린 기기와 이어지면 이쪽이 바꿀지 정한다 */
-async function p2pStart(code, joined = false) {
+async function p2pStart(code, joined = false, { link = false } = {}) {
   code = p2pNormCode(code)
   if (!p2pValidCode(code)) throw new Error(tt('방 코드가 올바르지 않습니다'))
   if (!p2pAvailable()) throw new Error(tt('이 브라우저(또는 http 주소)에서는 기기 간 동기화를 쓸 수 없습니다'))
   p2pStop(false)
-  Object.assign(P2P, { code, joined, me: uid('s'), dev: p2pDevice(), state: 'waiting', err: '', docId: S.doc.docId, skip: new Set(), noted: false })
+  Object.assign(P2P, { code, joined, me: uid('s'), dev: p2pDevice(), state: 'waiting', err: '', docId: S.doc.docId, skip: new Set(), noted: false, viaLink: link })
   lsSet(P2P_ROOM_KEY(), { code, on: true })
   const room = await p2pRoomKeys(code)
   if (P2P.code !== code) return
@@ -230,9 +232,10 @@ async function p2pBoot(linkCode) {
   if (linkCode) {
     try { history.replaceState(history.state, '', location.pathname + location.search) } catch { /* file:// 등 */ } // 다시 열 때 또 묻지 않게
     const code = p2pNormCode(linkCode)
-    if (p2pValidCode(code) && (await modal({ title: tt('기기 간 동기화'), body: tt('링크의 방({code})에 들어가 다른 기기와 이 문서를 맞출까요?', { code: p2pShowCode(code) }),
+    // 공유받은 링크: 한 번만 묻는다. 들어가면 공유한 기기의 문서가 이 페이지에 열린다(다른 문서여도 다시 묻지 않는다 — p2pOnHello)
+    if (p2pValidCode(code) && (await modal({ title: tt('공유받은 문서'), body: tt('공유받은 방({code})에 들어가, 공유한 기기의 문서를 이 페이지에서 함께 편집할까요?', { code: p2pShowCode(code) }),
       actions: [{ label: tt('취소'), value: false }, { label: tt('들어가기'), value: true, primary: true }] }))) {
-      try { await p2pStart(code, true) } catch (err) { toast(err.message, 5000) }
+      try { await p2pStart(code, true, { link: true }) } catch (err) { toast(err.message, 5000) }
       return
     }
   }
@@ -390,7 +393,8 @@ async function p2pOnHello(p, m) {
     const first = !P2P.deciding
     if (first) {
       P2P.deciding = (async () => {
-        const yes = await modal({ title: tt('다른 문서가 열린 기기'),
+        // 공유 링크로 들어왔고 이 페이지가 파일 · 클라우드에 이어져 있지 않다: 들어갈 때 이미 물었다(바뀐 문서가 어디에 덮어 쓰이지도 않는다)
+        const yes = (P2P.viaLink && !F.handle && !cloudLink()) || await modal({ title: tt('다른 문서가 열린 기기'),
           body: tt('{name}에는 다른 문서 “{title}”(페이지 {n}개)가 열려 있습니다. 이 기기의 문서를 그 문서로 바꿀까요? 지금 문서는 실행 취소로 되돌릴 수 있지만, 연결된 파일에는 바뀐 문서가 저장됩니다.',
             { name: who, title: str(m.title) || tt('제목 없음'), n: m.n | 0 }),
           actions: [{ label: tt('잇지 않기'), value: false }, { label: tt('상대 문서로 바꾸기'), value: true, primary: true }] })
@@ -701,6 +705,7 @@ async function p2pBaseLoad(p) {
 function p2pPaint() {
   P2P.state = !P2P.code ? 'off' : [...P2P.peers.values()].some((p) => p.state === 'ready') ? 'connected' : 'waiting'
   renderStatus()
+  shareBtnPaint() // 상단 바의 공유 단추(share.js)
   for (const f of P2P.views) f()
 }
 const p2pReadyPeers = () => [...P2P.peers.values()].filter((p) => p.state === 'ready')
@@ -711,23 +716,8 @@ function p2pEditNote() {
   toast(p2pReadyPeers().length ? tt('방의 기기들과 이 문서를 함께 편집합니다. 고친 내용은 서로에게 곧바로 반영됩니다.')
     : tt('방의 기기들과 이 문서를 함께 편집합니다. 아직 이어진 기기가 없어, 기기가 이어지면 그때 맞춥니다.'), 5000)
 }
-/** 상태 표시에 붙는 작은 표시: 이어진 기기 수 */
-function p2pStatusTag() {
-  if (!P2P.code) return null
-  const n = p2pReadyPeers().length
-  return h('span', { class: 'st-p2p' + (n ? ' on' : ''), title: n ? tt('기기 {n}대와 동기화 중', { n }) : tt('기기 간 동기화: 다른 기기를 기다리는 중') }, svgIcon('users'), n ? String(n) : '')
-}
-/** 방 만들기 · 들어가기 대화상자 */
-async function p2pJoinDialog() {
-  const inp = h('input', { type: 'text', class: 'enc-in p2p-code-in', placeholder: 'XXXX-XXXX-XXXX', autocomplete: 'off', spellcheck: 'false', 'aria-label': tt('방 코드') })
-  const go = await modal({ title: tt('방에 들어가기'), body: h('div', { class: 'enc-form' },
-    h('p', null, tt('다른 기기의 설정 › 기기 간 동기화에 보이는 방 코드를 넣으세요.')), inp),
-  actions: [{ label: tt('취소'), value: false }, { label: tt('들어가기'), primary: true, run: () => inp.value }],
-  onOpen: ({ close }) => { setTimeout(() => inp.focus(), 0); inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); close(inp.value) } }) } })
-  if (!go) return
-  try { await p2pStart(go, true) } catch (err) { toast(err.message, 5000) }
-}
-const p2pLink = () => (/^https?:$/.test(location.protocol) ? location.origin + location.pathname + '#p2p=' + p2pShowCode(P2P.code) : '')
+/** 공유 링크: http(s)로 연 페이지는 그 주소, 로컬 파일(file://) · 앱에서 연 문서는 공식 페이지(P2P_WEB) — 받는 쪽은 설치 없이 브라우저로 연다 */
+const p2pLink = () => (/^https?:$/.test(location.protocol) && !window.offidiaMobile ? location.origin + location.pathname : P2P_WEB) + '#p2p=' + p2pShowCode(P2P.code)
 /** 설정 창이 이 분류를 보고 있을 때만, 칸에 쓰는 중이 아닐 때만 다시 그린다(연결 상태가 바뀔 때) */
 function p2pWatchSettings(repaint) {
   if (P2P.stPaint === repaint) return
@@ -742,34 +732,17 @@ function p2pWatchSettings(repaint) {
   }
   P2P.views.add(P2P.stView)
 }
+/** 설정 › 기기 간 동기화: 방 열기 · 들어가기 · 나가기는 상단 바의 공유 단추(share.js)로 옮겼다. 여기에는 그리로 가는 줄과 신호 릴레이만 */
 function stP2p(repaint) {
   p2pWatchSettings(repaint)
-  const ok = p2pAvailable()
-  if (!P2P.code) {
-    return [{ name: tt('기기 간 동기화'), rows: [
-      { key: 'p2p-new', name: tt('새 방 만들기'), kw: 'p2p sync webrtc device pair room',
-        desc: tt('방 코드를 만들어 다른 기기(같은 문서를 연 offidia)에서 넣으면, 서버 없이 기기끼리 바로 이어져 편집 내용을 실시간으로 맞춥니다.'),
-        ctl: stBtn(tt('방 만들기'), async () => { try { await p2pStart(p2pNewCode(), false); repaint() } catch (err) { toast(err.message, 5000) } }, { primary: true, disabled: !ok }) },
-      { key: 'p2p-join', name: tt('방에 들어가기'), kw: 'p2p join code qr', desc: tt('다른 기기에서 만든 방 코드를 넣습니다. 다른 문서가 열린 기기라면 이 기기의 문서를 그 문서로 바꿀지 묻습니다.'),
-        ctl: stBtn(tt('코드 넣기…'), () => void p2pJoinDialog().then(repaint), { disabled: !ok }) },
-      !ok && { key: 'p2p-na', name: tt('쓸 수 없음'), desc: tt('이 브라우저(또는 http 주소)에서는 기기 간 동기화를 쓸 수 없습니다') },
-    ].filter(Boolean) }, p2pRelayRows(repaint)]
-  }
-  const peers = [...P2P.peers.values()], ready = peers.filter((p) => p.state === 'ready'), link = p2pLink()
-  let qr = null
-  try { qr = qrSvg(link || p2pShowCode(P2P.code), 3) } catch { /* 너무 길다 */ }
-  const relays = P2P.sig ? P2P.sig.relays() : [], up = relays.filter((r) => r.up).length
+  const ok = p2pAvailable(), n = p2pReadyPeers().length
+  const now = !ok ? tt('이 브라우저(또는 http 주소)에서는 기기 간 동기화를 쓸 수 없습니다')
+    : P2P.code ? (n ? tt('기기 {n}대와 동기화 중', { n }) : tt('기기 간 동기화: 다른 기기를 기다리는 중')) + ' · ' + p2pShowCode(P2P.code) : ''
   return [{ name: tt('기기 간 동기화'), rows: [
-    { key: 'p2p-code', name: tt('방 코드'), kw: 'p2p code qr',
-      desc: h('div', { class: 'p2p-code' }, h('code', null, p2pShowCode(P2P.code)), qr && h('div', { class: 'p2p-qr', title: link || tt('방 코드') }, qr),
-        h('small', null, link ? tt('다른 기기에서 이 QR을 찍거나 링크를 열고, 아니면 설정 › 기기 간 동기화 › 코드 넣기에 이 코드를 넣으세요.') : tt('다른 기기의 설정 › 기기 간 동기화 › 코드 넣기에 이 코드를 넣으세요.'))),
-      ctl: [stBtn(tt('코드 복사'), () => { void navigator.clipboard.writeText(p2pShowCode(P2P.code)); toast(tt('방 코드를 복사했습니다')) }),
-        link && stBtn(tt('링크 복사'), () => { void navigator.clipboard.writeText(link); toast(tt('링크를 복사했습니다')) })].filter(Boolean) },
-    { key: 'p2p-peers', name: ready.length ? tt('이어진 기기 {n}대', { n: ready.length }) : tt('다른 기기를 기다리는 중…'), kw: 'p2p peers devices',
-      desc: h('div', { class: 'p2p-peers' }, peers.length ? peers.map((p) => h('div', { class: 'p2p-peer ' + p.state }, h('i'), h('span', null, p.name || tt('기기')),
-        h('small', null, p.state === 'ready' ? tt('이어짐') : tt('잇는 중…')))) : h('span', null, tt('신호 릴레이 {up}/{all}개에 이어짐', { up, all: relays.length })),
-      P2P.err && !ready.length ? h('small', { class: 'p2p-err' }, P2P.err) : null),
-      ctl: stBtn(tt('방에서 나가기'), () => { p2pStop(true); repaint() }) },
+    { key: 'p2p-share', name: tt('공유'), kw: 'p2p sync webrtc device pair room join code qr link share',
+      desc: h('div', null, tt('방을 열어 링크나 코드를 받은 기기와 이 문서를 실시간으로 함께 편집합니다. 공유 시작 · 코드로 들어가기 · 나가기는 위쪽 막대의 공유 단추에서 합니다.'),
+        now && h('small', { class: 'p2p-now' + (ok ? '' : ' p2p-err') }, now)),
+      ctl: stBtn(tt('공유 열기'), () => { if (ST.cur) ST.cur.close(); openShare() }, { primary: true }) },
   ] }, p2pRelayRows(repaint)]
 }
 function p2pRelayRows(repaint) {

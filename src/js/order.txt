@@ -152,6 +152,7 @@ cloud-ui.js
 cloud-mirror.js
 qr-code.js
 sync-p2p.js
+share.js
 app-update.js
 ui-dialog.js
 commands.js

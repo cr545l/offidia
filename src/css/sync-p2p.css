@@ -1,16 +1,3 @@
-/* ---- 기기 간 동기화(sync-p2p.js): 상태 표시의 기기 수 · 설정 창의 방 코드 · QR · 기기 목록 ---- */
-.status .st-p2p{display:inline-flex;align-items:center;gap:2px;flex:none;color:var(--faint);font-size:12px}
-.status .st-p2p.on{color:var(--ok)}
-.status .st-p2p svg{width:13px;height:13px}
-.p2p-code{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-top:4px}
-.p2p-code code{font-family:var(--mono);font-size:20px;letter-spacing:.06em;padding:4px 10px;border-radius:6px;background:var(--code-bg);color:var(--fg);user-select:all}
-.p2p-qr{line-height:0;border:1px solid var(--line);border-radius:6px;overflow:hidden}
-.p2p-code small{color:var(--muted);line-height:1.5}
-.p2p-peers{display:flex;flex-direction:column;gap:4px;margin-top:4px}
-.p2p-peer{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--fg)}
-.p2p-peer i{width:8px;height:8px;border-radius:50%;background:var(--faint)}
-.p2p-peer.ready i{background:var(--ok)}
-.p2p-peer small{color:var(--faint)}
+/* ---- 기기 간 동기화(sync-p2p.js): 설정 창의 신호 릴레이 칸 · 오류 글. 공유 단추와 팝오버는 share.css ---- */
 .p2p-err{color:var(--danger)}
 .p2p-relays{width:min(320px,100%);box-sizing:border-box;font-family:var(--mono);font-size:12px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);resize:vertical}
-.p2p-code-in{width:100%;box-sizing:border-box;font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase}

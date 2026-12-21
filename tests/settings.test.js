@@ -44,7 +44,7 @@ const H = require('./lib/harness'), { ok, eq } = H
 
   // ---- 설정 찾기: 분류 · 구획 이름도 본다 ----
   await page.fill('.st-search', '시간'); await w()
-  eq('찾기 "시간": 언어와 시간 구획의 줄 + 설명에 든 줄', [await title(), await rows()], ['찾은 설정', ['lang', 'week', 'dir', 'p2p-new', 'auto']]) // p2p-new: 설명의 "실시간"
+  eq('찾기 "시간": 언어와 시간 구획의 줄 + 설명에 든 줄', [await title(), await rows()], ['찾은 설정', ['lang', 'week', 'dir', 'p2p-share', 'auto']]) // p2p-share: 설명의 "실시간"
   await page.fill('.st-search', '언어와 시간'); await w()
   eq('찾기: 낱말을 모두 담은 줄만', await rows(), ['lang', 'week', 'dir'])
   await page.fill('.st-search', '업데이트'); await w()
