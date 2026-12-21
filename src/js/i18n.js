@@ -182,6 +182,7 @@ async function uiSettingReload(key, next) {
     if (F.handle && dirty()) await flush()
     if (dirty()) draftPut() // 파일에 못 쓴 변경은 임시본으로: 다시 열면 복구를 묻는다
   } catch { /* 저장은 다시 연 뒤 임시본·파일 감시가 맡는다 */ }
+  cloudReopenMark() // 클라우드에 이어져 있었으면 다시 연 뒤 묻지 않고 잇는다(cloud-core.js)
   S.reloading = true // 떠나기 확인(beforeunload)을 건너뛴다: 변경은 위에서 파일이나 임시본에 남겼다
   location.reload()
 }

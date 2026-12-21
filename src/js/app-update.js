@@ -150,11 +150,16 @@ function renderUpdateBadge() {
 /** 새 앱을 어디에 쓰는가: 'file' 연결된 로컬 파일 · 서버(WebDAV)의 이 파일 · 'connect' 이 파일에 먼저 연결 · 'download' 새 파일 내려받기 */
 function updMode() {
   if (F.handle && !F.handle.cloud) return 'file'
-  if (!F.handle && hasFsa && location.protocol === 'file:' && !S.detached) return 'connect' // 새 문서는 이 파일의 문서가 아니다: 이 파일에 잇지 않고 내려받는다
+  // 새 문서는 이 파일의 문서가 아니다: 이 파일에 잇지 않고 내려받는다. 클라우드에 이어 둔 파일도 잇지 않는다(updCloudLinked)
+  if (!F.handle && hasFsa && location.protocol === 'file:' && !S.detached && !cloudLink()) return 'connect'
   return 'download'
 }
-/** 클라우드에 연결된 채 file:// 로 연 이 파일: [적용]은 선택 창에서 이 파일을 골라 그 자리에서 바꾼다(연결은 그대로) */
-const updSelfPick = () => !!(F.handle && F.handle.cloud) && !S.detached && location.protocol === 'file:'
+/** 클라우드에 이어 둔 이 파일: 연결돼 있거나, 이어 둔 클라우드 파일이 있는데 아직 잇지 않았다(열 때 묻는 띠 · 잇는 중 · 못 이음).
+ *  아직 잇지 않았을 때 [적용]이 이 파일에 연결하면(adopt) 저장 대상이 로컬 파일로 바뀌며 클라우드 연결을 잊어(cloudForget), 업데이트 뒤
+ *  클라우드 연결이 끊겼다. 그래서 둘 다 이 파일에 잇지 않고 고른 파일에만 쓴다(updPickTarget) */
+const updCloudLinked = () => !!(F.handle && F.handle.cloud) || (!F.handle && !!cloudLink())
+/** 클라우드에 이어 둔 채 file:// 로 연 이 파일: [적용]은 선택 창에서 이 파일을 골라 그 자리에서 바꾼다(연결은 그대로) */
+const updSelfPick = () => updCloudLinked() && !S.detached && location.protocol === 'file:'
 /** [적용]이 무엇을 하는지(대화상자의 안내 한 줄). 파일 선택 창이 없는 브라우저의 'download'는 내려받기만 할 수 있다 */
 function updModeNote(mode) {
   if (mode === 'file') return tt('{name}의 앱 부분을 새 버전으로 바꿉니다. 문서 내용은 그대로 둡니다.', { name: F.handle.name })
@@ -268,9 +273,9 @@ async function updApplyTarget() {
   if (mode === 'connect') return (await updConnect()) ? F.handle : null
   return updPickTarget()
 }
-/** 지금 파일에 바로 쓸 수 없을 때('download') 덮어쓸 offidia 파일을 고른다. 클라우드에 연결된 채 file:// 로 연 페이지면 이 파일을 고르라고 알린다.
- *  연결된 곳이 없으면 고른 파일에 잇는다(adopt — 파일과 화면의 내용이 다르면 묻는다). 클라우드에 연결돼 있으면 연결은 그대로 두고
- *  그 파일에만 쓴다(다른 문서가 들어 있으면 덮어쓸지 묻는다). 돌려주는 값: 쓸 핸들 · 취소면 null */
+/** 지금 파일에 바로 쓸 수 없을 때('download') 덮어쓸 offidia 파일을 고른다. 클라우드에 이어 둔 채 file:// 로 연 페이지면 이 파일을 고르라고 알린다.
+ *  연결된 곳이 없으면 고른 파일에 잇는다(adopt — 파일과 화면의 내용이 다르면 묻는다). 클라우드에 이어 두었으면(아직 잇지 않았어도 — updCloudLinked)
+ *  연결은 그대로 두고 그 파일에만 쓴다(다른 문서가 들어 있으면 덮어쓸지 묻는다). 돌려주는 값: 쓸 핸들 · 취소면 null */
 async function updPickTarget() {
   if (updSelfPick()) {
     if (IS_WINDOWS_PATH) await copyQuiet(FILE_PATH)
@@ -285,7 +290,7 @@ async function updPickTarget() {
     await modal({ title: tt('offidia 문서가 아닙니다'), body: tt('{name}에는 문서 블록(#{id})이 없습니다. 지금 열려 있는 이 HTML 파일을 선택하세요.', { name: handle.name, id: DOC_BLOCK_ID }) })
     return null
   }
-  if (!(F.handle && F.handle.cloud)) return (await adopt(handle, true)) ? F.handle : null
+  if (!updCloudLinked()) return (await adopt(handle, true)) ? F.handle : null
   if (!(await ensureWrite(handle, true))) return null
   let disk = null
   try {
@@ -346,6 +351,7 @@ async function updInstall(html, version, target = updMode() === 'file' ? F.handl
     if (target === 'download') {
       job.say(tt('새 버전 사본을 만드는 중…'))
       downloadHtml(await docOutData(docOut(html, S.doc)))
+      cloudLinkCarry() // 내려받은 사본을 열어도 같은 클라우드 파일에 잇는다(그 파일의 docId는 지금 문서의 것)
       job.stop()
       await modal({ title: tt('새 버전 사본을 내려받았습니다'), body: h('div', null,
         h('p', null, tt('내려받은 파일에 지금 문서와 새 버전({version}) 앱이 함께 들어 있습니다.', { version })),
@@ -356,19 +362,21 @@ async function updInstall(html, version, target = updMode() === 'file' ? F.handl
     job.say(tt('새 버전 {version} 적용 중…', { version }))
     if (handle === F.handle) await updWrite(html, onProgress)
     else {
-      await updWriteTo(handle, html, onProgress) // 클라우드에 연결된 채로 고른 로컬 파일
+      await updWriteTo(handle, html, onProgress) // 클라우드에 이어 둔 채로 고른 로컬 파일
       // 클라우드 파일의 앱도 바꾼다. 로컬은 이미 바꿨으니 실패해도(오프라인 …) 멈추지 않는다: 새 앱으로 다시 이을 때 바꾼다(updRaiseRemote)
       if (F.handle && F.handle.cloud) {
         job.count(0, 0) // 올리는 비율은 처음부터 다시 잰다
         try { await updWrite(html, onProgress) } catch (err) { console.warn('[offidia] 클라우드 파일의 앱을 바꾸지 못함', err && err.message) }
       }
     }
+    cloudLinkCarry() // 다시 열면(그 파일을 열면) 지금 문서의 docId로 이어 둔 클라우드 파일을 찾는다
     // 이 페이지 자신의 파일에 썼으면 다시 열어 새 앱을 띄운다(서버의 파일은 언제나 이 페이지의 주소다). 새 문서가 쓰는 파일은 이 페이지의 파일이 아니다
     if (!S.detached && !handle.davTarget && (handle.dav || (handle.name === FILE_NAME && location.protocol === 'file:'))) {
       job.count(0, 0)
       job.say(tt('새 버전({version})으로 다시 엽니다…', { version }))
       reloading = true
-      if (dirty()) draftPut() // 쓰는 사이 들어온 변경: 다시 열면 복구를 묻는다
+      if (dirty()) draftPut() // 쓰는 사이 들어온 변경 · 연결 없이 편집한 변경(updWriteTo): 다시 열면 복구를 묻는다
+      cloudReopenMark() // 클라우드에 이어져 있었으면 다시 연 뒤 묻지 않고 잇는다
       S.reloading = true // 떠나기 확인(beforeunload)을 건너뛴다
       location.reload()
     } else {
@@ -433,12 +441,21 @@ async function updRaiseRemote(handle) {
   F.shell = pristineShell() // 아래에서 바로 쓰지 못해도(오프라인 …) 다음 저장이 새 앱을 담는다
   try { await updWrite(F.shell) } catch (err) { console.warn('[offidia] 연결된 파일의 앱을 바꾸지 못함', err && err.message) }
 }
-/** 연결되지 않은 파일(클라우드에 연결된 채 [적용]으로 고른 로컬 파일) 전체를 새 앱 + 지금 문서로 쓴다. 저장 대상은 바꾸지 않는다.
- *  밀린 변경은 먼저 클라우드에 올린다: 다시 열어 클라우드에 이을 때 클라우드 쪽이 이 파일보다 옛것이 되지 않게 */
+/** 연결되지 않은 파일(클라우드에 이어 둔 채 [적용]으로 고른 로컬 파일) 전체를 새 앱 + 지금 문서로 쓴다. 저장 대상은 바꾸지 않는다.
+ *  밀린 변경은 먼저 클라우드에 올린다: 다시 열어 클라우드에 이을 때 클라우드 쪽이 이 파일보다 옛것이 되지 않게.
+ *  클라우드에 아직 잇지 않았으면(띠에서 묻는 중 · 못 이음) 저장 안 된 변경은 연결 없이 편집한 임시본이다: 파일에 넣지 않고 그 파일에 있던 문서를
+ *  그대로 둔다. 다시 열면 업데이트 전처럼 임시본 띠에서 고른 뒤 클라우드에 잇는다(임시본은 updInstall이 남긴다) */
 async function updWriteTo(handle, html, onProgress) {
   endRun()
   if (dirty()) await flush()
-  const out = await docOutData(docOut(html, S.doc))
+  let doc = S.doc
+  if (!F.handle && dirty()) {
+    try {
+      const r = await readDocFile(await handle.getFile(), { ask: false }), d = r.body ? parseDocText(r.body, r.assets) : null
+      if (d && d.docId === S.doc.docId) doc = d // 다른 문서가 든 파일이면 지금 문서를 넣기로 했다(updPickTarget에서 물었다)
+    } catch { /* 읽지 못하면 지금 문서를 쓴다 */ }
+  }
+  const out = await docOutData(docOut(html, doc))
   const w = await handle.createWritable()
   try { await writeChunked(w, out, onProgress) } catch (err) { try { await w.abort() } catch { /* 무시 */ } throw err }
   await w.close()
