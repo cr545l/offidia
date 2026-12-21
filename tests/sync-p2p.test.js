@@ -60,16 +60,17 @@ function relay() {
   const browser = await H.chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] })
   const file = H.copy('p2p.html', 'full+hook')
   const errs = []
-  async function device(name, kind = 'full+hook') {
+  // fsa: 파일 선택 창을 쓸 수 있는 브라우저(편집을 켜면 저장할 파일을 묻는다) — 보기 모드로 연다
+  async function device(name, kind = 'full+hook', { fsa = false } = {}) {
     const f = kind === 'full+hook' ? file : H.copy(name + '.html', kind)
     const ctx = await browser.newContext({ viewport: { width: 1200, height: 800 } })
-    await ctx.addInitScript(H.noPicker)
+    if (!fsa) await ctx.addInitScript(H.noPicker)
     await ctx.addInitScript((r) => { try { localStorage.setItem('offidia:p2p-relays', r) } catch {} }, RELAYS)
     const page = await ctx.newPage(); page.setDefaultTimeout(15000)
     errs.push(...[]); const e = H.watchErrors(page); errs.push({ name, e })
     await page.goto(H.url(f))
     await page.waitForFunction(() => !!window.offidia)
-    await page.evaluate(() => window.offidia.setMode('edit')); await page.waitForSelector('body.editing')
+    if (!fsa) { await page.evaluate(() => window.offidia.setMode('edit')); await page.waitForSelector('body.editing') }
     const ev = (s) => page.evaluate((x) => window.__ev(x), s)
     return { ctx, page, ev, name }
   }
@@ -182,6 +183,28 @@ function relay() {
   await until(B, `!!blockById('p2p-c1', pageById('${home}'))`, 20000)
   ok(true, 'three devices: an edit on one reaches both others')
   await C.ctx.close()
+
+  // ---- 4b. 방에 든 기기에서 편집을 켜면: 저장할 파일을 묻지 않고, 함께 편집한다고 알린 뒤 바로 편집 ----
+  const E = await device('E', 'full+hook', { fsa: true })
+  eq('baseline: outside a room, turning on editing asks where to save', [await E.ev('hasFsa'), await E.page.evaluate(() => { void window.offidia.setMode('edit'); return 1 }).then(() => E.page.waitForSelector('.modal', { timeout: 5000 })).then(() => true, () => false)], [true, true])
+  await E.page.keyboard.press('Escape'); await E.page.waitForSelector('.modal', { state: 'detached' })
+  eq('baseline: cancelling stays in view mode', await E.ev('S.mode'), 'view')
+  await E.ev(`p2pStart(${JSON.stringify(code)}, true)`)
+  await ready(E, 2)
+  await E.page.evaluate(() => window.offidia.setMode('edit'))
+  await E.page.waitForSelector('body.editing')
+  eq('in a room: editing starts without asking for a file', await E.page.$$eval('.modal', (l) => l.length), 0)
+  ok((await E.page.textContent('.toast')).includes('함께 편집합니다'), 'in a room: a note says the room edits this document together', await E.page.textContent('.toast'))
+  eq('in a room: the status says editing together instead of "not connected · unsaved"', [await E.page.textContent('.status'), await E.page.$eval('.status', (x) => x.classList.contains('warn'))].map((x, i) => i ? x : x.includes('함께 편집 중') && !x.includes('연결 안 됨')), [true, false])
+  await E.ev(`commit(() => { pageById(S.doc.home).blocks.push(normalizeBlock({ type: 'p', html: 'E가 씀' }, 'p2p-e1')) })`)
+  await until(A, `!!blockById('p2p-e1', pageById('${home}'))`, 20000)
+  ok(true, 'in a room: an edit from that device reaches the others')
+  await E.page.evaluate(() => { const t = document.querySelector('.toast'); t.textContent = ''; t.hidden = true }) // 알림 칸은 하나를 다시 쓴다
+  await E.page.evaluate(() => window.offidia.setMode('view')); await E.page.waitForSelector('body:not(.editing)')
+  await E.page.evaluate(() => window.offidia.setMode('edit')); await E.page.waitForSelector('body.editing'); await sleep(300)
+  eq('in a room: leaving editing does not warn about unsaved changes, and the note shows once per room', [await E.page.$$eval('.toast:not([hidden])', (l) => l.map((t) => t.textContent)), await E.page.$$eval('.modal', (l) => l.length)], [[], 0])
+  await E.ev('p2pStop(true)'); await E.ctx.close()
+  await until(A, 'p2pReadyPeers().length === 1'); await until(B, 'p2pReadyPeers().length === 1')
 
   // ---- 5. 잠근 문서: 다른 기기는 그 암호를 물어 같은 키로 ----
   await A.ev(`(async () => { const salt = crypto.getRandomValues(new Uint8Array(16)); await encUse(await encDerive('p2p secret pass', salt, 1000), salt, 1000); touched(null) })()`)

@@ -65,6 +65,11 @@ function renderStatus() {
     cls = dirty() || linked === 'pending' ? 'busy' : 'ok'
     text = dirty() ? tt('저장 중…') : linked === 'pending'
       ? tt('기기에 저장됨 · 동기화 대기') : tt('저장됨')
+  } else if (!F.handle && P2P.code) { // 기기 간 동기화 방: 파일 대신 방의 기기들과 맞춘다(sync-p2p.js). 이어진 기기가 없을 때만 저장 안 된 변경을 알린다
+    const n = p2pReadyPeers().length
+    text = n ? tt('함께 편집 중') : tt('다른 기기를 기다리는 중…')
+    if (n) cls = 'ok'
+    else if (dirty()) { cls = 'warn'; text += ' · ' + tt('저장 안 된 변경 (Ctrl+S)') }
   } else if (!F.handle) {
     text = DAV.state === 'yes' ? tt('서버에 연결 안 됨') : hasFsa ? tt('파일에 연결 안 됨') : tt('연결 안 됨')
     if (dirty()) { cls = 'warn'; text += ' · ' + tt('저장 안 된 변경 (Ctrl+S)') }
@@ -90,6 +95,7 @@ function renderStatus() {
       : tt('편집 내용이 {name}에 실시간으로 저장됩니다. 이 HTML 파일에는 저장되지 않습니다.', { name: handleLabel(F.handle) }))
     : tt('편집 내용이 {name}에 실시간으로 저장됩니다', { name: handleLabel(F.handle) }))
     : window.offidiaMobile ? tt('문서 설정')
+    : P2P.code ? tt('방의 기기들과 편집 내용을 실시간으로 맞춥니다. 이 기기에도 저장하려면 눌러서 연결하세요.')
     : DAV.state === 'yes' ? tt('눌러서 이 페이지를 내준 서버나 클라우드에 연결') : hasFsa ? tt('눌러서 이 HTML 파일이나 클라우드에 연결') : tt('눌러서 클라우드(Dropbox · Google Drive)에 연결'))
     + (prog && prog.detail() ? '\n' + prog.detail() : '')
   ui.status.style.cursor = job && !job.click ? '' : 'pointer'

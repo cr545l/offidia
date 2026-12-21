@@ -13,8 +13,11 @@ function setMode(m) {
 }
 async function enterEdit() {
   if (S.mode === 'edit') return
-  if (window.offidiaMobile && !F.handle) { await window.offidiaMobile.enterEdit(); return }
-  if (F.handle) { setMode('edit'); return }
+  if (window.offidiaMobile && !F.handle) { await window.offidiaMobile.enterEdit(); if (S.mode === 'edit') p2pEditNote(); return }
+  if (F.handle) { setMode('edit'); p2pEditNote(); return }
+  // 기기 간 동기화 방에 들어가 있다: 방의 기기들과 함께 고치는 것이 이 편집이다. 저장 대상(파일 · 클라우드 · 서버)을 따로 묻지 않는다.
+  // 이 기기에도 저장하려면 상태 표시를 눌러 잇는다(sync-p2p.js)
+  if (P2P.code) { setMode('edit'); p2pEditNote(); return }
   if (cloudLink()) { // 클라우드에 이어 둔 파일
     if (cloudDraftPending()) { toast(tt('위의 임시본을 복구하거나 버리면 클라우드에 다시 연결합니다'), 5000); setMode('edit'); return }
     if (cloudResuming) { // 이미 잇는 중이다(띠에서 [연결]을 눌렀거나 자동 연결): 그것을 기다린다. 못 이어도 편집은 임시본으로 이어간다
@@ -48,7 +51,7 @@ async function exitEdit() {
   setMode('view')
   if (F.handle && dirty()) await flush()
   else if (window.offidiaMobile) await window.offidiaMobile.finishSave()
-  else if (!F.handle && dirty()) toast(tt('저장되지 않은 변경이 있습니다. Ctrl+S로 저장하세요.'), 4000)
+  else if (!F.handle && dirty() && !p2pReadyPeers().length) toast(tt('저장되지 않은 변경이 있습니다. Ctrl+S로 저장하세요.'), 4000) // 방의 기기와 이어져 있으면 고친 것은 그쪽으로 갔다
 }
 /**
  * 묻지 않고 이어 온 문서(S.carried: 기억해 둔 연결이 불러온 다른 곳의 문서)를 버리고 이 HTML 파일에 든 문서로 돌아간다.

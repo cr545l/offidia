@@ -29,6 +29,7 @@ const P2P = {
   code: '', sig: null, me: '', dev: '', joined: false, peers: new Map(), state: 'off', err: '', timer: 0, lastInput: 0, snap: null,
   skip: new Set(), // 이번에 잇지 않기로 한 세션(다른 문서 · 암호를 넣지 않음): 다시 알려 와도 무시한다(15초마다 다시 묻지 않게)
   views: new Set(), // 상태가 바뀌면 다시 그릴 것(설정 창의 줄 · 상태 표시)
+  noted: false, // 이 방에서 편집을 켤 때 함께 편집한다고 알렸다(p2pEditNote)
 }
 
 // ---- secp256k1 · BIP-340 서명(Nostr 이벤트) ----
@@ -195,7 +196,7 @@ async function p2pStart(code, joined = false) {
   if (!p2pValidCode(code)) throw new Error(tt('방 코드가 올바르지 않습니다'))
   if (!p2pAvailable()) throw new Error(tt('이 브라우저(또는 http 주소)에서는 기기 간 동기화를 쓸 수 없습니다'))
   p2pStop(false)
-  Object.assign(P2P, { code, joined, me: uid('s'), dev: p2pDevice(), state: 'waiting', err: '', docId: S.doc.docId, skip: new Set() })
+  Object.assign(P2P, { code, joined, me: uid('s'), dev: p2pDevice(), state: 'waiting', err: '', docId: S.doc.docId, skip: new Set(), noted: false })
   lsSet(P2P_ROOM_KEY(), { code, on: true })
   const room = await p2pRoomKeys(code)
   if (P2P.code !== code) return
@@ -703,6 +704,13 @@ function p2pPaint() {
   for (const f of P2P.views) f()
 }
 const p2pReadyPeers = () => [...P2P.peers.values()].filter((p) => p.state === 'ready')
+/** 편집을 켤 때(enterEdit): 방에 들어가 있으면 방의 기기들과 함께 고친다는 것을 알린다 — 방에 들어갈 때마다 한 번(켜고 끌 때마다 뜨지 않게) */
+function p2pEditNote() {
+  if (!P2P.code || P2P.noted) return
+  P2P.noted = true
+  toast(p2pReadyPeers().length ? tt('방의 기기들과 이 문서를 함께 편집합니다. 고친 내용은 서로에게 곧바로 반영됩니다.')
+    : tt('방의 기기들과 이 문서를 함께 편집합니다. 아직 이어진 기기가 없어, 기기가 이어지면 그때 맞춥니다.'), 5000)
+}
 /** 상태 표시에 붙는 작은 표시: 이어진 기기 수 */
 function p2pStatusTag() {
   if (!P2P.code) return null
