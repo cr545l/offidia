@@ -102,6 +102,11 @@ const DOC_READ = { whole: 64e6, chunk: 16 << 20 }
  * o.assets === false면 자산 블록은 건너뛴다(어느 문서인지만 볼 때). 큰 파일에서 문서 블록을 못 찾으면 shell은 null.
  */
 async function readDocFile(file, o = {}) {
+  const r = await readDocRaw(file, o)
+  // 암호로 잠근 문서(doc-crypt.js): 풀어서 평문을 돌려준다. o.ask === false면 모르는 키를 묻지 않고, o.adopt면 푼 키로 이 문서를 저장한다
+  return encIs(r.body) ? encOpenRead(r, { ...o, name: o.name || (file && typeof file.name === 'string' ? file.name : '') }) : r
+}
+async function readDocRaw(file, o) {
   if (typeof file === 'string') return splitDocHtml(file)
   let blob = file
   if (!(file instanceof Blob)) {
@@ -170,31 +175,32 @@ async function scanDocBlob(blob, want) {
 // ---- 저장할 HTML 만들기 ----
 /**
  * 셸에 문서를 넣을 준비. shell: 이 문서를 담을 HTML(문서 블록이 비었거나, 받은 새 앱처럼 다른 문서가 들어 있어도 된다 — 비우고 쓴다).
+ * enc: 암호화(doc-crypt.js의 ENC — 기본은 지금 문서의 것). 있으면 docOutData가 암호화하고, <title>은 문서 제목 대신 ENC_TITLE, 자산은 늘 자산 블록에.
  * 돌려주는 값: { big(자산을 자산 블록에), shell(문서 블록을 비우고 제목을 바꾼 셸 — F.shell), pre · post(문서 블록의 앞 · 닫는 태그 뒤),
  *   body(문서 블록의 글), keys · assets(자산 블록에 담을 것), lastAssets(파일과 견줄 자산 블록들), plugins · pluginKey(플러그인 블록들의 글 · 견줄 열쇠),
  *   size(문서의 글자 수: 글 + 자산 + 플러그인) }
  * plugins: 담을 플러그인(기본은 지금 문서의 것 — 업데이트 · 사본 · 내보내기 · 클라우드도 플러그인을 함께 옮긴다).
  * 글로 합치기는 docOutText, 저장할 데이터(작으면 글, 크면 Blob)는 docOutData.
  */
-function docOut(shell, doc, plugins = PLG.list) {
-  const sh = retitle(splitDocHtml(shell).shell, doc.title), l = locateDocBlock(sh)
+function docOut(shell, doc, plugins = PLG.list, enc = encOn() ? ENC : null) {
+  const sh = retitle(splitDocHtml(shell).shell, enc ? ENC_TITLE : doc.title), l = locateDocBlock(sh)
   if (!l) throw new Error(tt('#{id} 블록을 찾을 수 없습니다', { id: DOC_BLOCK_ID }))
   const d = syncStripped(doc), keys = docAssetKeys(d)
   let total = 0
   for (const k of keys) total += d.assets[k].length
-  const big = total > DOC_LIMIT.inline, body = docTextOf(d, big ? [] : keys), lastAssets = {}, pl = pluginBlocks(plugins)
+  const big = enc ? keys.length > 0 : total > DOC_LIMIT.inline, body = docTextOf(d, big ? [] : keys), lastAssets = {}, pl = pluginBlocks(plugins)
   if (big) for (const k of keys) lastAssets[k] = d.assets[k]
   return { big, shell: sh, pre: sh.slice(0, l.start), post: sh.slice(l.end + SCRIPT_CLOSE.length), body, keys: big ? keys : [], assets: d.assets, lastAssets,
-    plugins: pl, pluginKey: pluginKey(plugins), size: body.length + (big ? total : 0) + pl.length }
+    plugins: pl, pluginKey: pluginKey(plugins), size: body.length + (big ? total : 0) + pl.length, enc, docId: d.docId }
 }
-/** docOut → HTML 글 하나. 아주 큰 문서는 글 하나가 될 수 없다(RangeError) */
+/** docOut → HTML 글 하나. 아주 큰 문서는 글 하나가 될 수 없다(RangeError). 늘 평문이다(암호화는 비동기 — docOutData) */
 function docOutText(o) {
   let s = o.pre + '\n' + o.body + '\n' + SCRIPT_CLOSE
   for (const k of o.keys) s += assetBlock(k, o.assets[k])
   return s + o.plugins + o.post
 }
 /** docOut → 저장할 데이터: 작은 문서는 글(지금까지와 같다), 큰 문서는 Blob. 파일 쓰기 · 내려받기 · 올리기가 둘 다 받는다 */
-async function docOutData(o) { return o.big ? docOutBlob(o) : docOutText(o) }
+async function docOutData(o) { return o.enc ? encOutData(o) : o.big ? docOutBlob(o) : docOutText(o) }
 // 자산 키 → { v: 자산, b: 그 자산 블록의 Blob }. 큰 문서는 저장할 때마다 파일 전체를 다시 쓰는데, 바뀌지 않은 자산은 지난번 Blob을 다시 써서
 // 글을 바이트로 바꾸고 브라우저에 넘기는 일을 되풀이하지 않는다(파일에 쓰는 일은 브라우저가 Blob에서 바로 한다)
 const ASSET_BLOBS = new Map()

@@ -98,7 +98,7 @@ function mirrorForgetCarried() { if (MIRROR.carried) { lsSet(MIRROR.carried, nul
 async function mirrorStart(hd, interactive, how = 'auto') {
   if (!(await ensureWrite(hd, interactive))) { if (interactive) toast(tt('쓰기 권한이 없어 이 HTML 파일에는 저장하지 않습니다'), 5000); return false }
   let file, r
-  try { file = await hd.getFile(); r = await readDocFile(file) } catch (e) {
+  try { file = await hd.getFile(); r = await readDocFile(file, { adopt: true }) } catch (e) { // 잠긴 파일은 풀어서(doc-crypt.js)
     if (interactive) toast(tt('파일을 읽을 수 없습니다: {error}', { error: cloudErrMsg(e) }), 5000)
     return false
   }
@@ -225,7 +225,7 @@ async function mirrorWrite() {
     if (!sameStamp(MIRROR.stamp, file)) {
       // 마지막으로 쓴 뒤 이 파일이 바뀌었다. 같은 문서를 쓴 것(다른 창) · 앱 코드만 바뀐 것(업데이트 적용)이면 새 셸을 받아 잇고,
       // 다른 문서가 들어 있으면(다른 프로그램이 고쳤다) 덮어쓰지 않고 멈춘다
-      const r = await readDocFile(file)
+      const r = await readDocFile(file, { adopt: true })
       if (!live()) return
       const same = (b) => b != null && r.body != null && normBlock(r.body) === normBlock(b)
       if (!(same(MIRROR.body) || same(F.lastBody))) { mirrorHalt('changed'); return }

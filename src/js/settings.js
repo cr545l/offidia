@@ -21,6 +21,8 @@ function stPages(repaint, st) {
     { id: 'keys', icon: 'keyboard', name: tt('단축키'), sub: stKeysNote(), secs: stKeys() },
     { group: tt('이 문서') },
     { id: 'doc', icon: 'file-text', name: tt('일반', null, 'settings'), sub: tt('이 문서(HTML 파일)에 함께 저장되는 설정입니다.'), secs: stDoc(repaint) },
+    { id: 'crypt', icon: 'lock', name: tt('암호'), sub: tt('이 문서(HTML 파일)를 암호로 암호화해 저장합니다. 암호는 어디에도 저장되지 않고, 연 탭의 메모리에만 있습니다.'), secs: stCrypt(repaint) }, // doc-crypt.js
+    { id: 'p2p', icon: 'users', name: tt('기기 간 동기화'), sub: tt('서버 없이 기기끼리 바로 이어져(WebRTC) 이 문서의 편집 내용을 실시간으로 맞춥니다. 방은 이 브라우저에 기억되고 문서 파일에는 들어가지 않습니다.'), secs: stP2p(repaint) }, // sync-p2p.js
     { id: 'plugins', icon: 'puzzle', name: tt('플러그인'), sub: tt('이 문서(HTML 파일)에 담긴 플러그인입니다. 플러그인은 격리된 틀 안에서 실행되어 이 브라우저의 키 · 토큰과 offidia 화면에 닿지 못하고, 허용한 권한만큼만 문서를 읽고 씁니다.'),
       secs: stPlugins(repaint) }, // plugins-settings.js
     { group: 'offidia' },

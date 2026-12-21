@@ -21,11 +21,14 @@ async function resumeConnection(wantEdit, drafted = false) {
     else toast(tt('편집을 이어가려면 ✏️ 편집을 누르세요'), 4000)
   }
 }
-function boot(mobile) {
-  let doc = null
-  const broken = !mobile?.doc && !!BOOT_BLOCK && !(doc = bootDoc())
+function boot(mobile, opened = null) {
+  // 암호로 잠근 문서(doc-crypt.js): 잠금 화면에서 암호를 받아 푼 뒤 그 문서로 다시 부른다
+  if (!mobile && !opened && encBootGate((d) => boot(mobile, d))) return
+  let doc = opened
+  const broken = !mobile?.doc && !opened && !!BOOT_BLOCK && !(doc = bootDoc())
   S.doc = mobile?.doc || doc || starterDoc(broken ? uuid() : 'new-' + cyrb53(location.origin + location.pathname).toString(36))
   cloudHome = S.doc.docId // 이 HTML 파일이 이어 붙을 클라우드 파일을 찾는 열쇠
+  const p2pLink = mobile ? '' : (location.hash.match(/^#p2p=([0-9A-Za-z-]{12,20})$/) || [])[1] || '' // 기기 간 동기화 링크(sync-p2p.js)
   plgBoot(mobile) // 이 파일의(앱은 연 문서의) 플러그인 블록(plugins-core.js) — 실행은 화면을 만든 뒤
   S.expanded = new Set(lsGet(expandKey(), [S.doc.home]))
   applyTheme()
@@ -54,5 +57,6 @@ function boot(mobile) {
   updInit() // 새 버전 확인과 배지(문서를 읽지 못한 상태에서는 하지 않는다: 업데이트가 시작 문서를 써 넣으면 안 된다)
   plgNoticeUntrusted() // 이 브라우저가 아직 허용하지 않은 플러그인이 든 파일이면 알린다(plugins-core.js)
   void plgOpenFromLink() // 주소의 ?plugin=<주소>(plugins-core.js)
+  void p2pBoot(p2pLink) // 기기 간 동기화: 기억한 방에 다시 잇기 · #p2p=코드 링크(sync-p2p.js)
 }
 

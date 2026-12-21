@@ -362,6 +362,7 @@ function importMergeDoc(doc, parent) {
   const block = (b) => {
     const c = { ...b, id: bmap.get(b.id) || b.id }
     if (c.type === 'page' && map.has(c.page)) c.page = map.get(c.page)
+    if (c.type === REF_TYPE) { if (map.has(c.page)) c.page = map.get(c.page); if (c.block && bmap.has(c.block)) c.block = bmap.get(c.block) } // 끼워 넣기(block-refs.js)
     if (c.type === 'database' && map.has(c.db)) c.db = map.get(c.db)
     if (c.type === 'database' && Array.isArray(c.views)) c.views = c.views.map(subOpenFix).map((v) => (isObj(v) && map.has(v.db) ? { ...v, db: map.get(v.db) } : v)) // 링크된 보기의 하위 항목 펼침 상태 · 탭의 원본
     for (const k of ['src', 'thumb', 'icon']) if (typeof c[k] === 'string') c[k] = asset(c[k]) // 이미지·미디어·북마크 썸네일·콜아웃 아이콘
@@ -532,7 +533,7 @@ async function importFiles(files, opt = {}) {
       const ext = extOf(f.name)
       try {
         if (ext === 'html' || ext === 'htm') {
-          const r = await readDocFile(f) // offidia 문서: 큰 파일은 조각으로 읽고 자산 블록도 함께(core-fileformat.js)
+          const r = await readDocFile(f, { name: f.name }) // offidia 문서: 큰 파일은 조각으로 읽고 자산 블록도 함께(core-fileformat.js). 잠긴 문서면 암호를 묻는다(doc-crypt.js)
           if (r.body === null) entries.push({ name: f.name, bytes: async () => new Uint8Array(await f.arrayBuffer()) }) // 보통 HTML 페이지
           else { const d = r.body ? parseDocText(r.body, r.assets) : null; if (d) addDoc(d); else R.skipped.push(tt('{name} — 문서 블록이 비었거나 읽을 수 없습니다', { name: f.name })) }
           continue

@@ -14,8 +14,9 @@ async function offidiaParse(name, src) {
   let body, assets = null
   if (extOf(name) === 'json') body = typeof src === 'string' ? src : decodeText(new Uint8Array(await src.arrayBuffer()))
   else {
-    const r = await readDocFile(src)
+    const r = await readDocFile(src, { name }) // 잠긴 문서면 암호를 묻는다(doc-crypt.js)
     if (r.body === null) throw new Error(tt('offidia 문서가 아닙니다'))
+    if (r.locked) throw new Error(tt('암호로 잠긴 문서입니다. 암호를 넣어야 가져올 수 있습니다'))
     if (!r.body) throw new Error(tt('문서 블록이 비었습니다'))
     body = r.body; assets = r.assets
   }
@@ -99,6 +100,9 @@ function offidiaSubset(doc, ids, opt, R) {
   }
   const block = (b, page) => {
     if (b.type === 'page') return known.has(b.page) ? b : awayLine(b, b.page) // 고르지 않은 하위 페이지
+    if (b.type === REF_TYPE && !known.has(b.page)) { // 고르지 않은 페이지를 끼워 넣은 자리: 그 파일로 가는 링크 한 줄, 없으면 제목 글자
+      return awayLine(b, b.page) || normalizeBlock({ type: 'p', html: escapeHtml(`↗ ${name(b.page) || tt('끼워 넣은 페이지')}`), ...(b.indent ? { indent: b.indent } : {}) }, b.id)
+    }
     if (b.type === 'database') {
       const src = (v) => (isObj(v) && v.db ? v.db : b.db)
       const views = Array.isArray(b.views) ? b.views.filter((v) => known.has(src(v))) : null

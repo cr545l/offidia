@@ -156,6 +156,8 @@ const imageFiles = (dt) => Array.from((dt && dt.files) || []).filter((f) => f.ty
 function readClipboard(dt) {
   const synced = syncFromClip(dt)
   if (synced) return { blocks: synced }
+  const embed = refFromClip(dt) // "끼워 넣기로 복사"(block-refs.js)
+  if (embed) return { blocks: embed }
   const own = dt.getData(CLIP_TYPE)
   if (own) { const list = parseOwnClip(own); if (list && list.length) return { blocks: list } }
   const notion = notionClip(dt) // 노션의 블록 기록(HTML보다 온전하다)
@@ -190,6 +192,10 @@ function parseOwnClip(json) {
     if (nb.type === 'page' && !pageById(nb.page)) { // 다른 문서의 페이지 링크는 제목 글자로 남긴다
       const info = isObj(pages[nb.page]) ? pages[nb.page] : {}
       nb = normalizeBlock({ type: 'p', indent: nb.indent, color: nb.color, html: escapeHtml(`${iconText(str(info.icon), '📄')} ${str(info.title) || tt('제목 없음')}`) }, nb.id)
+    }
+    if (nb.type === REF_TYPE && !pageById(nb.page)) { // 다른 문서의 끼워 넣기는 그 페이지 제목 글자로 남긴다
+      const info = isObj(pages[nb.page]) ? pages[nb.page] : {}
+      nb = normalizeBlock({ type: 'p', indent: nb.indent, html: escapeHtml(`↗ ${str(info.title) || tt('끼워 넣은 페이지')}`) }, nb.id)
     }
     if (nb.type === 'database' && !dbPageOf(nb.db)) {
       const info = isObj(pages[nb.db]) ? pages[nb.db] : {}

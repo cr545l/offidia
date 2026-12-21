@@ -260,7 +260,11 @@ async function updPickTarget() {
   if (!(F.handle && F.handle.cloud)) return (await adopt(handle, true)) ? F.handle : null
   if (!(await ensureWrite(handle, true))) return null
   let disk = null
-  try { const r = await readDocFile(await handle.getFile(), { assets: false }); disk = r.body ? parseDocText(r.body) : null } catch { /* 읽지 못하면 묻지 않고 쓴다 */ }
+  try {
+    const r = await readDocFile(await handle.getFile(), { assets: false, ask: false })
+    disk = r.body ? parseDocText(r.body) : null
+    if (!disk && r.locked) disk = { docId: r.locked.docId, title: tt('잠긴 문서') } // 모르는 암호로 잠긴 파일: 어느 문서인지는 봉투의 docId로(doc-crypt.js)
+  } catch { /* 읽지 못하면 묻지 않고 쓴다 */ }
   if (disk && disk.docId !== S.doc.docId && !(await modal({ title: tt('다른 문서가 들어 있는 파일입니다'),
     body: tt('{name}에 들어 있던 문서(“{title}”) 대신 지금 문서가 들어갑니다. 그 파일의 내용은 되돌릴 수 없습니다.', { name: handle.name, title: disk.title || tt('제목 없음') }),
     actions: [{ label: tt('취소'), value: false }, { label: tt('적용'), value: true, danger: true }] }))) return null

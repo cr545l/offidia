@@ -23,6 +23,7 @@ twemoji.js
 icon-pack-data.js
 page-icons.js
 core-fileformat.js
+doc-crypt.js
 core-sanitize.js
 core-model.js
 text-dir.js
@@ -126,6 +127,7 @@ mention-page.js
 link-hover.js
 mention-date.js
 backlinks.js
+block-refs.js
 block-extra-common.js
 block-table.js
 block-table-sel.js
@@ -143,6 +145,8 @@ cloud-dropbox.js
 cloud-gdrive.js
 cloud-ui.js
 cloud-mirror.js
+qr-code.js
+sync-p2p.js
 app-update.js
 ui-dialog.js
 search.js

@@ -188,7 +188,7 @@ function writeClipboard(dt, list) {
     const k = b.type === 'image' && str(b.src).startsWith('asset:') ? b.src.slice(6) : null
     if (k && S.doc.assets[k]) assets[k] = S.doc.assets[k]
     mediaClipAssets(b, assets)
-    if (b.type === 'page') { const p = pageById(b.page); if (p) pages[b.page] = { title: p.title, icon: p.icon } }
+    if (b.type === 'page' || b.type === REF_TYPE) { const p = pageById(b.page); if (p) pages[b.page] = { title: p.title, icon: p.icon } }
     if (b.type === 'database') { const p = pageById(b.db); if (p) pages[b.db] = { title: p.title, icon: p.icon } }
   }
   dt.setData(CLIP_TYPE, JSON.stringify({ format: 'offidia/blocks', blocks: list, assets, pages }))

@@ -17,6 +17,7 @@ function openBlockMenu(anchor) {
     ...textDirMenuItems(heads, rect),
     { label: tt('댓글'), icon: '💬', hint: 'Ctrl+Shift+M', action: () => cmOpenForBlock(selHeads()[0]) },
     { label: tt('블록 링크 복사'), icon: '🔗', action: copyBlockLink },
+    { label: tt('끼워 넣기로 복사'), icon: 'copy', hint: tt('붙여 넣은 곳에서 이 블록을 그대로 비춥니다'), action: refCopyEmbed },
     { label: tt('옮기기'), icon: '↪', hint: tt('다른 페이지로'), action: () => openMoveTo(rect) },
     { label: tt('페이지로 전환'), icon: '📄', hint: tt('하위 블록은 그 페이지의 본문으로'), action: () => blocksToPage(selHeads()) },
     one && one.type === 'image' && { label: tt('이미지 바꾸기'), icon: '🖼', action: () => pickImages((f) => f[0] && setImage(one.id, f[0])) },
@@ -82,6 +83,7 @@ function blockLinkAttrs(a, href) {
   return m && a.getAttribute('data-page') === m[1] && a.getAttribute('data-block') === m[2] ? { page: m[1], block: m[2] } : null
 }
 function blockLabel(b) {
+  if (b.type === REF_TYPE) { const t = refTarget(b); return t.head ? blockLabel(t.head) : t.page ? t.page.title || tt('제목 없음') : tt('블록') } // 끼워 넣기: 비추는 것
   const q = b.type === 'page' || b.type === 'database' ? pageById(b.page || b.db) : null
   const t = (q ? q.title || '' : blockPlain(b)).replace(/\s+/g, ' ').trim()
   return t.length > 60 ? t.slice(0, 60) + '…' : t || tt('블록')
@@ -109,11 +111,7 @@ function pasteBlockLink(dt, el, b) {
   domEdit(el, () => {
     const r = sel.getRangeAt(0)
     r.deleteContents()
-    const a = document.createElement('a')
-    a.setAttribute('href', `#p/${pid}/b/${bid}`)
-    a.setAttribute('data-page', pid)
-    a.setAttribute('data-block', bid)
-    a.textContent = blockLabel(target)
+    const a = refMentionNode(pid, bid, target)
     const sp = document.createTextNode(' ') // 멘션 뒤에 캐럿이 설 자리
     r.insertNode(sp)
     r.insertNode(a)

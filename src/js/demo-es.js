@@ -6,7 +6,7 @@
 // - 'id::original': Reorganiza el mismo texto original de forma diferente solo dentro de ese ID (bloque, atributo, vista…).
 // - assets: URL de los datos de la versión en español de las imágenes/archivos (svg/csv) que contienen texto. Si se modifica la fuente del recurso, también se vuelve a crear.
 DEMO_I18N.es = {
-  src: '146845:144a2381kp2',
+  src: '147758:1dpx5rygcoo',
   t: {
     // 문서
     'offidia 데모': 'Demo de offidia',
@@ -101,6 +101,10 @@ DEMO_I18N.es = {
     '새 메모': 'Nota nueva',
     '버튼(<code>/버튼</code>)은 누를 때마다 정해 둔 동작을 합니다: 블록 삽입 · 페이지 열기 · 새 하위 페이지 · URL 열기 · 데이터베이스에 행 추가.': 'Un botón (<code>/button</code>) ejecuta sus acciones cada vez que haces clic en él: insertar bloques · abrir una página · subpágina nueva · abrir una URL · añadir una fila a una base de datos.',
     '동기화 블록(<code>/동기화 블록</code>) 안의 내용은 “복사해서 동기화”로 붙여 넣은 모든 곳에서 함께 바뀝니다.': 'El contenido de un bloque sincronizado (<code>/synced block</code>) cambia en todos los lugares donde lo pegaste con “Copiar y sincronizar”.',
+    '끼워 넣기와 블록 링크': 'Transclusión y enlaces a bloques',
+    '위는 킥오프 회의록의 “결정 사항” 구역을 그대로 비춘 끼워 넣기(<code>/끼워 넣기</code>)입니다. 원본을 고치면 여기도 곧바로 바뀝니다. 고치려면 위의 이름을 눌러 원본으로 가거나, 편집 모드의 ⋯ 메뉴에서 동기화 블록으로 바꿉니다.': 'Arriba hay una transclusión (<code>/transclusion</code>) que muestra tal cual la sección “Decisiones” de las Notas de la reunión de arranque. Si editas el original, esto cambia al instante. Para editarla, pulsa el nombre de arriba para ir al original o conviértela en un bloque sincronizado desde el menú ⋯ en el modo de edición.',
+    '<code>![[</code> 를 치고 페이지를 고르면 페이지 전체를, 페이지 이름 뒤에 <code>#</code> 으로 제목을 고르면 그 제목 아래 구역을, <code>#^</code> 로 블록을 고르면 그 블록만 끼워 넣습니다. 블록 메뉴의 “끼워 넣기로 복사” 뒤 붙여 넣어도 됩니다.': 'Escribe <code>![[</code> y elige una página para transcluir la página entera; tras el nombre de la página, elige un encabezado con <code>#</code> para transcluir su sección, o un bloque con <code>#^</code> para transcluir solo ese bloque. También puedes usar “Copiar como transclusión” en el menú del bloque y pegar.',
+    '링크도 블록을 가리킬 수 있습니다. <code>[[</code> 뒤에 같은 방법으로 <code>#</code> · <code>#^</code> 를 치면 <a href="#p/p-dm-kickoff/b/b-dm-k12" data-page="p-dm-kickoff" data-block="b-dm-k12">결정 사항</a> 처럼 그 블록으로 바로 가는 링크가 됩니다. 가리켜진 블록 오른쪽의 수를 누르면 가리키는 곳이 모두 보입니다.': 'Los enlaces también pueden apuntar a bloques: después de <code>[[</code>, escribe <code>#</code> · <code>#^</code> del mismo modo y obtendrás un enlace que lleva directo a ese bloque, como <a href="#p/p-dm-kickoff/b/b-dm-k12" data-page="p-dm-kickoff" data-block="b-dm-k12">Decisiones</a>. Pulsa el número a la derecha de un bloque referenciado para ver todos los lugares que apuntan a él.',
     '이동 경로와 목차': 'Rutas de navegación y tabla de contenido',
     '<code>/이동 경로</code> 는 상위 페이지 경로를, <code>/목차</code> 는 이 페이지의 제목 목록(맨 위에 있는 것)을 보여 줍니다.': '<code>/breadcrumb</code> muestra la ruta de las páginas principales y <code>/table of contents</code> enumera los encabezados de esta página (la que está arriba).',
 

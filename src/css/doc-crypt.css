@@ -1,0 +1,22 @@
+/* ---- 암호로 잠근 문서(doc-crypt.js): 잠금 화면 · 암호 창 · 상태 표시의 자물쇠 ---- */
+.enc-lock{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:24px;background:var(--side);color:var(--fg);font-family:var(--font)}
+.enc-lock-card{width:min(380px,100%);display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}
+.enc-lock-ic{display:grid;place-items:center;width:56px;height:56px;border-radius:16px;background:var(--bg);box-shadow:var(--shadow);color:var(--fg);margin-bottom:8px}
+.enc-lock-ic svg{width:26px;height:26px}
+.enc-lock h1{margin:0;font-size:22px;font-weight:600}
+.enc-lock-sub{margin:0 0 10px;color:var(--muted);font-size:14px;line-height:1.6}
+.enc-row{display:flex;gap:8px;width:100%}
+.enc-in{flex:1;min-width:0;font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);outline:none}
+.enc-in:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--sel)}
+.enc-go{flex:none;font:inherit;font-size:14px;padding:0 16px;border:0;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer}
+.enc-go:disabled{opacity:.6;cursor:default}
+.enc-err{margin:4px 0 0;color:var(--danger);font-size:13px}
+.enc-err[hidden]{display:none}
+.enc-lock-foot{margin:18px 0 0;color:var(--faint);font-size:12px}
+.modal.enc-modal{width:min(420px,100%)}
+.enc-form{display:flex;flex-direction:column;gap:10px}
+.enc-form .enc-in{font-size:14px;padding:6px 8px;border-radius:6px}
+.enc-form .enc-err{margin:0}
+.enc-form .acts{margin-top:8px}
+.status .st-lock{display:inline-flex;flex:none;color:var(--muted)}
+.status .st-lock svg{width:13px;height:13px}

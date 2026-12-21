@@ -292,6 +292,7 @@ function renderBlock(b, num, edit, vis) {
   }
   applyBlockDir(el, b) // 글 방향(text-dir.js): 아랍어 · 히브리어 블록은 오른쪽에서 왼쪽
   cmDecorateRow(el, b)
+  refDecorateRow(el, b) // 이 블록을 가리키는 곳의 수(block-refs.js)
   return el
 }
 

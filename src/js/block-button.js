@@ -53,6 +53,7 @@ function decorateGroups() {
 }
 /** 내보내기·복사용: 동기화 머리 블록은 빼고 자식을 한 단계 내어쓴다. 편집 중인 버튼 템플릿(버튼의 자식)은 뺀다. */
 function exportFlatten(list) {
+  list = refExpand(list) // 끼워 넣기는 비춘 내용으로(block-refs.js)
   if (!list.some((b) => b.type === 'synced' || (b.type === 'button' && b.editing != null))) return list
   const out = [], heads = []
   let skip = -1

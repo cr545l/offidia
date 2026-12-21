@@ -1,5 +1,5 @@
 DEMO_I18N.fr = {
-  src: '146845:144a2381kp2',
+  src: '147758:1dpx5rygcoo',
   t: {
     // 문서
     'offidia 데모': 'Démo offidia',
@@ -94,6 +94,10 @@ DEMO_I18N.fr = {
     '새 메모': 'Nouveau mémo',
     '버튼(<code>/버튼</code>)은 누를 때마다 정해 둔 동작을 합니다: 블록 삽입 · 페이지 열기 · 새 하위 페이지 · URL 열기 · 데이터베이스에 행 추가.': 'Un bouton (<code>/button</code>) exécute ses actions à chaque clic : insérer des blocs · ouvrir une page · nouvelle sous-page · ouvrir une URL · ajouter une ligne à une base de données.',
     '동기화 블록(<code>/동기화 블록</code>) 안의 내용은 “복사해서 동기화”로 붙여 넣은 모든 곳에서 함께 바뀝니다.': 'Le contenu d\'un bloc synchronisé (<code>/synced block</code>) change partout où vous l\'avez collé avec « Copier et synchroniser ».',
+    '끼워 넣기와 블록 링크': 'Transclusion et liens vers des blocs',
+    '위는 킥오프 회의록의 “결정 사항” 구역을 그대로 비춘 끼워 넣기(<code>/끼워 넣기</code>)입니다. 원본을 고치면 여기도 곧바로 바뀝니다. 고치려면 위의 이름을 눌러 원본으로 가거나, 편집 모드의 ⋯ 메뉴에서 동기화 블록으로 바꿉니다.': 'Ci-dessus, une transclusion (<code>/transclusion</code>) affiche telle quelle la section « Décisions » des Notes de la réunion de lancement. Modifiez l\'original et elle se met à jour aussitôt. Pour la modifier, cliquez sur le nom ci-dessus pour aller à l\'original, ou transformez-la en bloc synchronisé depuis le menu ⋯ en mode édition.',
+    '<code>![[</code> 를 치고 페이지를 고르면 페이지 전체를, 페이지 이름 뒤에 <code>#</code> 으로 제목을 고르면 그 제목 아래 구역을, <code>#^</code> 로 블록을 고르면 그 블록만 끼워 넣습니다. 블록 메뉴의 “끼워 넣기로 복사” 뒤 붙여 넣어도 됩니다.': 'Tapez <code>![[</code> et choisissez une page pour transclure la page entière ; après le nom de la page, choisissez un titre avec <code>#</code> pour transclure sa section, ou un bloc avec <code>#^</code> pour ne transclure que ce bloc. Vous pouvez aussi utiliser « Copier comme transclusion » dans le menu du bloc, puis coller.',
+    '링크도 블록을 가리킬 수 있습니다. <code>[[</code> 뒤에 같은 방법으로 <code>#</code> · <code>#^</code> 를 치면 <a href="#p/p-dm-kickoff/b/b-dm-k12" data-page="p-dm-kickoff" data-block="b-dm-k12">결정 사항</a> 처럼 그 블록으로 바로 가는 링크가 됩니다. 가리켜진 블록 오른쪽의 수를 누르면 가리키는 곳이 모두 보입니다.': 'Les liens peuvent aussi pointer vers des blocs : après <code>[[</code>, tapez <code>#</code> · <code>#^</code> de la même façon pour obtenir un lien qui mène directement à ce bloc, comme <a href="#p/p-dm-kickoff/b/b-dm-k12" data-page="p-dm-kickoff" data-block="b-dm-k12">Décisions</a>. Cliquez sur le nombre à droite d\'un bloc référencé pour voir tous les endroits qui pointent vers lui.',
     '이동 경로와 목차': 'Fil d\'Ariane et table des matières',
     '<code>/이동 경로</code> 는 상위 페이지 경로를, <code>/목차</code> 는 이 페이지의 제목 목록(맨 위에 있는 것)을 보여 줍니다.': '<code>/breadcrumb</code> affiche le chemin des pages parentes, et <code>/table of contents</code> liste les titres de cette page (celle en haut).',
 

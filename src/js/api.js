@@ -9,7 +9,7 @@ window.offidia = Object.freeze({
   doc: () => JSON.parse(JSON.stringify(S.doc)),
   docText: () => docText(S.doc),
   // 저장하면 쓰일 HTML 전체를 글 하나로. 큰 문서(자산 블록)도 같은 모양이지만, 글 하나의 상한(약 5억 3천만 자)을 넘으면 RangeError
-  serialize: () => docOutText(docOut(F.shell || pristineShell(), S.doc)),
+  serialize: () => docOutText(docOut(F.shell || pristineShell(), S.doc, PLG.list, null)), // 늘 평문(암호화는 파일에 쓸 때만 — doc-crypt.js)
   /** 문서 전체를 바꾼다(실행 취소 가능). docId가 없으면 지금 것을 유지한다. 실패하면 false. */
   loadDoc(json) {
     let raw = json

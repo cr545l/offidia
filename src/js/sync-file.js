@@ -93,7 +93,7 @@ function renderStatus() {
   if (F.handle) ui.status.setAttribute('aria-haspopup', 'menu')
   else ui.status.removeAttribute('aria-haspopup')
   const pct = Math.floor(frac * 100), where = sync ? sync.label : F.handle ? handleLabel(F.handle) + mirrorStatusTag() : ''
-  ui.status.replaceChildren(...[h('span', { class: 'dot' }), h('span', null, text),
+  ui.status.replaceChildren(...[h('span', { class: 'dot' }), encOn() && h('span', { class: 'st-lock', title: tt('암호로 잠근 문서') }, svgIcon('lock')), p2pStatusTag(), h('span', null, text),
     frac >= 0 && h('span', { class: 'sbar', role: 'progressbar', 'aria-label': sync ? tt('동기화 중…') : tt('저장 중…'), 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct) },
       h('i', { style: 'width:' + pct + '%' })),
     where && h('span', { style: 'color:var(--faint)' }, '· ' + where)].filter(Boolean))
@@ -218,7 +218,7 @@ async function writeNow() {
 
 // ---- 외부 변경 감지 -------------------------------------------------------------
 async function diskChanged(handle, file) {
-  const r = await readDocFile(file) // 큰 파일은 조각으로 읽는다
+  const r = await readDocFile(file, { adopt: true }) // 큰 파일은 조각으로 읽는다. 잠긴 파일은 풀어서(doc-crypt.js)
   if (F.handle !== handle) return
   if (r.body !== null && normBlock(r.body) === normBlock(F.lastBody) && sameAssets(r.assets, F.lastAssets)) {
     // 문서는 그대로 — 앱 코드나 시각만 바뀌었다. 새 셸을 받아들이고 계속 쓴다.
@@ -327,7 +327,7 @@ function resolveConflict(which) {
   return diskTask(async () => {
     const handle = F.handle
     if (!handle) return
-    const file = await handle.getFile(), r = await readDocFile(file)
+    const file = await handle.getFile(), r = await readDocFile(file, { adopt: true })
     if (which === 'disk') {
       const incoming = r.body ? parseDocText(r.body, r.assets) : null
       if (!incoming) { toast(tt('파일의 문서를 읽을 수 없습니다')); return }

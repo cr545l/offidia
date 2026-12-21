@@ -16,6 +16,11 @@
   - 큰 문서(쓰는 그림 · 파일이 64MB를 넘는 문서)는 그림 · 파일을 문서 블록 바로 뒤의 자산 블록에 하나씩 담고, 문서 JSON에는 "assets"를 두지 않는다.
     자산 블록은 type이 application/offidia+asset인 script 요소로, data-key 속성이 자산 키, 내용이 데이터 URL이다(그 안의 "<"는 %3C).
     문서 블록 바로 뒤에 이어 둬야(사이에는 빈칸 · 줄바꿈만) 읽힌다. 블록 하나가 자산 하나라 파일 하나에 수 GB까지 담을 수 있다.
+  - 암호로 잠근 문서는 문서 블록에 평문 대신 봉투가 들어간다:
+    {"format":"offidia/encrypted","version":1,"docId":…,"cipher":"AES-256-GCM","kdf":"PBKDF2-SHA256","iter":600000,"salt":b64,"iv":b64,"zip":"gzip","data":b64}
+    data는 gzip한 문서 JSON(zip이 없으면 그냥 문서 JSON)을 암호화한 것이다(추가 인증 데이터 "offidia-doc:"+docId — docId를 바꾸면 풀리지 않는다). 키는 암호를 NFC로 맞춰 PBKDF2로 만든다.
+    그림 · 파일은 자산 블록(data-key는 e1, e2… — 진짜 키는 암호문 안)에 "b64(iv).b64(암호문)"으로 담고, 문서 JSON에는 "assets"를 두지 않는다.
+    문서 제목(<title>)도 "offidia"로 바꿔 둔다. 이 형식을 모르는 앱은 문서를 읽지 못한다(format이 다르다).
   - 데이터베이스는 "db" 필드({props, views})가 있는 페이지이고, 그 하위 페이지가 행이다(값은 행의 "props").
     인라인 데이터베이스는 {"type":"database","db":페이지 id} 블록이 같은 페이지를 보여 준다.
     속성 유형별 덧필드: 수식 {expr}, 관계형 {db, pair?}(값 = 행 id 배열), 롤업 {rel, target, calc}, 버튼 {label, action}, ID {prefix, next}(값 = 번호),
@@ -30,6 +35,8 @@
   - 토글 제목은 {"type":"h1"~"h3","toggle":true,"open":true}, 목차는 {"type":"toc"}, 이동 경로는 {"type":"breadcrumb"}.
   - 미디어 블록: {"type":"bookmark","url",…,"title","desc","thumb"}, {"type":"embed","url"}, {"type":"video"|"audio"|"file"|"pdf","src","name","size"} (모두 "caption" 선택).
     버튼은 {"type":"button","label","icon","actions":[…]}, 동기화 블록은 {"type":"synced","sync":묶음 id,"orig":true} + 들여쓴 자식(내용은 원본 자리에만 저장).
+    끼워 넣기(트랜스클루전)는 {"type":"transclude","page":페이지 id,"block"?:블록 id} — 저장하는 것은 가리키는 자리뿐이고, 화면 · 내보내기는 그때의 원본을 비춘다
+    (block이 제목이면 다음 같은 수준의 제목 앞까지, 아니면 그 블록과 들여쓴 자식. block이 없으면 페이지 전체).
   - 글 안의 날짜는 <time data-date="YYYY-MM-DD[THH:MM]" data-remind="1d">…</time> (data-remind는 알림, 선택).
   - 페이지 꾸미기(모두 선택): "cover"('preset:이름' | 'asset:키' | 주소), "coverPos", "font"('serif'|'mono'), "smallText", "fullWidth", "locked", "fav"(즐겨찾기 순서 번호).
     "icon"은 이모지, 이미지('asset:키' | 주소) 또는 선 아이콘('icon:이름' | 'icon:이름:색' — 이름은 Lucide 아이콘, 색은 글자 색 이름). 콜아웃 "icon"도 같다.

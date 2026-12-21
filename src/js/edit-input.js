@@ -71,10 +71,11 @@ function onInput(e) {
     const off = caretOffset(el), before = el.textContent[off - 2]
     if (off === 1 || /\s/.test(before || '')) openSlash(el, b.id, off - 1)
   }
-  // [[ 또는 (줄 앞·공백 뒤의) @ → 페이지 링크
+  // [[ 또는 (줄 앞·공백 뒤의) @ → 페이지 링크, ![[ → 끼워 넣기(block-refs.js)
   if (e.inputType === 'insertText' && isRich(b.type) && (e.data === '[' || e.data === '@')) {
     const off = caretOffset(el), text = el.textContent
-    if (e.data === '[' && text.slice(off - 2, off) === '[[') openLinkMenu(el, b.id, off - 2, '[[')
+    if (e.data === '[' && text.slice(off - 3, off) === '![[') openLinkMenu(el, b.id, off - 3, '![[')
+    else if (e.data === '[' && text.slice(off - 2, off) === '[[') openLinkMenu(el, b.id, off - 2, '[[')
     else if (e.data === '@' && (off === 1 || /\s/.test(text[off - 2] || ''))) openLinkMenu(el, b.id, off - 1, '@')
   }
 }

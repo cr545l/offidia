@@ -6,7 +6,7 @@
 // - 'id::원문': 같은 원문을 그 id(블록 · 속성 · 보기 …) 안에서만 다르게 옮긴다.
 // - assets: 글자가 든 그림 · 파일(svg · csv)의 영어판 data URL. 에셋 원본을 고치면 여기도 다시 만든다.
 DEMO_I18N.en = {
-  src: '146845:144a2381kp2',
+  src: '147758:1dpx5rygcoo',
   t: {
     // 문서
     'offidia 데모': 'offidia demo',
@@ -101,6 +101,10 @@ DEMO_I18N.en = {
     '새 메모': 'New memo',
     '버튼(<code>/버튼</code>)은 누를 때마다 정해 둔 동작을 합니다: 블록 삽입 · 페이지 열기 · 새 하위 페이지 · URL 열기 · 데이터베이스에 행 추가.': 'A button (<code>/button</code>) runs its actions every time you click it: insert blocks · open a page · new subpage · open a URL · add a row to a database.',
     '동기화 블록(<code>/동기화 블록</code>) 안의 내용은 “복사해서 동기화”로 붙여 넣은 모든 곳에서 함께 바뀝니다.': 'Content inside a synced block (<code>/synced block</code>) changes everywhere you pasted it with “Copy and sync”.',
+    '끼워 넣기와 블록 링크': 'Transclusion and block links',
+    '위는 킥오프 회의록의 “결정 사항” 구역을 그대로 비춘 끼워 넣기(<code>/끼워 넣기</code>)입니다. 원본을 고치면 여기도 곧바로 바뀝니다. 고치려면 위의 이름을 눌러 원본으로 가거나, 편집 모드의 ⋯ 메뉴에서 동기화 블록으로 바꿉니다.': 'Above is a transclusion (<code>/transclusion</code>) that shows the “Decisions” section of Kickoff meeting notes as-is. Edit the original and this updates right away. To edit it, click the name above to go to the original, or turn it into a synced block from the ⋯ menu in edit mode.',
+    '<code>![[</code> 를 치고 페이지를 고르면 페이지 전체를, 페이지 이름 뒤에 <code>#</code> 으로 제목을 고르면 그 제목 아래 구역을, <code>#^</code> 로 블록을 고르면 그 블록만 끼워 넣습니다. 블록 메뉴의 “끼워 넣기로 복사” 뒤 붙여 넣어도 됩니다.': 'Type <code>![[</code> and pick a page to transclude the whole page; after the page name, pick a heading with <code>#</code> to transclude its section, or a block with <code>#^</code> to transclude just that block. You can also use “Copy as transclusion” in the block menu and paste.',
+    '링크도 블록을 가리킬 수 있습니다. <code>[[</code> 뒤에 같은 방법으로 <code>#</code> · <code>#^</code> 를 치면 <a href="#p/p-dm-kickoff/b/b-dm-k12" data-page="p-dm-kickoff" data-block="b-dm-k12">결정 사항</a> 처럼 그 블록으로 바로 가는 링크가 됩니다. 가리켜진 블록 오른쪽의 수를 누르면 가리키는 곳이 모두 보입니다.': 'Links can point to blocks too: after <code>[[</code>, type <code>#</code> or <code>#^</code> the same way to get a link that jumps straight to that block, like <a href="#p/p-dm-kickoff/b/b-dm-k12" data-page="p-dm-kickoff" data-block="b-dm-k12">Decisions</a>. Click the number to the right of a referenced block to see everywhere that points to it.',
     '이동 경로와 목차': 'Breadcrumbs and table of contents',
     '<code>/이동 경로</code> 는 상위 페이지 경로를, <code>/목차</code> 는 이 페이지의 제목 목록(맨 위에 있는 것)을 보여 줍니다.': '<code>/breadcrumb</code> shows the path of parent pages, and <code>/table of contents</code> lists this page’s headings (the one at the top).',
 

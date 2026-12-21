@@ -14,9 +14,10 @@ function hideDropCover() { clearTimeout(coverTimer); if (dropCover) { dropCover.
  *  'doc' 다른 문서가 든 offidia 파일 · 'plain' 보통 HTML(문서 블록이 없다 — 연결할 수 없으니 늘 가져온다) */
 async function dropKind(handle) {
   if (F.handle && F.handle.isSameEntry && (await F.handle.isSameEntry(handle).catch(() => false))) return 'connect'
-  let block
-  try { block = (await readDocFile(await handle.getFile(), { assets: false })).body } catch { return 'connect' } // 어느 문서인지만 본다: 자산은 건너뛴다
+  let block, r
+  try { r = await readDocFile(await handle.getFile(), { assets: false, ask: false }); block = r.body } catch { return 'connect' } // 어느 문서인지만 본다: 자산은 건너뛴다
   if (block === null) return 'plain'
+  if (r.locked) return r.locked.docId === S.doc.docId ? 'connect' : 'doc' // 모르는 암호로 잠긴 파일: 봉투의 docId로(doc-crypt.js) — 열 때 암호를 묻는다
   const disk = block ? parseDocText(block) : null
   return !block || !disk || disk.docId === S.doc.docId ? 'connect' : 'doc'
 }

@@ -169,17 +169,21 @@ const draftKey = () => 'offidia:draft:' + S.doc.docId
 let draftTimer = 0
 /** 임시본을 남긴다. 큰 문서(자산을 자산 블록에 담는 문서 — core-fileformat.js)는 자산을 빼고 글만: 이 브라우저의 저장소에 들어가지 않는다.
  *  그 임시본을 복구하면 자산은 파일에서 온다(저장하지 못한 새 그림 · 파일은 잃는다). 글도 저장소보다 크면 남지 않는다(lsSet이 조용히 실패) */
-function draftPut() { lsSet(draftKey(), { at: Date.now(), body: docText(S.doc, docAssetTotal(S.doc) > DOC_LIMIT.inline) }) }
+function draftPut() {
+  const body = docText(S.doc, docAssetTotal(S.doc) > DOC_LIMIT.inline)
+  if (encOn()) encDraftPut(draftKey(), body) // 잠근 문서의 임시본은 같은 키로 잠가 둔다(doc-crypt.js) — 평문은 남기지 않는다
+  else { encDraftCancel(); lsSet(draftKey(), { at: Date.now(), body }) }
+}
 function scheduleDraft() {
   clearTimeout(draftTimer)
   draftTimer = setTimeout(() => { if (draftWanted() && dirty()) draftPut() }, 800)
 }
-function clearDraft() { clearTimeout(draftTimer); lsSet(draftKey(), null) }
+function clearDraft() { clearTimeout(draftTimer); encDraftCancel(); lsSet(draftKey(), null) }
 /** 남은 임시본이 있으면 복구할지 묻는 띠를 띄운다. 띄웠으면 true */
 function checkDraft() {
-  const d = lsGet(draftKey(), null)
-  if (!d || typeof d.body !== 'string') return false
-  const doc = parseDocText(d.body)
+  const d = lsGet(draftKey(), null), body = d ? encDraftBody(d) : null
+  if (typeof body !== 'string') return false // 없다 · 이 탭이 풀 수 없게 잠긴 임시본(지우지 않고 둔다)
+  const doc = parseDocText(body)
   if (!doc || docText(doc, true) === docText(S.doc, true)) { clearDraft(); return false } // 자산의 키는 글에 있다: 자산을 빼고 견준다
   showBanner('draft', [h('span', null, svgIcon('save')),
     h('span', { class: 'grow' }, tt('저장되지 않은 변경이 이 브라우저에 남아 있습니다 ({time}).', { time: new Date(d.at).toLocaleString(UI_DATE_LOCALE) })),

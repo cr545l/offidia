@@ -43,7 +43,7 @@ async function ensureWrite(handle, interactive) {
 // 다른 폴더의 파일(같은 배포본에서 나온 사본, 시작 문서 그대로인 다른 빌드)이 기억돼 있을 수 있다. 그 파일에 이으면 그 문서가
 // 화면을 덮고 편집이 그 파일에 저장된다. 그래서 기억한 핸들은 이 글과 같은 파일일 때만 쓴다(adopt의 own).
 let ownBody = null
-const isOwnBlock = (b) => b != null && (normBlock(b) === normBlock(BOOT_BLOCK) || (ownBody != null && normBlock(b) === normBlock(ownBody)))
+const isOwnBlock = (b) => b != null && (normBlock(b) === normBlock(encBootPlain ?? BOOT_BLOCK) || (ownBody != null && normBlock(b) === normBlock(ownBody))) // 잠근 문서는 푼 글로(doc-crypt.js)
 /**
  * 핸들을 이 문서의 저장 대상으로 삼는다. 저장 대상을 정하는 일과 내용을 맞추는 일을 나눠서 한다:
  *  1. 파일을 읽어 지금 화면과 견준다.
@@ -63,7 +63,7 @@ async function adopt(handle, interactive, trusted = false, own = false) {
   if (!handle.cloud && MIRROR.handle) { try { await mirrorFlush() } catch { /* 아래에서 견줘 묻는다 */ } }
   if (!(await ensureWrite(handle, interactive))) { if (interactive) toast(tt('쓰기 권한이 없어 연결하지 못했습니다')); return false }
   let file, r
-  try { file = await handle.getFile(); r = await readDocFile(file) } catch (err) { // 큰 파일은 조각으로 읽는다
+  try { file = await handle.getFile(); r = await readDocFile(file, { adopt: true }) } catch (err) { // 큰 파일은 조각으로 읽는다. 잠긴 파일이면 그 키로 계속 잠근다(doc-crypt.js)
     if (interactive && !handle.signal?.aborted) toast(tt('파일을 읽을 수 없습니다: {error}', { error: err.message || err.name }))
     return false
   }

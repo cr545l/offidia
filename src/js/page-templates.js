@@ -31,6 +31,7 @@ function clonePageTree(pages, rootId, rootAs = null) {
   const block = (b) => {
     const c = { ...b, id: bmap.get(b.id) || uid('b') }
     if (c.type === 'page') c.page = ref(c.page)
+    if (c.type === REF_TYPE) { c.page = ref(c.page); if (c.block && bmap.has(c.block)) c.block = bmap.get(c.block) } // 끼워 넣기: 함께 복제한 페이지 · 블록을 따라간다
     if (c.type === 'database') { c.db = ref(c.db); if (Array.isArray(c.views)) for (const v of c.views) { if (isObj(v) && v.db) v.db = ref(v.db); if (isObj(v) && Array.isArray(v.subOpen)) v.subOpen = v.subOpen.map(ref) } } // 링크된 보기의 하위 항목 펼침 상태
     if (c.type === 'synced') { if (!smap.has(c.sync)) smap.set(c.sync, 's-' + uid('b')); c.sync = smap.get(c.sync) }
     if (c.type === 'button' && Array.isArray(c.actions)) c.actions = btnRemapSteps(c.actions, ref, (u) => mapBlockHtml(u, fix)) // 단계가 가리키는 페이지 · DB · 관계형 값 · 템플릿 블록

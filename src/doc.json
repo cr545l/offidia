@@ -90,6 +90,11 @@
       {"id":"b-help037","type":"p","html":"버튼(\u003ccode>/버튼\u003c/code>)은 누를 때마다 정해 둔 동작을 합니다: 블록 삽입 · 페이지 열기 · 새 하위 페이지 · URL 열기 · 데이터베이스에 행 추가."},
       {"id":"b-help038","type":"synced","sync":"s-help-demo","orig":true},
       {"id":"b-help039","type":"p","html":"동기화 블록(\u003ccode>/동기화 블록\u003c/code>) 안의 내용은 “복사해서 동기화”로 붙여 넣은 모든 곳에서 함께 바뀝니다.","indent":1},
+      {"id":"b-help114","type":"h3","html":"끼워 넣기와 블록 링크"},
+      {"id":"b-help115","type":"transclude","page":"p-dm-kickoff","block":"b-dm-k12"},
+      {"id":"b-help116","type":"p","html":"위는 킥오프 회의록의 “결정 사항” 구역을 그대로 비춘 끼워 넣기(\u003ccode>/끼워 넣기\u003c/code>)입니다. 원본을 고치면 여기도 곧바로 바뀝니다. 고치려면 위의 이름을 눌러 원본으로 가거나, 편집 모드의 ⋯ 메뉴에서 동기화 블록으로 바꿉니다."},
+      {"id":"b-help117","type":"p","html":"\u003ccode>![[\u003c/code> 를 치고 페이지를 고르면 페이지 전체를, 페이지 이름 뒤에 \u003ccode>#\u003c/code> 으로 제목을 고르면 그 제목 아래 구역을, \u003ccode>#^\u003c/code> 로 블록을 고르면 그 블록만 끼워 넣습니다. 블록 메뉴의 “끼워 넣기로 복사” 뒤 붙여 넣어도 됩니다."},
+      {"id":"b-help118","type":"p","html":"링크도 블록을 가리킬 수 있습니다. \u003ccode>[[\u003c/code> 뒤에 같은 방법으로 \u003ccode>#\u003c/code> · \u003ccode>#^\u003c/code> 를 치면 \u003ca href=\"#p/p-dm-kickoff/b/b-dm-k12\" data-page=\"p-dm-kickoff\" data-block=\"b-dm-k12\">결정 사항\u003c/a> 처럼 그 블록으로 바로 가는 링크가 됩니다. 가리켜진 블록 오른쪽의 수를 누르면 가리키는 곳이 모두 보입니다."},
       {"id":"b-help040","type":"h3","html":"이동 경로와 목차"},
       {"id":"b-help041","type":"breadcrumb"},
       {"id":"b-help042","type":"p","html":"\u003ccode>/이동 경로\u003c/code> 는 상위 페이지 경로를, \u003ccode>/목차\u003c/code> 는 이 페이지의 제목 목록(맨 위에 있는 것)을 보여 줍니다."}

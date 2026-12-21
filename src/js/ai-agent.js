@@ -81,6 +81,11 @@ const aiMdBlocks = (md, ctx) => aiTame(mdToBlocks(str(md), { join: true }), ctx)
 /** 블록이 가리키는 페이지 · 데이터베이스가 있는지(정규화한 블록 b). fresh면 링크된 보기 · 버튼이 넣을 블록에 새 id를 준다 */
 function aiBlockRefs(b, where, fresh = true) {
   if (b.type === 'page' && !pageById(b.page)) throw aiErr(`${where}: a page block needs "page": the id of an existing page.`)
+  if (b.type === REF_TYPE) { // 끼워 넣기(block-refs.js)
+    const p = pageById(b.page)
+    if (!p || p.db) throw aiErr(`${where}: a transclude block needs "page": the id of an existing page (not a database).`)
+    if (b.block && !blockById(b.block, p)) throw aiErr(`${where}: "block" must be the id of a block on page ${b.page}.`)
+  }
   if (b.type === 'database') {
     const d = dbPageOf(b.db)
     if (!d) throw aiErr(`${where}: a database block needs "db": the id of an existing database.`)
@@ -194,11 +199,13 @@ const aiIcon = (v) => { const s = str(v).trim(); return s && s.length <= 16 && /
 const AI_BLOCKS_DOC = 'Blocks as JSON, for what Markdown cannot express. A page is a flat list: nesting is "indent" (0–8; children follow their parent with a deeper indent). '
   + 'Text blocks p, h1, h2, h3, bullet, number, todo ("checked"), toggle ("open"), quote, callout ("icon": emoji; blocks with indent +1 after it sit inside its box) hold "html": inline HTML with <b> <i> <u> <s> <code> <mark> <br>, <a href="…">, '
   + 'colored text <span data-color="red"> or background <span data-color="red_bg"> (gray, brown, orange, yellow, green, blue, purple, pink, red), a page mention <a href="#p/PAGE_ID" data-page="PAGE_ID">title</a>, '
+  + 'a block mention <a href="#p/PAGE_ID/b/BLOCK_ID" data-page="PAGE_ID" data-block="BLOCK_ID">text</a>, '
   + 'inline math <span data-tex="x^2">x^2</span>, a date <time data-date="2026-12-20">. Any block takes "color" (the same names, or NAME_bg for a background). Headings take "toggle": true to fold their children. '
   + 'Others: code {text, lang, caption?, wrap?}; divider; equation {tex}; table {rows: [[cell html…]…], hrow?: header row, hcol?: header column, bg?: cell colors}; image {src, caption, width?, align?: center|right}; '
   + 'bookmark|embed {url, caption}; video|audio|file|pdf {src, name, caption}; page {page: PAGE_ID} (link to a page); database {db: DATABASE_ID} (shows a database; add "views": [...] for its own linked views); '
   + 'columns (a row of 2–5 columns): a columns block, then for each column a column block (indent +1, optional "w" width ratio) followed by its content (indent +2); '
   + 'toc (table of contents); breadcrumb; synced (a synced block: children follow with indent +1; give "sync": an existing synced block\'s sync id to add a copy); '
+  + 'transclude {page: PAGE_ID, block?: BLOCK_ID} (shows that page, or that block with its children — a heading shows its whole section — read-only, always up to date); '
   + 'button {label, icon?, actions: [step…]} — steps run in order when clicked: {type: "insert", where: "below"|"above", blocks: [...]} | {type: "newpage", title, parent?, open?} | '
   + 'or a database step written like the steps of a database button_action (create_database): add (a page with property values), edit (target "database" + where: pages of a database; "this" only on a database row page), open (target page|created|url), confirm, icon. '
   + 'Remote images and media must be links the user gave in this chat or that already appear in the notes.'

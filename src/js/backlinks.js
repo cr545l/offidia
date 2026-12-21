@@ -1,5 +1,5 @@
 // ---- 백링크 ----------------------------------------------------------------------
-/** 이 페이지를 가리키는 다른 페이지: 제목 · 글 안의 링크·멘션, 페이지 링크 블록(부모가 가진 하위 페이지 블록은 빼고) */
+/** 이 페이지를 가리키는 다른 페이지: 제목 · 글 안의 링크·멘션, 페이지 링크 블록(부모가 가진 하위 페이지 블록은 빼고), 끼워 넣기(block-refs.js) */
 function backlinksOf(id) {
   const target = pageById(id)
   if (!target) return []
@@ -7,7 +7,7 @@ function backlinksOf(id) {
   const tplEd = tplEditIds() // 템플릿 편집용 페이지의 링크는 세지 않는다
   const hit = (s) => s.includes(needle) || s.includes(`href="#p/${id}/b/`)
   return S.doc.pages.filter((p) => p.id !== id && !tplEd.has(p.id) && (hit(richTitle(p)) || (p.blocks || []).some((b) =>
-    (b.type === 'page' && b.page === id && target.parent !== p.id) ||
+    (b.type === 'page' && b.page === id && target.parent !== p.id) || (b.type === REF_TYPE && b.page === id) ||
     blockHtmls(b).some(hit))))
 }
 // 접혀 있으면 제목 위 단추 줄의 "백링크 N개"(blToolButton) 하나뿐이고, 펼치면 그 단추가 제목 아래 목록의 머리로 내려간다.
@@ -45,7 +45,15 @@ function renderBacklinks(p) {
   const fresh = !!blTurn && blTurn.id === p.id && blTurn.open
   return h('div', { class: 'backlinks open' + (fresh ? ' bl-in' : '') },
     blButton(p, list.length, { open: true, fixed, cls: 'bl-toggle' + (fixed ? ' fixed' : '') }),
-    h('div', { class: 'bl-list', dataset: { mo: 'bl-list' } }, list.map((q, i) => h('a', { class: 'bl', href: '#p/' + q.id, style: `--i:${Math.min(i, 12)}` },
+    h('div', { class: 'bl-list', dataset: { mo: 'bl-list' } }, list.flatMap((q, i) => [h('a', { class: 'bl', href: '#p/' + q.id, style: `--i:${Math.min(i, 12)}` },
       h('span', { class: 'bl-i' }, pageIcon(q)), h('span', { class: 'bl-t' }, q.title || tt('제목 없음')),
-      pathHint(q) ? h('small', null, pathHint(q)) : null))))
+      pathHint(q) ? h('small', null, pathHint(q)) : null), blSpots(q, p.id, i)])))
+}
+/** 그 페이지에서 이 페이지를 가리키는 블록의 글(옵시디언 백링크처럼 어디서 가리키는지) — 두 줄까지, 누르면 그 블록으로 */
+function blSpots(q, id, i) {
+  const spots = refBacklinkSpots(q, id)
+  if (!spots.length) return null
+  return h('div', { class: 'bl-ctx', style: `--i:${Math.min(i, 12)}` }, spots.slice(0, 2).map((b) => h('a', { href: '#p/' + q.id + '/b/' + b.id, title: tt('그 블록으로 이동') },
+    b.type === REF_TYPE ? h('span', { class: 'bl-k' }, tt('끼워 넣음')) : null, blockLabel(b))),
+  spots.length > 2 ? h('small', null, tt('외 {n}곳', { n: spots.length - 2 })) : null)
 }

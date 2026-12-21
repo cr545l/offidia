@@ -22,10 +22,12 @@ function unwrapMissingMentions(html) {
   return d.innerHTML
 }
 const pathHint = (p) => ancestors(p).map((q) => q.title || tt('제목 없음')).join(' / ')
-let linkCtx = null // { el, id, start, trig, len, miss, block }
-/** trig: '[[' · '@' (글 안 멘션) · '' (블록: /페이지 링크) */
+let linkCtx = null // { el, id, start, trig, len, miss, block, embed }
+/** trig: '[[' · '@' (글 안 멘션) · '![[' (끼워 넣기) · '' (블록: /페이지 링크 · /끼워 넣기).
+ *  block: true(이 블록을 페이지 링크로) · 'embed'(끼워 넣기 — block-refs.js) */
 function openLinkMenu(el, id, start, trig, block = false) {
-  const ctx = { el, id, start, trig, len: trig.length, miss: 0, block }
+  const embed = trig === '![[' || block === 'embed'
+  const ctx = { el, id, start, trig, len: trig.length, miss: 0, block: block === true, embed }
   openMenu(caretRect() || el.getBoundingClientRect(), linkItems('', ctx), { keyboard: true, onClose: () => { if (linkCtx === ctx) linkCtx = null } })
   linkCtx = ctx
 }
@@ -36,7 +38,7 @@ function updateLinkMenu(composingNow = false) {
   const off = caretOffset(ctx.el), text = ctx.el.textContent
   if (off < ctx.start + ctx.len || text.slice(ctx.start, ctx.start + ctx.len) !== ctx.trig) return closeMenu()
   const q = text.slice(ctx.start + ctx.len, off)
-  if (q.length > 40 || /\n/.test(q) || (ctx.trig === '@' && /^\s/.test(q))) return closeMenu()
+  if (q.length > (/[#^]/.test(q) ? 120 : 40) || /\n/.test(q) || (ctx.trig === '@' && /^\s/.test(q))) return closeMenu() // 블록 고르기(페이지#제목)는 더 길다
   const items = linkItems(q, ctx)
   ctx.miss = items.some((it) => it.page || it.date || it.person) ? 0 : composingNow ? ctx.miss : ctx.miss + 1
   if (ctx.trig === '@' && ctx.miss > 2) return closeMenu() // 이메일·일반 글자의 @
@@ -52,10 +54,16 @@ function pageMatches(q, n = 8) {
     .slice(0, n).map(([p]) => p)
 }
 function linkItems(q, ctx) {
+  const refs = refLinkItems(q, ctx) // [[페이지#제목] · [[#^블록] …: 블록 고르기(block-refs.js)
+  if (refs) return refs
   const ql = q.trim().toLowerCase()
-  const found = pageMatches(q, 8)
-  const out = [{ section: ctx.block ? tt('페이지 링크 블록') : tt('페이지 링크') },
-    ...found.map((p) => ({ page: p.id, label: p.title || tt('제목 없음'), icon: pageIcon(p), hint: pathHint(p) || null, action: () => pickLink(ctx, p.id) }))]
+  const found = pageMatches(q, 8).filter((p) => !ctx.embed || !p.db)
+  const out = [{ section: ctx.embed ? tt('끼워 넣을 페이지') : ctx.block ? tt('페이지 링크 블록') : tt('페이지 링크') },
+    ...found.map((p) => ({ page: p.id, label: p.title || tt('제목 없음'), icon: pageIcon(p), hint: pathHint(p) || null, action: () => (ctx.embed ? refEmbedPick(ctx, p.id) : pickLink(ctx, p.id)) }))]
+  if (ctx.embed) {
+    out.push({ section: tt('블록을 끼워 넣으려면 페이지 이름 뒤에 # (제목) · #^ (블록)') })
+    return out
+  }
   if (ctx.trig === '@') {
     const days = mentionDateItems(q, ctx)
     if (days.length) out.unshift({ section: tt('날짜') }, ...days)
