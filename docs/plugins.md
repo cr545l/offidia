@@ -178,13 +178,13 @@ offidia.commands.add({
 **While a command runs**, offidia shows it, so a click never looks like nothing happened. This also covers slash items that have `run`:
 
 - The command's toolbar button, if it has one, spins until `run()` settles, however the command was started. Clicking it again meanwhile does nothing.
-- After about half a second, a notice with a spinner stays up until the end. It reads "*Plugin name*: *command name*…". Call `offidia.ui.progress(text)` to say what is going on instead, for example "Summarizing…".
+- After about half a second, the status at the top right of the window shows "*Plugin name*: *command name*…" with a spinner until the end, the same place where offidia shows its own progress (saving, syncing, updating). It shows in view mode too. Call `offidia.ui.progress(text)` to say what is going on instead, for example "Summarizing…".
 - Whatever `run()` throws is shown to the user, so no `try`/`catch` is needed just to report an error.
-- Notices and any `ui.toast` sent while the command runs appear where it was started: under its toolbar button if it has one, otherwise under the ⋯ button when it was run from that menu. Only a shortcut with no toolbar button shows them at the bottom of the window. End with a short toast when the result is not in view (for example "Added a callout at the top of the page").
+- Errors and any `ui.toast` sent while the command runs appear where it was started: under its toolbar button if it has one, otherwise under the ⋯ button when it was run from that menu. Only a shortcut with no toolbar button shows them at the bottom of the window. Toasts are for results, not progress. End with a short toast when the result is not in view (for example "Added a callout at the top of the page").
 
 ```js
 offidia.commands.add({ id: 'tldr', name: 'Add a TL;DR', async run({ pageId }) {
-  offidia.ui.progress('Summarizing…')                  // spinner notice until run() settles
+  offidia.ui.progress('Summarizing…')                  // in the status at the top until run() settles
   const r = await offidia.ai.complete({ prompt: await offidia.doc.markdown(pageId) })
   await offidia.doc.appendBlocks(pageId, [{ type: 'callout', icon: '✨', html: r.text }])
   offidia.ui.toast('Added a TL;DR at the end of the page')
@@ -378,7 +378,7 @@ await offidia.doc.addRow(dbId, { title, values: { Status: 'Done', Points: 3 }, m
 await offidia.doc.updateRow(rowId, { Status: 'Done', Due: '2026-12-24' })                 // doc:write — values by property name
 
 await offidia.ui.toast(text)
-await offidia.ui.progress(text)   // spinner notice until the running command settles; outside a command, until ui.progress() (at most 2 minutes)
+await offidia.ui.progress(text)   // in the status at the top until the running command settles; outside a command, until ui.progress() (at most 2 minutes)
 await offidia.ui.openPage(id)
 await offidia.ui.openPanel(panelId)
 ```

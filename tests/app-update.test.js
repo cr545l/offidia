@@ -12,7 +12,7 @@ const withVersion = (v) => START.replace(`\nconst APP_VERSION = '${CUR}'`, `\nco
 const release = (tag, body = '- 새 기능\n- 버그 수정') => ({ tag_name: tag, name: 'offidia ' + tag, body, html_url: 'https://github.com/cr545l/offidia/releases/tag/' + tag, published_at: '2026-12-12T03:00:00Z' })
 const docBlock = (html) => { const a = html.indexOf('id="offidia-doc">'); return html.slice(html.indexOf('>', a) + 1, html.indexOf('</script>', a)).trim() }
 
-/** 브라우저 하나 + GitHub 흉내. srv.release(…) · srv.raw[tag] 로 응답을 바꾸고, srv.hits 로 요청 수를 본다 */
+/** 브라우저 하나 + GitHub 흉내. srv.rel · srv.raw[tag] 로 응답을 바꾸고, srv.hits 로 요청 수를 본다. srv.apiDelay: 확인 응답을 늦춘다(ms) */
 async function setup({ kind = 'full', auto = true, picker = false } = {}) {
   const file = H.copy('offidia.html', kind)
   const browser = await H.chromium.launch()
@@ -20,8 +20,9 @@ async function setup({ kind = 'full', auto = true, picker = false } = {}) {
   if (!picker) await ctx.addInitScript(H.noPicker)
   if (auto != null) await ctx.addInitScript((v) => { if (localStorage.getItem('offidia:update-auto') == null) localStorage.setItem('offidia:update-auto', v) }, JSON.stringify(auto))
   const srv = { rel: { status: 200, json: release('v9.9.9') }, raw: { 'v9.9.9': withVersion('9.9.9') }, hits: { api: 0, raw: 0 } }
-  await ctx.route(API, (r) => {
+  await ctx.route(API, async (r) => {
     srv.hits.api++
+    if (srv.apiDelay) await new Promise((res) => setTimeout(res, srv.apiDelay))
     const x = srv.rel
     return r.fulfill({ status: x.status, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(x.json || { message: 'Not Found' }) })
   })
@@ -161,6 +162,61 @@ const closeSettings = async (page) => { if (await page.$('.modal.st')) { await p
     await page.click('.modal .upd-auto input')
     eq('자동 확인 끄기는 이 브라우저에 남는다', await page.evaluate(() => localStorage.getItem('offidia:update-auto')), 'false')
     await page.keyboard.press('Escape')
+    ok(!T.errs.length, '콘솔 오류 없음', T.errs)
+    await T.browser.close()
+  }
+
+  // ---- 진행은 상단 바의 상태 표시에(알림이 아니다): 확인하는 중 → 받은 비율 · 남은 시간 → 사본 만들기. 보기 모드에서도 보인다 ----
+  {
+    const T = await setup({ auto: false })
+    const { page, srv } = T
+    const size = Buffer.byteLength(srv.raw['v9.9.9'])
+    srv.rel = { status: 200, json: { ...release('v9.9.9'), assets: [{ name: 'notes.txt', size: 1 }, { name: 'offidia.html', size }] } }
+    srv.apiDelay = 900
+    // 라우트는 본문을 한 번에 준다: 페이지의 fetch를 감싸 raw 본문을 20조각으로 천천히(150ms마다) 흘린다
+    await page.evaluate(() => {
+      const real = window.fetch
+      window.fetch = async (u, o) => {
+        const r = await real(u, o)
+        if (!/^https:\/\/raw\.githubusercontent\.com\//.test(String(u))) return r
+        const buf = new Uint8Array(await r.arrayBuffer()), step = Math.ceil(buf.length / 20)
+        let i = 0
+        const body = new ReadableStream({ async pull(c) {
+          if (i >= buf.length) { c.close(); return }
+          await new Promise((res) => setTimeout(res, 150)); c.enqueue(buf.subarray(i, i + step)); i += step
+        } })
+        return new Response(body, { status: r.status, headers: { 'content-type': 'text/plain; charset=utf-8' } }) // 압축된 응답처럼 Content-Length 없이
+      }
+      window.__st = []; window.__toasts = []
+      const s = document.querySelector('.status')
+      new MutationObserver(() => {
+        const v = { text: s.textContent, bar: s.querySelector('.sbar')?.getAttribute('aria-valuenow') ?? null, working: s.classList.contains('working'), vis: getComputedStyle(s).display !== 'none' }
+        const l = window.__st[window.__st.length - 1]
+        if (!l || l.text !== v.text || l.vis !== v.vis || l.working !== v.working) window.__st.push(v)
+      }).observe(s, { childList: true, subtree: true, characterData: true, attributes: true })
+      new MutationObserver(() => { const t = document.querySelector('.toast'); if (t && !t.hidden) window.__toasts.push(t.textContent) }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] })
+    })
+    ok(!(await page.evaluate(() => document.body.classList.contains('editing'))), '보기 모드에서 시작한다')
+    await checkUpdate(page)
+    await page.waitForSelector('.modal h2:text-is("새 버전 9.9.9")')
+    eq('확인 결과에 첨부 파일 크기(받는 진행의 전체)', await page.evaluate(() => JSON.parse(localStorage.getItem('offidia:update:cr545l/offidia')).size), size)
+    await page.locator('.topbar').screenshot({ path: H.tmp('upd-checking.png') }).catch(() => {})
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.click('.modal .acts button.primary:has-text("새 버전 사본 다운로드")')])
+    ok(fs.readFileSync(await dl.path(), 'utf8').includes("\nconst APP_VERSION = '9.9.9'"), '천천히 받아도 새 앱을 온전히 받는다')
+    await page.waitForSelector('.modal h2:text-is("새 버전 사본을 내려받았습니다")')
+    const st = await page.evaluate(() => window.__st)
+    ok(st.some((x) => x.text === '새 버전을 확인하는 중…' && x.working && x.vis), '확인하는 동안: 상단 바에 "새 버전을 확인하는 중…"(보기 모드에서도)', st.slice(0, 4))
+    const RX = /^새 버전 9\.9\.9 받는 중… (\d+)% · 약 \d+초 남음$/
+    const got = st.filter((x) => RX.test(x.text))
+    ok(got.length >= 2 && got.every((x) => x.working && x.vis && x.bar === RX.exec(x.text)[1]), '받는 동안: 상단 바에 받은 비율 · 남은 시간 · 막대(보기 모드에서도)', st.map((x) => x.text))
+    const pcts = st.map((x) => /받는 중… (\d+)%/.exec(x.text)).filter(Boolean).map((m) => +m[1])
+    ok(pcts.some((x) => x > 0 && x < 100) && pcts.every((x, i) => !i || x >= pcts[i - 1]), '받은 비율은 첨부 파일 크기에 대해 조금씩 오른다', pcts)
+    const toasts = await page.evaluate(() => window.__toasts)
+    ok(!toasts.some((t) => /중…/.test(t)), '진행은 알림으로 띄우지 않는다', toasts)
+    await page.click('.modal .acts button.primary')
+    await closeSettings(page)
+    const end = await page.evaluate(() => { const s = document.querySelector('.status'); return { working: s.classList.contains('working'), vis: getComputedStyle(s).display !== 'none', jobs: window.__x ? window.__x('BUSY.jobs.length') : 0 } })
+    eq('끝나면 상단 바의 진행을 걷는다(보기 모드라 상태 표시도 다시 숨는다)', end, { working: false, vis: false, jobs: 0 })
     ok(!T.errs.length, '콘솔 오류 없음', T.errs)
     await T.browser.close()
   }

@@ -1,5 +1,5 @@
 // ===================================================================
-// 저장 진행: 동기화 저장이 길어지면 얼마나 보냈는지와 남은 시간을 보인다
+// 진행 표시: 동기화 저장 · 내려받기와 오래 걸리는 일의 진행(비율 · 남은 시간)을 상단 바의 상태 표시 한 곳에 보인다
 // ===================================================================
 // · 대상: 연결된 곳에 쓰는 저장(sync-file.js의 writeNow — 로컬 파일 · 클라우드 · 서버)과 클라우드에 새 파일 올리기(cloud-ui.js).
 // · 대부분의 저장은 SAVE_PROG.show 안에 끝나므로 지금처럼 "저장 중…"만 잠깐 보인다. 그보다 길어지면 상태 표시가 차례로 바뀐다:
@@ -11,10 +11,11 @@
 // · 남은 시간 = 남은 바이트 ÷ 최근 SAVE_PROG.window 동안의 속도. SAVE_PROG.measure만큼 잰 뒤부터 보이고, 글은 SAVE_PROG.text마다만 바꾼다.
 // · 진행을 모르는 저장(작은 로컬 쓰기, 다른 출처의 WebDAV 주소 — 넘겨주기를 막으려고 fetch로 보낸다)은 "저장 중…"만 보인다.
 // · 내려받기(클라우드 · 서버의 최신 내용)도 같은 추적기로 잰다: 응답 본문을 조각으로 읽으며 센다(readBody). 전체는 미리 본 파일 크기다.
-//   보이는 곳은 그때 하는 일을 따른다(loadTracker): 클라우드에 잇는 중이면 위쪽 띠(cloudBusyBar), 이어진 뒤 바뀐 내용을 받으면 상태 표시
-//   "불러오는 중… 20% · 약 8초 남음", 그 밖에 처음 잇는 중이면 알림.
+//   이어진 뒤 바뀐 내용을 받으면 상태 표시가 "불러오는 중… 20% · 약 8초 남음", 저장 대상으로 삼으려고 받으면 "동기화 중… 20% · 약 8초 남음"이다(loadTracker).
 // · 동기화 중: 다른 곳과 내용을 맞추는 동안(클라우드에 잇는 중 · 연결이 끊겼다가 다시 저장하는 중)은 상태 표시가 "동기화 중… 20% · 약 8초 남음"이다
-//   (sync-file.js의 syncingNow). 보기 모드에서도 보인다. 끊겼다가 다시 저장하는 것이 오래 걸리면 위쪽 띠에도 알린다(syncRetryBand).
+//   (sync-file.js의 syncingNow). 보기 모드에서도 보인다. 위쪽 띠(잇는 중 · 다시 동기화하는 중)는 무엇을 하는지와 [중단]만 보인다(stepBand).
+// · 진행은 상단 바의 상태 표시 한 곳에만 보인다: 막대 · 비율 · 남은 시간을 알림이나 위쪽 띠에 다시 그리지 않는다.
+//   저장 · 동기화 밖의 오래 걸리는 일(앱 업데이트 · 이미지 담기 · 로그인 · 플러그인 명령 …)도 알림 대신 상단 바에 올린다(busyJob).
 // show: 이보다 오래 걸리면 진행을 보인다 · tick: 다시 그릴지 보는 간격 · window: 속도를 재는 구간 · measure: 남은 시간을 내기 전에 잴 시간
 // text: 남은 시간 · 속도를 다시 내는 간격 · chunk: 로컬 파일에 나눠 쓰는 크기
 const SAVE_PROG = { show: 600, tick: 200, window: 5000, measure: 1000, text: 1000, chunk: 16 << 20 }
@@ -101,67 +102,95 @@ function saveDur(ms) {
 
 /**
  * 클라우드 · 서버 파일(hd)에서 최신 내용을 내려받는 진행. size: 파일 정보에서 본 크기. 돌려주는 값은 추적기(progress · stop).
- * 보이는 곳: hd가 이어진 곳이면 상태 표시(F.load). 아니면 저장 대상으로 삼으려고 받는 중이다(F.join): 상태 표시가 "동기화 중…"이고,
- * 클라우드에 잇는 중이면 위쪽 띠(hd.onStep — cloud-ui.js의 cloudBusyBar), 그 밖이면 알림에도 보인다. 끝나면 상태 표시를 되돌리고, 띄운 알림은 걷는다.
+ * 보이는 곳은 상단 바의 상태 표시다: hd가 이어진 곳이면 "불러오는 중… 20%"(F.load), 아니면 저장 대상으로 삼으려고 받는 중이라
+ * "동기화 중… 20%"(F.join — syncingNow). 클라우드에 잇는 중이면 위쪽 띠의 단계도 "최신 내용 내려받기"로 바꾼다(hd.onStep — cloud-ui.js의 cloudBusyBar).
+ * 끝나면 상태 표시를 되돌린다.
  */
 function loadTracker(hd, size) {
-  let toasted = ''
   const t = saveTracker(() => {
     if (F.handle === hd && !hd.onStep) { F.load = t; renderStatus(); return }
     t.label = handleLabel(hd); F.join = t; renderStatus()
     if (hd.onStep) hd.onStep('read', size, t)
-    else {
-      toasted = tt('{target}에서 내려받는 중…', { target: handleLabel(hd) })
-      const b = t.brief()
-      toastUpdate(b ? toasted + ' ' + b : toasted, 10000)
-    }
   })
   const stop = t.stop
   t.stop = () => {
     stop()
     if (F.load === t) { F.load = null; renderStatus() }
     if (F.join === t) { F.join = null; renderStatus() }
-    if (toasted && toastEl && !toastEl.hidden && toastEl.textContent.startsWith(toasted)) hideToast()
   }
   return t
 }
 
 /**
- * 위쪽 띠의 진행 표시: 돌림표 · 무엇을 하는지(head()) · 단계(what) · 막대와 '20% · 약 8초 남음' · 단추(buttons()).
- * 같은 kind의 띠가 이미 떠 있으면 단계와 막대만 고친다. prog: 진행(saveTracker) — 없거나 비율을 모르면 막대를 감춘다. barLabel: 막대의 이름.
- * 막대와 남은 시간은 자주 바뀌므로 알려 주는 자리(role=status) 밖에 둔다 — 화면 낭독기가 1초마다 읽지 않게
+ * 위쪽 띠: 돌림표 · 무엇을 하는지(head()) · 단계(what) · 단추(buttons()). 같은 kind의 띠가 이미 떠 있으면 단계만 고친다.
+ * 진행(막대 · 비율 · 남은 시간)은 여기에 두지 않는다: 상단 바의 상태 표시 한 곳에만 보인다(두 줄에 같은 막대가 겹치지 않게)
  */
-function progressBand(kind, head, what, prog, barLabel, buttons) {
+function stepBand(kind, head, what, buttons) {
   if (!(bannerKind() === kind && $('.cl-bar-step', ui.banner))) {
     showBanner(kind, [h('span', { class: 'cl-spin', 'aria-hidden': 'true' }),
       h('span', { class: 'grow', role: 'status' }, head(), ' ', h('span', { class: 'cl-bar-step' }, what)),
-      h('span', { class: 'cl-bar-prog', hidden: true },
-        h('span', { class: 'sbar', role: 'progressbar', 'aria-label': barLabel, 'aria-valuemin': '0', 'aria-valuemax': '100' }, h('i')),
-        h('span', { class: 'cl-bar-eta' })),
       ...buttons()])
   }
-  const B = ui.banner, st = $('.cl-bar-step', B), pg = $('.cl-bar-prog', B)
+  const st = $('.cl-bar-step', ui.banner)
   if (st.textContent !== what) st.textContent = what
-  const frac = prog ? prog.frac() : -1
-  pg.hidden = frac < 0
-  if (frac < 0) return
-  const pct = Math.floor(frac * 100), bar = $('.sbar', pg)
-  bar.setAttribute('aria-valuenow', String(pct))
-  $('i', bar).style.width = pct + '%'
-  $('.cl-bar-eta', pg).textContent = prog.brief()
-  pg.title = prog.detail()
 }
 /**
  * 연결이 끊겼다가(저장 · 읽기 실패 — "연결 끊김 · 다시 시도 중") 다시 저장하는 것이 오래 걸린다: 위쪽 띠에 다시 동기화하는 중임을 알린다.
- * 상태 표시는 "동기화 중… 42% · 약 8초 남음"이다(sync-file.js의 syncingNow). 다른 것을 묻는 띠(충돌 · 임시본 …)는 덮지 않는다.
+ * 진행은 상태 표시의 "동기화 중… 42% · 약 8초 남음"이다(sync-file.js의 syncingNow). 다른 것을 묻는 띠(충돌 · 임시본 …)는 덮지 않는다.
  * 저장이 끝나면(성공이든 실패든) 걷는다(syncRetryBandHide). 빨리 실패하는 다시 시도(오프라인)는 SAVE_PROG.show 안에 끝나 띠가 뜨지 않는다.
  */
 function syncRetryBand(hd, prog) {
   if (bannerKind() && bannerKind() !== 'sync-retry') return
   const what = prog.phase === 'send' && prog.total ? tt('변경 내용 올리기 · {size}', { size: cloudSize(prog.total) }) : tt('변경 내용 올리기')
-  progressBand('sync-retry', () => ttParts('{target}에 다시 연결해 동기화하는 중…', { target: h('b', null, handleLabel(hd)) }), what, prog, tt('변경 내용 올리기'), () => [])
+  stepBand('sync-retry', () => ttParts('{target}에 다시 연결해 동기화하는 중…', { target: h('b', null, handleLabel(hd)) }), what, () => [])
 }
 function syncRetryBandHide() { if (bannerKind() === 'sync-retry') hideBanner() }
+
+// ---- 상단 바의 작업: 저장 · 동기화 밖의 오래 걸리는 일도 알림이 아니라 상단 바의 상태 표시에 상태와 함께 진행을 보인다 ----
+// 앱 업데이트(확인 · 받기 · 적용), 이미지 · 파일 담기, 클라우드 로그인, 플러그인 명령(ui.progress) …
+// 여럿이 돌면 맨 나중에 시작한 것을 보이고, 동기화 중이면(syncingNow) 그것을 먼저 보인다. 보기 모드에서도 보인다(.working).
+// 끝난 결과 · 실패는 지금처럼 알림 · 대화상자로 알린다(진행만 여기로 모은다).
+const BUSY = { jobs: [] }
+/**
+ * 작업 하나를 상단 바에 올린다. o.where: 글 뒤에 흐리게(어디와 하는지) · o.click: 그동안 상태 표시를 누르면 할 일(없으면 아무것도 하지 않는다).
+ * 돌려주는 값: say(글) 글 바꾸기 · count(n, 전체) 개수로 센 진행(비율과 막대) · progress(보낸 바이트, 전체) 바이트 진행(비율 · 남은 시간 · 막대,
+ * 툴팁에 양과 속도 — saveTracker) · stop() 끝(여러 번 불러도 된다). 읽는 쪽(renderStatus): text · brief() · frac() · detail()
+ */
+function busyJob(text, o = {}) {
+  let tr = null, n = -1, all = 0, over = false
+  const job = {
+    text, where: o.where || '', click: o.click || null, shown: true,
+    say(t) { if (over || t === job.text) return; job.text = t; renderStatus() },
+    count(k, total) {
+      if (over) return
+      if (tr) { tr.stop(); tr = null }
+      n = Math.max(0, +k || 0); all = Math.max(0, +total || 0)
+      renderStatus()
+    },
+    progress(sent, total) {
+      if (over) return
+      if (!tr) tr = saveTracker(() => renderStatus())
+      const was = tr.frac()
+      tr.progress(sent, total)
+      if ((was < 0) !== (tr.frac() < 0)) renderStatus() // 막대가 생기거나 사라진다: 바로(그 밖에는 추적기가 SAVE_PROG.text마다 다시 그린다)
+    },
+    brief() { if (tr) return tr.brief(); return all ? Math.floor(Math.min(1, n / all) * 100) + '%' : '' },
+    frac() { if (tr) return tr.frac(); return all ? Math.min(1, n / all) : -1 },
+    detail() { if (tr) return tr.detail(); return all ? n.toLocaleString(UI_LOCALE) + ' / ' + all.toLocaleString(UI_LOCALE) : '' },
+    stop() {
+      if (over) return
+      over = true
+      if (tr) tr.stop()
+      BUSY.jobs = BUSY.jobs.filter((j) => j !== job)
+      renderStatus()
+    },
+  }
+  BUSY.jobs.push(job)
+  renderStatus()
+  return job
+}
+/** 지금 상단 바에 보일 작업(맨 나중에 시작한 것) | null */
+const busyNow = () => BUSY.jobs[BUSY.jobs.length - 1] || null
 /**
  * 성공한 fetch 응답의 본문을 조각으로 읽으며 받은 바이트를 progress(loaded, total)로 알린다(내려받기 진행).
  * total: 미리 아는 크기(파일 정보). 없으면 Content-Length. 받은 것이 그보다 커지면(압축된 응답의 길이였다) 모름(0)으로 알린다.

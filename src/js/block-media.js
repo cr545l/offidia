@@ -190,13 +190,14 @@ async function embedRemoteMedia(id) {
   const hit = findBlockAnywhere(id)
   if (!hit || !isRemote(hit[1].src)) return
   const url = hit[1].src
-  toast(tt('파일을 이 파일에 담는 중…'), 10000)
+  // 진행은 상단 바의 상태 표시에: 받은 비율 · 남은 시간(Content-Length를 알려 주는 곳만 — sync-progress.js의 busyJob · readBody)
+  const job = busyJob(tt('파일을 이 파일에 담는 중…'))
   let got = null
   try {
     const res = await fetch(url, { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer' })
     if (res.ok) {
-      const blob = await res.blob()
-      if (blob.size > MEDIA_MAX) { toast(tt('{size}보다 큰 파일은 담을 수 없습니다', { size: fmtBytes(MEDIA_MAX) })); return }
+      const blob = await readBody(res, { as: 'blob', progress: (n, total) => job.progress(n, total) })
+      if (blob.size > MEDIA_MAX) { job.stop(); toast(tt('{size}보다 큰 파일은 담을 수 없습니다', { size: fmtBytes(MEDIA_MAX) })); return }
       let data = await readAsDataURL(blob)
       if (!validAssetData(data)) data = 'data:application/octet-stream;base64,' + data.slice(data.indexOf(',') + 1)
       const key = 'file-' + cyrb53(data).toString(36)
@@ -204,7 +205,7 @@ async function embedRemoteMedia(id) {
       S.doc.assets[key] = data
       got = { src: 'asset:' + key, size: blob.size }
     }
-  } catch { /* 허용하지 않음, 네트워크 오류 */ }
+  } catch { /* 허용하지 않음, 네트워크 오류 */ } finally { job.stop() }
   const now = findBlockAnywhere(id)
   if (!got || !now || now[1].src !== url) { if (!got) toast(tt('원본 사이트가 허용하지 않아 이 파일에 담지 못했습니다. 파일을 내려받아 직접 고르거나 끌어다 놓으세요.'), 7000); return }
   Object.assign(now[1], got)
