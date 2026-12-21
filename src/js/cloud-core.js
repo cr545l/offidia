@@ -185,22 +185,53 @@ function cloudSetAuto(on) {
   const { auto, ...rest } = l
   lsSet(cloudLinkKey(), on ? { ...rest, auto: true } : rest)
 }
-function cloudForget() { lsSet(cloudLinkKey(), null); mirrorForgetCarried() }
+function cloudForget() {
+  lsSet(cloudLinkKey(), null); mirrorForgetCarried()
+  for (const k of cloudCarried) lsSet(k, null)
+  cloudCarried.clear()
+}
+// 지금 문서를 담아 새로 쓴 HTML 파일(업데이트 적용 · 새 버전 사본)을 열면 부팅 docId는 지금 문서의 것이다. 클라우드에서 이 파일과 다른 문서를
+// 불러온 채면(다른 기기에서 만든 클라우드 파일에 처음 이었다) 그 docId 자리에는 이어 둔 파일이 없어, 업데이트한 파일을 다시 열면 클라우드 연결이 끊겼다.
+// 그래서 이어 둔 클라우드 파일을 그 docId 자리에도 남긴다(함께 저장의 mirrorCarry와 같은 일). 이번에 남긴 자리는 연결을 잊을 때 함께 걷는다
+const cloudCarried = new Set()
+function cloudLinkCarry() {
+  const l = cloudLink(), docId = S.doc.docId
+  if (!l || !(F.handle && F.handle.cloud) || !docId || docId === cloudHome) return
+  const k = 'offidia:cloud-link:' + docId
+  lsSet(k, l)
+  cloudCarried.add(k)
+}
+// 앱이 스스로 이 탭을 다시 열 때(업데이트 적용 · 언어 바꾸기): 그때 클라우드에 이어져 있었으면 다시 연 뒤 묻지 않고 잇는다.
+// 사용자가 파일을 새로 연 것이 아니다. 띠에서 다시 물으면 업데이트 뒤 연결이 끊긴 것으로 보였다. 이 탭(sessionStorage)에 한 번만 남긴다
+const CLOUD_REOPEN_KEY = 'offidia:cloud-reopen'
+let cloudReopen = (() => {
+  try { const v = sessionStorage.getItem(CLOUD_REOPEN_KEY); sessionStorage.removeItem(CLOUD_REOPEN_KEY); return v ? JSON.parse(v) : null } catch { return null }
+})()
+/** 다시 열기 바로 전에 부른다: 지금 클라우드에 이어져 있으면 다시 연 뒤 같은 클라우드 파일에 묻지 않고 잇게 남긴다 */
+function cloudReopenMark() {
+  const hd = F.handle
+  if (!hd || !hd.cloud) return
+  try { sessionStorage.setItem(CLOUD_REOPEN_KEY, JSON.stringify({ p: hd.cloud, id: hd.ref.id })) } catch { /* 다시 열면 띠에서 묻는다 */ }
+}
 
 // ---- 다시 잇기: 묻기 · 진행 · 중단 ----------------------------------------------------------
 // 이으면 화면이 클라우드의 내용으로 바뀐다. 그래서 열 때 말없이 잇지 않는다:
 // · 처음에는 위쪽 띠에서 묻는다(cloudAskBar). "다음부터 묻지 않고 연결"을 고르고 이으면 link.auto를 남겨, 다음부터는 묻지 않는다.
+//   앱이 스스로 다시 연 것(업데이트 적용 · 언어 바꾸기)이고 그 전에 이어져 있었으면 묻지 않고 잇는다(cloudReopenMark).
 // · 잇는 동안에는 띠에 무엇을 하는지(파일 확인 · 내려받기)와 [중단]을 보인다(cloudBusyBar). 중단하면 받던 요청도 끊는다.
 //   자동으로 잇던 것을 중단하면 auto를 지운다: 다음에 열 때는 다시 묻는다.
 // · 묻지 않고 잇다가 못 이으면(로그인 만료 · 오프라인 …) 띠에 이유와 [다시 시도]를 남긴다(cloudFailBar).
 let cloudDeclined = false // 이번에 "나중에" · [중단] · 닫기를 골랐다: 다시 온라인이 돼도 저절로 잇지 않는다
 let cloudWantEdit = false // 열 때 편집 모드였다: 이으면 편집 모드로 돌아간다
-/** 열 때(부팅 · 임시본을 고른 뒤): 이어 둔 클라우드 파일이 있으면 묻는다. 자동 연결을 허락했으면 묻지 않고 잇는다 */
+/** 열 때(부팅 · 임시본을 고른 뒤): 이어 둔 클라우드 파일이 있으면 묻는다. 자동 연결을 허락했거나 앱이 다시 연 것이면 묻지 않고 잇는다 */
 function cloudStartup(wantEdit = false, interactive = false) {
   const link = cloudLink()
   if (!link || F.handle || cloudDraftPending()) return
   cloudWantEdit = wantEdit
+  const again = !!cloudReopen && cloudReopen.p === link.p && cloudReopen.id === link.id // 앱이 다시 열기 전에 이 파일에 이어져 있었다(cloudReopenMark)
+  cloudReopen = null
   if (link.auto) void cloudResume(interactive, { auto: true })
+  else if (again) void cloudResume(interactive) // 자동 연결을 허락한 것은 아니다: [중단]해도 설정은 그대로
   else cloudAskBar(link)
 }
 
