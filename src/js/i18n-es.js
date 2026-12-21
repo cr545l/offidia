@@ -144,6 +144,7 @@ I18N.es = {
   // view-sidebar.js
   '하위 페이지 추가': 'Añadir subpágina',
   '페이지 메뉴': 'Menú de la página',
+  '지금 페이지는 사이드바의 페이지 목록에 없습니다': 'La página actual no está en la lista de páginas de la barra lateral',
 
   // view-page.js
   '아이콘 바꾸기': 'Cambiar icono',
@@ -241,6 +242,7 @@ I18N.es = {
   '페이지': 'Páginas',
   '펼치기': 'Expandir',
   '접기': 'Contraer',
+  '사이드바에서 지금 페이지 찾기': 'Mostrar la página actual en la barra lateral',
   '라이브러리에서 열기': 'Abrir en la Biblioteca',
   '구획 메뉴': 'Opciones de la sección',
   '라이브러리에서 모두 보기': 'Ver todo en la Biblioteca',
@@ -707,6 +709,10 @@ I18N.es = {
   '뒤로 / 앞으로': 'Atrás / Adelante',
   '상위 페이지로': 'Ir a la página principal',
   '사이드바 열기/닫기': 'Abrir/cerrar la barra lateral',
+  '사이드바: 하위 페이지까지 모두 펼치기/접기': 'Barra lateral: expandir/contraer con todas las subpáginas',
+  '화살표 · 구획 이름을 Alt+클릭': 'Alt+clic en una flecha o en el nombre de una sección',
+  '명령 실행': 'Ejecutar un comando',
+  'Ctrl+P 뒤 >': 'Ctrl+P y luego >',
   '다크 모드 전환': 'Activar/desactivar el modo oscuro',
   '모든 토글 펼치기/접기': 'Expandir/contraer todos los desplegables',
   '새 창에서 열기': 'Abrir en una ventana nueva',

@@ -2,6 +2,8 @@
 // 검색어는 공백으로 나눈 낱말이 모두 들어 있어야 한다. 필터: 범위(제목+내용 / 제목만 / 지금 페이지 안),
 // 위치(어느 페이지 아래), 종류(페이지 / 데이터베이스 / 행), 날짜(수정일·생성일), 정렬. 검색어가 없으면 최근 페이지부터.
 // 태그: 검색어의 #태그 · #"두 낱말" 은 그 태그가 붙은 페이지만, -#태그 는 붙지 않은 페이지만 남긴다(searchTagTokens). 태그 단추는 #태그를 검색어에 더한다.
+// 명령: 검색어가 > 로 시작하면 페이지 대신 앱 명령을 찾아 실행한다(commands.js — 옵시디언 · VS Code의 명령 팔레트처럼). 필터 줄은 숨고,
+// 필터 줄 끝의 "> 명령" 단추가 이 모드로 바꾼다. 페이지를 찾다가 Enter로 명령이 실행되는 일이 없게 > 없이는 섞지 않는다.
 const blockPlain = (b) => (BLOCK_DEFS[b.type] ? (BLOCK_DEFS[b.type].plain ? BLOCK_DEFS[b.type].plain(b) : '') : b.type === 'code' ? (b.text || '') + codeCapPlain(b) : MEDIA_TYPES.has(b.type) ? mediaPlain(b) : htmlToText(b.html || b.caption || b.label || ''))
 const pageKind = (p) => (p.db ? 'db' : isRowPage(p) ? 'row' : 'page')
 const dayStart = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
@@ -68,7 +70,8 @@ function openSearch(init = '') {
       st.scope === 'page' ? null : sel([['', tt('모든 날짜')], ['today', tt('오늘')], ['7', tt('지난 7일')], ['30', tt('지난 30일')], ['custom', tt('직접 지정…')]], st.range, (v) => { st.range = v }, tt('날짜')),
       st.scope !== 'page' && st.range ? sel([['updated', tt('수정일 기준')], ['created', tt('생성일 기준')]], st.field, (v) => { st.field = v }, tt('날짜 기준')) : null,
       ...(st.scope !== 'page' && st.range === 'custom' ? [date('from'), date('to')] : []),
-      st.scope === 'page' ? null : sel([['rel', tt('관련도순')], ['updated', tt('최근 수정순')], ['created', tt('최근 생성순')], ['name', tt('이름순')]], st.sort, (v) => { st.sort = v }, tt('정렬'))].filter(Boolean))
+      st.scope === 'page' ? null : sel([['rel', tt('관련도순')], ['updated', tt('최근 수정순')], ['created', tt('최근 생성순')], ['name', tt('이름순')]], st.sort, (v) => { st.sort = v }, tt('정렬')),
+      h('button', { type: 'button', class: 'sf-cmd', title: tt('명령 실행') + ' (>)', onclick: () => { input.value = '> '; render(); input.focus() } }, h('kbd', null, '>'), tt('명령'))].filter(Boolean))
     input.placeholder = st.scope === 'page' ? tt('지금 페이지 안에서 찾기') : tagsAll.size ? tt('페이지 제목이나 내용, #태그로 검색') : tt('페이지 제목이나 내용으로 검색')
   }
   // 태그 고르기: 위치 고르기처럼 단추 아래로 펼친다. 고르면 검색어에 #태그를 더하고(이미 있으면 뺀다) 검색 칸으로 돌아온다.
@@ -212,7 +215,23 @@ function openSearch(init = '') {
     hits.sort(by[st.sort]) // 안정 정렬: 같은 값이면 문서 순서
     return { terms, hits, tagged: tagOk.length > 0 }
   }
+  const cmdQuery = () => { const m = /^\s*>/.exec(input.value); return m ? input.value.slice(m[0].length) : null }
+  /** > 로 시작하는 검색어: 앱 명령을 찾는다. 단축키가 있으면 오른쪽에, 플러그인 명령은 아래 줄에 플러그인 이름 */
+  const renderCmds = (q) => {
+    const { terms, list: cmds } = findCommands(q)
+    list = cmds.map((cmd) => ({ cmd }))
+    active = 0
+    rows = list.map(({ cmd }, i) => h('div', { class: 'res res-cmd', onclick: () => choose(i), onmousemove: () => { if (active !== i) { active = i; paint() } } },
+      h('span', null, uiIcon(cmd.icon)),
+      h('div', { class: 'rb' }, markTerms(cmd.label, terms), cmd.sub ? h('small', null, cmd.sub) : null),
+      cmd.keys ? h('span', { class: 'rd' }, shortcutLabel(cmd.keys)) : null))
+    results.replaceChildren(h('div', { class: 'sec' }, tt('명령')), ...(rows.length ? rows : [h('div', { class: 'res', style: 'color:var(--faint)' }, tt('결과 없음'))]))
+    paint()
+  }
   const render = () => {
+    const cq = cmdQuery()
+    bar.style.display = cq === null ? '' : 'none'
+    if (cq !== null) { renderCmds(cq); return }
     const { terms, hits, inPage, tagged } = compute()
     list = hits.slice(0, 50)
     active = 0
@@ -247,6 +266,7 @@ function openSearch(init = '') {
     const it = list[i]
     if (!it) return
     close()
+    if (it.cmd) { it.cmd.run(); return }
     if (it.p.id !== S.pageId || !it.block) go(it.p.id)
     if (it.block) revealBlock(it.block)
   }

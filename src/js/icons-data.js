@@ -1,5 +1,5 @@
 // ---- 아이콘 데이터 (자동 생성: node tools/icons.mjs — 손으로 고치지 않는다) ----------------------
-// 쓰는 것만 담은 152개. 각 값은 24×24 <svg> 의 안쪽(선 속성은 svgIcon 이 <svg> 에 단다).
+// 쓰는 것만 담은 155개. 각 값은 24×24 <svg> 의 안쪽(선 속성은 svgIcon 이 <svg> 에 단다).
 // 출처: Iconify @iconify-json/lucide 1.2.165
 // Lucide (https://lucide.dev) — ISC License
 // Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT).
@@ -37,7 +37,9 @@ const ICONS = {
   'chevron-down': '<path d="m6 9l6 6l6-6"/>',
   'chevron-left': '<path d="m15 18l-6-6l6-6"/>',
   'chevron-right': '<path d="m9 18l6-6l-6-6"/>',
+  'chevrons-down-up': '<path d="m7 20l5-5l5 5M7 4l5 5l5-5"/>',
   'chevrons-right': '<path d="m6 17l5-5l-5-5m7 10l5-5l-5-5"/>',
+  'chevrons-up-down': '<path d="m7 15l5 5l5-5M7 9l5-5l5 5"/>',
   'circle': '<circle cx="12" cy="12" r="10"/>',
   'circle-chevron-down': '<circle cx="12" cy="12" r="10"/><path d="m16 10l-4 4l-4-4"/>',
   'circle-dot-dashed': '<path d="M10.1 2.18a9.9 9.9 0 0 1 3.8 0m3.7 1.53a10 10 0 0 1 2.69 2.7m1.53 3.69a9.9 9.9 0 0 1 0 3.8m-1.53 3.7a10 10 0 0 1-2.7 2.69m-3.69 1.53a9.9 9.9 0 0 1-3.8 0m-3.7-1.53a10 10 0 0 1-2.69-2.7M2.18 13.9a9.9 9.9 0 0 1 0-3.8m1.53-3.7a10 10 0 0 1 2.7-2.69"/><circle cx="12" cy="12" r="1"/>',
@@ -93,6 +95,7 @@ const ICONS = {
   'list-filter': '<path d="M2 5h20M6 12h12m-9 7h6"/>',
   'list-ordered': '<path d="M11 5h10m-10 7h10m-10 7h10M4 4h1v5M4 9h2m.5 11H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02"/>',
   'list-plus': '<path d="M16 5H3m8 7H3m13 7H3M18 9v6m3-3h-6"/>',
+  'locate-fixed': '<path d="M2 12h3m14 0h3M12 2v3m0 14v3"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/>',
   'lock': '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
   'lock-open': '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
   'map': '<path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0zm.894.211v15M9 3.236v15"/>',

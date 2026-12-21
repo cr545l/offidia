@@ -14,7 +14,8 @@ function libPages(sec) {
   if (sec === 'recent') { const tplEd = tplEditIds(); return recentIds().filter((id) => !(pageById(id) || {}).tpl && !tplEd.has(id)).map(pageById) }
   return treePages()
 }
-function openLibrary(sec) {
+/** focusId: 열자마자 그 페이지 줄을 고른 줄로 보인다(사이드바의 "지금 페이지 찾기"가 트리에서 감춰진 줄을 찾을 때) */
+function openLibrary(sec, focusId) {
   const st = { sec: SIDE_SECS.includes(sec) ? sec : LIB.last, sort: 'default', active: 0 }
   const P = openPanel(tt('라이브러리'), 'lib')
   const head = P.body.parentElement.querySelector('.xp-head h2')
@@ -75,6 +76,12 @@ function openLibrary(sec) {
   sort.addEventListener('change', () => { st.sort = sort.value; st.active = 0; paint(); input.focus() })
   P.body.append(tabs, h('div', { class: 'xp-bar' }, input, sort, pin), note, list)
   paint()
+  if (focusId) {
+    const at = () => rows.findIndex((r) => r.dataset.id === focusId)
+    let i = at()
+    if (i < 0 && pageById(focusId)) { input.value = titleOf(pageById(focusId)); paint(); i = at() } // 한 번에 그리는 줄 수 밖이면 제목으로 좁힌다
+    if (i >= 0) { st.active = i; mark(); rows[i].scrollIntoView({ block: 'center' }) }
+  }
   input.focus()
   return P
 }

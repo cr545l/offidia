@@ -149,6 +149,7 @@ qr-code.js
 sync-p2p.js
 app-update.js
 ui-dialog.js
+commands.js
 search.js
 library.js
 tasks.js

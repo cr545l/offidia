@@ -144,6 +144,7 @@ I18N.en = {
   // view-sidebar.js
   '하위 페이지 추가': 'Add subpage',
   '페이지 메뉴': 'Page menu',
+  '지금 페이지는 사이드바의 페이지 목록에 없습니다': 'The current page is not in the sidebar page list',
 
   // view-page.js
   '아이콘 바꾸기': 'Change icon',
@@ -241,6 +242,7 @@ I18N.en = {
   '페이지': 'Pages',
   '펼치기': 'Expand',
   '접기': 'Collapse',
+  '사이드바에서 지금 페이지 찾기': 'Reveal current page in sidebar',
   '라이브러리에서 열기': 'Open in Library',
   '구획 메뉴': 'Section options',
   '라이브러리에서 모두 보기': 'View all in Library',
@@ -707,6 +709,10 @@ I18N.en = {
   '뒤로 / 앞으로': 'Back / Forward',
   '상위 페이지로': 'Go to parent page',
   '사이드바 열기/닫기': 'Open/close sidebar',
+  '사이드바: 하위 페이지까지 모두 펼치기/접기': 'Sidebar: expand/collapse with all subpages',
+  '화살표 · 구획 이름을 Alt+클릭': 'Alt+click an arrow or section name',
+  '명령 실행': 'Run a command',
+  'Ctrl+P 뒤 >': 'Ctrl+P, then >',
   '다크 모드 전환': 'Toggle dark mode',
   '모든 토글 펼치기/접기': 'Expand/collapse all toggles',
   '새 창에서 열기': 'Open in new window',

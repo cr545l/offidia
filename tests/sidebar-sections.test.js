@@ -32,9 +32,9 @@ const H = require('./lib/harness'), { ok, eq } = H
   await page.hover(head('fav')); await page.waitForTimeout(200)
   l = await look('fav')
   ok(l.a === '1' && l.fold === '1' && l.bg !== 'rgba(0, 0, 0, 0)', '머리 줄: 마우스를 올리면 바탕 · 화살표 · 단추가 나온다', l)
-  eq('즐겨찾기 머리: ↗ · •••', l.btns, ['라이브러리에서 열기', '구획 메뉴'])
+  eq('즐겨찾기 머리: 모두 펼치기 · ↗ · •••', l.btns, ['모두 펼치기', '라이브러리에서 열기', '구획 메뉴'])
   await page.hover(head('pages')); await page.waitForTimeout(200)
-  eq('페이지 머리: ↗ · ••• · +', (await look('pages')).btns, ['라이브러리에서 열기', '구획 메뉴', '새 페이지'])
+  eq('페이지 머리: 모두 접기 · ↗ · ••• · +', (await look('pages')).btns, ['모두 접기', '라이브러리에서 열기', '구획 메뉴', '새 페이지'])
 
   // 페이지 구획 접기 · 펴기(브라우저에 기억)
   await page.click(head('pages'))
@@ -151,7 +151,7 @@ const H = require('./lib/harness'), { ok, eq } = H
   await ev(() => offidia.setMode('view'))
   await page.waitForFunction(() => offidia.status().mode === 'view')
   await page.hover(head('pages')); await page.waitForTimeout(150)
-  eq('보기 모드: 새 페이지 단추는 숨는다', (await look('pages')).btns, ['라이브러리에서 열기', '구획 메뉴'])
+  eq('보기 모드: 새 페이지 단추는 숨는다', (await look('pages')).btns, ['모두 접기', '라이브러리에서 열기', '구획 메뉴'])
   await ev(() => offidia.setMode('edit'))
 
   ok(!errs.length, 'no page errors', errs)
