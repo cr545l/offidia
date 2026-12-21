@@ -416,7 +416,7 @@ tools/
   twemoji.mjs   regenerates the bundled Twemoji images for the emoji the app uses
   i18n.mjs      checks the translation dictionaries for missing or unused strings (--sync rewrites them)
   release.mjs   publishes a GitHub release (the Publish command), with offidia.html and the Android app
-  android-apk.mjs  builds the signed Android release APK (offidia.apk) that release.mjs attaches
+  android-apk.mjs  builds the signed Android release APK (offidia.apk) that release.mjs attaches, and the Google Play bundle (.aab), which stays on your PC
   release-notes.mjs  release notes: from commit subjects, or written by OpenAI in GitHub Actions
 docs/
   plugins.md    the plugin API

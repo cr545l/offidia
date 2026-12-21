@@ -24,13 +24,14 @@ The debug build accepts unauthenticated HTTP on `127.0.0.1` for an emulator fixt
 
 The editor is part of the app, so the update badge offers a new app rather than a new HTML file (`src/js/app-update.js`, native side `OffidiaUpdate.java`). An install from Google Play asks Google Play for updates and runs its immediate in-app update. If that cannot start, it opens the app's Play Store page. Google Play policy keeps a Play install from updating itself from elsewhere. Any other install, such as a release APK or a debug build, checks GitHub releases and opens the release's `offidia.apk` in the browser.
 
-The Publish command (`tools/release.mjs`) attaches a signed release APK to every GitHub release as `offidia.apk`. To build one yourself:
+The Publish command (`tools/release.mjs`) attaches a signed release APK to every GitHub release as `offidia.apk`. From the same build it makes the Google Play bundle and keeps it on your PC as `~/offidia-release/offidia-<version>.aab` (`--aab-dir` to change the folder, `--no-aab` to skip it). The bundle is never uploaded to GitHub; you upload it to the Play Console yourself. Its `versionCode` matches the GitHub release. The Publish log prints the bundle's path. To build either one yourself:
 
 ```powershell
 $env:OFFIDIA_ANDROID_KEYSTORE = 'C:\path\to\upload.p12'
 $env:OFFIDIA_ANDROID_KEY_ALIAS = 'offidia-upload'
 $env:OFFIDIA_ANDROID_KEYSTORE_PASSWORD = '...'   # or OFFIDIA_ANDROID_KEYSTORE_PASSWORD_DPAPI = a ConvertFrom-SecureString file
 node tools/android-apk.mjs --out offidia.apk     # from the repository root
+node tools/android-apk.mjs --aab offidia.aab     # the Play bundle (both flags together build once)
 ```
 
-With the same variables set, `.\gradlew.bat :app:bundleRelease` signs the Play bundle with that key too. Without them, release builds stay unsigned as before. Android installs an APK over the app only when both have the same signature, so an APK signed with the upload key does not replace a Play install that Google Play re-signs.
+The script checks the result before it copies it: the package name, the version, and that the bundle is signed with the same key as the APK. Without these variables, release builds stay unsigned as before. Android installs an APK over the app only when both have the same signature, so an APK signed with the upload key does not replace a Play install that Google Play re-signs.
