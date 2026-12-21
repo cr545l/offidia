@@ -170,6 +170,8 @@ function newPageFromTemplate(tpl, parentId = null) {
   const src = tplSource(tpl)
   const { root, pages } = clonePageTree(src.pages, src.root)
   root.parent = parentId
+  const at = new Date()
+  for (const q of pages) if (!q.tpl) resolveDynBlocks(q.blocks, at) // 템플릿의 오늘 → 만드는 날(template-dyn-dates.js). 안의 행 템플릿은 그대로
   commit(() => {
     addPagesUnder(parentId, pages)
     if (parentId) { S.expanded.add(parentId); lsSet(expandKey(), [...S.expanded]) }
@@ -185,6 +187,8 @@ function fillFromTemplate(tpl, pageId, blockId = null) {
   const src = tplSource(tpl)
   const asDb = !!src.pages.find((q) => q.id === src.root).db // 루트가 데이터베이스인 템플릿은 인라인 데이터베이스로 넣는다
   const { root, pages } = clonePageTree(src.pages, src.root, asDb ? null : p.id)
+  const at = new Date()
+  for (const q of pages) if (!q.tpl) resolveDynBlocks(q.blocks, at) // 템플릿의 오늘 → 넣는 날(template-dyn-dates.js)
   commit(() => {
     let list = root.blocks
     if (asDb) { root.parent = p.id; list = [newBlock('database', { db: root.id })] }

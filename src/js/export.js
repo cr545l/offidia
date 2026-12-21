@@ -89,7 +89,7 @@ function exportCsvAll(dbp) {
   const text = (r, p) => {
     const v = propVal(r, p), t = effType(p) // csvOf와 같은 규칙(수식·롤업은 결과 유형으로)
     if (t === 'checkbox') return v ? 'Yes' : 'No'
-    if (t === 'date') return str(v).replace('/', ' → ') // 기간은 "시작 → 끝" (가져올 때 다시 기간으로 읽는다)
+    if (t === 'date') return (p.type === 'date' && dateUnitOf(r, p) && dateUnitIso(dateUnitOf(r, p), dateRange(v).start)) || str(v).replace('/', ' → ') // 기간은 "시작 → 끝" (가져올 때 다시 기간으로 읽는다), 단위 날짜는 2027-W33 · 2027-06 · 2027-Q3 · 2026
     if (t === 'number') return v == null ? '' : String(v) + (p.type === 'rollup' && str(p.calc).startsWith('percent') ? '%' : '')
     if (t === 'files') return v.map((f) => (f.src.startsWith('asset:') ? f.name : f.src)).join(', ')
     return valText(r, p)

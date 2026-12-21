@@ -4,9 +4,11 @@ function listView(dbp, view, rows, edit) {
   const shown = visibleProps(dbp, view).filter((p) => p.type !== 'title')
   const mkRow = (r) => {
     const t = h('span', { class: 'lt' }, titleView(r) || h('span', { class: 'faint' }, tt('제목 없음')))
+    const checks = shown.filter((p) => statusAsCheck(view, p)) // 상태를 체크박스로(노션의 체크리스트): 제목 앞에
     const li = h('div', { class: 'db-li', dataset: { row: r.id }, onclick: (e) => rowClick(e, r.id, e.currentTarget) },
+      checks.map((p) => h('span', { class: 'li-ck t-status', title: p.name }, renderValue(r, p, { view }))),
       h('span', { class: 'li-ic' }, pageIcon(r)), t,
-      h('span', { class: 'lp' }, shown.filter((p) => !isEmptyVal(r, p)).map((p) => h('span', { class: 'cp t-' + p.type, title: p.name }, renderValue(r, p)))),
+      h('span', { class: 'lp' }, shown.filter((p) => !isEmptyVal(r, p) && !checks.includes(p)).map((p) => h('span', { class: 'cp t-' + p.type, title: p.name }, renderValue(r, p, { view })))),
       edit && rowMoreBtn(r.id))
     return li
   }

@@ -149,7 +149,7 @@ function timelineView(dbp, view, rows, edit) {
       tc.append(h('button', { class: 'db-open', title: tt('페이지로 열기'), onclick: (e) => { e.stopPropagation(); openRow(r.id, e.currentTarget) } }, tt('열기')))
       bindValueCell(tc, dbId, r.id, 'title')
       side = h('div', { class: 'tl-side', style: `width:${sideW}px` }, tc, cols.map((p) => {
-        const td = h('div', { class: 'tl-c' + (edit && editableProp(p) ? ' ed' : '') + ' t-' + p.type, style: `width:${TL_COL_W}px` }, renderValue(r, p), copyValueBtn(r, p))
+        const td = h('div', { class: 'tl-c' + (edit && editableProp(p) ? ' ed' : '') + ' t-' + p.type, style: `width:${TL_COL_W}px` }, renderValue(r, p, { view }), copyValueBtn(r, p))
         bindValueCell(td, dbId, r.id, p.id)
         return td
       }))

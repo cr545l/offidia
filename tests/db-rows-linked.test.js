@@ -490,7 +490,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
   ok(nr.title === '기본으로' && nr.props['c-state'] === 'o-doing' && nr.blocks.length === 1 && nr.blocks[0].html === '한 줄 요약:', '+ 새로 만들기에 기본 템플릿 적용')
   // 복제 · 해제 · 삭제
   await page.click('.db-new-more')
-  await page.click('.dbpop .tpop .pb.x'); await page.click('.menu .item:has-text("복제")'); await sleep(60)
+  await page.click('.dbpop .tpop .pb.x'); await page.click('.menu .item:has(.lb:text-is("복제"))'); await sleep(60) // 맨 위 "복제 주기"와 헷갈리지 않게
   ok((await doc()).pages.filter((p) => p.tpl).length === 2, '템플릿 복제')
   await page.click('.dbpop .tpop .row >> nth=1 >> .pb.x'); await page.click('.menu .item:has-text("삭제")'); await sleep(60)
   ok((await doc()).pages.filter((p) => p.tpl).length === 1, '템플릿 삭제')

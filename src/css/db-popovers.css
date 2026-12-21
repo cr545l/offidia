@@ -56,6 +56,11 @@
 .property-main .property-settings,.dbpop :is(.status-option,.property-type-option){display:flex;align-items:center;gap:6px;width:100%;min-height:30px;color:var(--fg)}
 .property-main .property-action{display:flex;align-items:center;gap:7px}
 .property-main :is(.property-settings,.property-action)>svg{width:15px;height:15px;color:var(--muted);flex:none}
+/* 상태 열의 "다음과 같이 표시": 다른 동작 줄처럼 아이콘 · 이름, 고르기는 오른쪽에 */
+.property-main .row.st-show{gap:7px;min-height:28px;padding:0 0 0 6px;color:var(--fg)}
+.property-main .row.st-show>svg{width:15px;height:15px;color:var(--muted);flex:none}
+.property-main .row.st-show .lb{width:auto;flex:1;min-width:0;color:inherit;white-space:nowrap}
+.property-main .row.st-show select{flex:none;width:auto;max-width:120px}
 .property-settings[aria-expanded=true],.status-option[aria-expanded=true],.property-type-option[aria-pressed=true]{background:var(--hover)}
 .property-chevron{display:flex;align-items:center;margin-left:auto;color:var(--faint)}
 .property-chevron svg{width:13px;height:13px}

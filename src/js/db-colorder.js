@@ -24,7 +24,9 @@ function orderInsert(dbId, viewId, propId, refId, after) {
 function normalizeViewExtras(out, ids) {
   if (Array.isArray(out.wrapCols)) out.wrapCols = [...new Set(out.wrapCols.filter((id) => ids.has(id)))]
   if (!Array.isArray(out.wrapCols) || !out.wrapCols.length) delete out.wrapCols
-  delete out.statusChecks
+  delete out.statusChecks // 예전 이름(95128ef에서 지움) — 지금은 statusCheck
+  if (Array.isArray(out.statusCheck)) out.statusCheck = [...new Set(out.statusCheck.filter((id) => ids.has(id)))]
+  if (!Array.isArray(out.statusCheck) || !out.statusCheck.length) delete out.statusCheck
   if (!ids.has(out.freezeCol)) delete out.freezeCol
   if (Array.isArray(out.order)) { const seen = new Set(); out.order = out.order.filter((x) => ids.has(x) && !seen.has(x) && seen.add(x)) }
   if (!Array.isArray(out.order) || !out.order.length) delete out.order

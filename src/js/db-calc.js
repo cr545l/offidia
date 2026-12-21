@@ -117,6 +117,10 @@ function dbViewFix(db, v) {
     v.wrapCols = v.wrapCols.filter((id) => byId.has(id))
     if (!v.wrapCols.length) delete v.wrapCols
   }
+  if (v.statusCheck) { // 상태를 체크박스로: 상태 속성만(유형을 바꾸면 풀린다)
+    v.statusCheck = v.statusCheck.filter((id) => (byId.get(id) || {}).type === 'status')
+    if (!v.statusCheck.length) delete v.statusCheck
+  }
   // 수식·롤업의 결과 유형은 행의 값을 계산해 봐야 안다. 문서를 읽어 들이는 중(아직 S.doc에 없는 DB)에는 알 수 없으므로 그 속성의 조건·계산은 그대로 둔다.
   const live = !!(S.doc && Array.isArray(S.doc.pages) && S.doc.pages.some((d) => d.db && d.db.props === db.props))
   const unsure = (p) => !live && (p.type === 'formula' || p.type === 'rollup')

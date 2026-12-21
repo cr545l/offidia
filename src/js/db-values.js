@@ -37,9 +37,9 @@ function setPropVal(row, p, v) {
   const before = AUTO.busy ? '' : JSON.stringify(propVal(row, p) ?? null) // 자동화: 값이 정말 바뀌었는지 볼 때 쓴다
   if (p.type === 'title') row.title = str(v).replace(/\n/g, ' ')
   else if (p.type === 'relation') setRelation(row, p, v)
+  else if (p.type === 'date') dateValInto(row, p, v) // 단위 글자(2027-W33 · 2027-06 …)면 기간 + 단위(db-date-units.js)
   else {
     if (p.type === 'files') v = normFiles(v)
-    if (p.type === 'date') v = normDateVal(v)
     const empty = v == null || v === '' || v === false || (Array.isArray(v) && !v.length) || (typeof v === 'number' && !Number.isFinite(v))
     if (!isObj(row.props)) row.props = {}
     if (empty) delete row.props[p.id]; else row.props[p.id] = v
@@ -91,7 +91,7 @@ function valText(row, p) {
     case 'select': case 'status': { const o = optOf(p, v); return o ? o.name : '' }
     case 'multi_select': return (Array.isArray(v) ? v : []).map((id) => (optOf(p, id) || {}).name).filter(Boolean).join(', ')
     case 'checkbox': return v ? '✓' : ''
-    case 'date': return v ? fmtDateRange(v) : ''
+    case 'date': { const dy = dynDateOf(row, p); return dy ? DYN_DATE_NAMES[dy] : v ? dateValText(row, p, v) : '' } // 단위 날짜는 "2027년 33주"처럼, 템플릿의 움직이는 날짜는 "오늘" · "지금"
     case 'created_time': case 'last_edited_time': return v ? new Date(v).toLocaleString(UI_DATE_LOCALE) : ''
     case 'person': case 'created_by': case 'last_edited_by': return (Array.isArray(v) ? v : []).map(personName).join(', ')
     case 'relation': return relRows(row, p).map((r) => r.title || tt('제목 없음')).join(', ')

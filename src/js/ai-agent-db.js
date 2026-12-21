@@ -60,7 +60,7 @@ function aiRowValue(row, p) {
     case 'select': case 'status': return (optOf(p, v) || {}).name
     case 'multi_select': return (Array.isArray(v) ? v : []).map((id) => (optOf(p, id) || {}).name).filter(Boolean)
     case 'person': case 'created_by': case 'last_edited_by': return valItems(row, p)
-    case 'date': return normDateVal(v) || str(v)
+    case 'date': return dateValIso(row, p, v) // 단위 날짜는 2027-W33 · 2027-06 · 2027-Q3 · 2026(db-date-units.js)
     case 'relation': return relRows(row, p).filter(Boolean).map((r) => ({ id: r.id, title: r.title || '' }))
     case 'files': return v.map((f) => (f.src.startsWith('asset:') ? { name: f.name } : { name: f.name, url: f.src }))
     case 'created_time': case 'last_edited_time': return str(v)
@@ -171,8 +171,9 @@ function aiValue(p, v, ctx, dry) {
       if (typeof v === 'string' || typeof v === 'number') return /^(yes|true|y|✓|✔|o|예|1|checked|on)$/i.test(String(v).trim())
       throw bad('true or false')
     case 'date': {
+      if (typeof v === 'string' && parseDateUnit(v)) return v.trim() // 단위 날짜: setPropVal · dateValInto가 기간 + 단위로 적는다
       const r = typeof v === 'string' ? parseDateRangeLoose(v) : isObj(v) || Array.isArray(v) ? normDateVal(v) : ''
-      if (!r) throw bad('a date like "2026-12-12", "2026-12-12T09:30" or "2026-12-01/2026-12-05"')
+      if (!r) throw bad('a date like "2026-12-12", "2026-12-12T09:30" or "2026-12-01/2026-12-05", or an inexact date "2027-W33" (ISO week), "2027-06" (month), "2027-Q3" (quarter), "2026" (year)')
       return r
     }
     case 'select': case 'status': {
@@ -223,8 +224,8 @@ function aiSetValues(dbp, row, values, ctx, fresh) {
     if (!fresh) { setPropVal(row, p, val); continue }
     if (p.type === 'title') row.title = str(val)
     else if (p.type === 'relation') setRelation(row, p, val || [])
+    else if (p.type === 'date') dateValInto(row, p, val) // 단위 날짜도
     else {
-      if (p.type === 'date') val = normDateVal(val)
       if (val == null || val === '' || val === false || (Array.isArray(val) && !val.length)) delete row.props[p.id]; else row.props[p.id] = val
     }
   }
@@ -612,7 +613,8 @@ function aiFilters(dbp, list, depth) {
       if (kind === 'number') { const n = typeof raw === 'number' ? raw : parseNum(raw); if (n == null) throw aiErr(`Filter on "${p.name}" needs a number.`); value = n }
       else if (kind === 'option' || kind === 'multi') {
         const n = String(raw).trim()
-        if (PERSON_TYPES.has(p.type)) { const u = personByName(n); if (!u) throw aiErr(`"${n}" is not a person in this document (${aiOptNames(p)}).`); value = u.id }
+        if (PERSON_TYPES.has(p.type) && n.toLowerCase() === 'me') value = ME // 이 브라우저의 나(people-me.js)
+        else if (PERSON_TYPES.has(p.type)) { const u = personByName(n); if (!u) throw aiErr(`"${n}" is not a person in this document (${aiOptNames(p)}).`); value = u.id }
         else if (p.type === 'status' && STATUS_GROUPS[n] && !optionByName(p, n, false)) value = 'g:' + n // 상태 그룹으로 거르기
         else { const o = optionByName(p, n, false); if (!o) throw aiErr(`"${n}" is not an option of "${p.name}" (${aiOptNames(p)}).`); value = o.id }
       } else if (kind === 'date') { const d = String(raw).trim(); value = d === 'today' ? 'today' : parseDateLoose(d); if (!value) throw aiErr(`Filter on "${p.name}" needs a date (YYYY-MM-DD or "today").`) }
@@ -665,10 +667,10 @@ const aiCountRows = (dbp, test) => dbRows(dbp).filter(test).length
 // ---- 도구 ----
 const AI_ROW_ITEM = { type: 'object', properties: {
   title: { type: 'string' },
-  values: { type: 'object', description: 'Property name → value. select/status: option name; multi_select: list of names; person: list of people names (the document\'s members); date: "YYYY-MM-DD", "YYYY-MM-DDTHH:mm" or "start/end"; checkbox: true/false; number: number; relation: list of row ids or titles; files: list of links. null clears a value.' } } }
+  values: { type: 'object', description: 'Property name → value. select/status: option name; multi_select: list of names; person: list of people names (the document\'s members); date: "YYYY-MM-DD", "YYYY-MM-DDTHH:mm" or "start/end", or an inexact date when no exact day is known: "YYYY-Www" (ISO week, e.g. 2027-W33), "YYYY-MM" (month), "YYYY-Qn" (quarter), "YYYY" (year); checkbox: true/false; number: number; relation: list of row ids or titles; files: list of links. null clears a value.' } } }
 const AI_VIEW_ITEM = { type: 'object', properties: {
   name: { type: 'string' }, type: { type: 'string', enum: AI_VIEW_TYPES },
-  filters: { type: 'array', description: 'Each {"property", "operator", "value"} or {"group": "and"|"or", "filters": [...]}. Operators — text: contains, not_contains, is, is_not, starts, empty, not_empty; number: eq, ne, gt, lt, ge, le, empty, not_empty; select/status: is, is_not, empty, not_empty (value = option name; status also todo/doing/done); multi_select: has, has_not, empty, not_empty; person / created_by / last_edited_by: has, has_not, empty, not_empty (value = person name); date: is, before, after, on_before, on_after, empty, not_empty (value YYYY-MM-DD or "today"); checkbox: checked, unchecked.', items: { type: 'object' } },
+  filters: { type: 'array', description: 'Each {"property", "operator", "value"} or {"group": "and"|"or", "filters": [...]}. Operators — text: contains, not_contains, is, is_not, starts, empty, not_empty; number: eq, ne, gt, lt, ge, le, empty, not_empty; select/status: is, is_not, empty, not_empty (value = option name; status also todo/doing/done); multi_select: has, has_not, empty, not_empty; person / created_by / last_edited_by: has, has_not, empty, not_empty (value = person name, or "me" = whoever views the document in this browser); date: is, before, after, on_before, on_after, empty, not_empty (value YYYY-MM-DD or "today"); checkbox: checked, unchecked.', items: { type: 'object' } },
   filter_operator: { type: 'string', enum: ['and', 'or'] },
   sorts: { type: 'array', items: { type: 'object', properties: { property: { type: 'string' }, direction: { type: 'string', enum: ['asc', 'desc'] } } } },
   group_by: { type: 'string', description: 'Property to group by (a board needs select or status); an empty string removes grouping.' },
