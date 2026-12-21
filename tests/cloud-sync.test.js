@@ -474,6 +474,13 @@ function fakeGoogle() {
   eq('edit → reconnect: auto-connect stays off', (await ls('offidia:cloud-link:' + homeId)).auto, undefined)
 
   // ---- 그다음 열 때는 다시 묻는다. 묻지 않기를 고르지 않고 연결 ----
+  // 클라우드 파일의 앱은 옛 버전이다(로컬만 업데이트했다): 이으면 문서는 그대로 두고 앱만 지금 버전으로 바꾼다
+  const verOf = (html) => (/\nconst APP_VERSION = '([^']+)'/.exec(html) || [])[1]
+  const setVer = (html, v) => html.replace(/(\nconst APP_VERSION = ')[^']+/, (m, x) => x + v)
+  const uploads = () => D.log.filter((l) => l.path === '/2/files/upload').length
+  const appVer = verOf(f.content), cloudDoc = docBlock(f.content)
+  D.change(f, setVer(f.content, '0.0.1'))
+  const u0 = uploads()
   await page.reload()
   await page.waitForFunction(() => !!window.offidia)
   await page.waitForSelector('.banner[data-kind="cloud-ask"]')
@@ -482,6 +489,21 @@ function fakeGoogle() {
   ok(await until(async () => (await status()).cloud === 'dropbox', 10000), 'ask again: connects')
   eq('ask again: auto stays off', (await ls('offidia:cloud-link:' + homeId)).auto, undefined)
   await fast()
+  ok(await until(() => verOf(f.content) === appVer), 'old app in the cloud file: replaced with this version on connect', verOf(f.content))
+  eq('old app in the cloud file: document untouched', docBlock(f.content), cloudDoc)
+  await sleep(700)
+  eq('old app in the cloud file: uploaded once', uploads() - u0, 1)
+  // 더 새로운 앱(다른 기기가 업데이트했다)과 포크의 앱은 바꾸지 않는다. 다른 기기의 업데이트는 새로고침하라고 알리지 않는다
+  for (const [what, html] of [['newer app', setVer(f.content, '99.0.0')], ['fork', setVer(f.content, '0.0.1').replace("\nconst UPDATE_REPO = 'cr545l/offidia'", "\nconst UPDATE_REPO = 'someone/fork'")]]) {
+    D.change(f, html)
+    ok(await until(async () => (await ev('F.stamp && F.stamp.r')) === f.rev), what + ': change noticed')
+    ok(!/새로고침하면 새 코드가/.test(await toastText()), what + ': no "reload" toast', await toastText())
+    const u1 = uploads()
+    await ev('updRaiseRemote(F.handle)')
+    eq(what + ': left alone', uploads() - u1, 0)
+  }
+  D.change(f, setVer(f.content.replace("'someone/fork'", "'cr545l/offidia'"), appVer))
+  await until(async () => (await ev('F.stamp && F.stamp.r')) === f.rev)
 
   // ---- 연결된 뒤: 문서 메뉴에는 연결 항목이 없고, 상태 표시 드롭다운에 끊기 · 열 때 바로 연결 ----
   await openMore()

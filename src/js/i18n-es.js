@@ -2984,7 +2984,7 @@ I18N.es = {
   '새 버전 {version}': 'Versión nueva {version}',
   '{name}의 앱 부분을 새 버전으로 바꿉니다. 문서 내용은 그대로 둡니다.': 'Reemplaza la parte de la app de {name} por la versión nueva. Tu documento queda como está.',
   '이 파일에 쓰기 권한을 주면 앱 부분을 새 버전으로 바꿉니다. 문서 내용은 그대로 둡니다.': 'Concede acceso de escritura a este archivo y su parte de la app se reemplazará por la versión nueva. Tu documento queda como está.',
-  '“적용”을 누르고 지금 열려 있는 이 파일을 고르면 그 자리에서 새 버전으로 바꿉니다. 클라우드 연결은 그대로입니다.': 'Haz clic en “Aplicar” y elige este archivo abierto para cambiarlo a la versión nueva directamente. La conexión con la nube queda como está.',
+  '“적용”을 누르고 지금 열려 있는 이 파일을 고르면 그 자리에서 새 버전으로 바꿉니다. 클라우드에 있는 파일의 앱도 함께 바꿉니다.': 'Haz clic en “Aplicar” y elige este archivo abierto para cambiarlo a la versión nueva directamente. También se actualiza la app del archivo en la nube.',
   '지금 문서(새 문서)를 담은 새 버전 파일을 내려받습니다. 지금 열려 있는 파일은 바뀌지 않습니다.': 'Descarga un archivo con la versión nueva y el documento actual (nuevo). El archivo abierto ahora no cambia.',
   '지금 문서를 담은 새 버전 파일을 내려받습니다. 지금 파일 대신 그 파일을 여세요.': 'Descarga la versión nueva con tu documento actual dentro. Abre ese archivo en lugar de este.',
   '“적용”은 고른 offidia 파일을 바로 새 버전으로 바꿉니다.': '“Aplicar” cambia de inmediato a la versión nueva el archivo de offidia que elijas.',

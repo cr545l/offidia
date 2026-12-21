@@ -292,6 +292,8 @@ const closeSettings = async (page) => { if (await page.$('.modal.st')) { await p
     const { page, srv, file } = T
     await page.exposeFunction('__tRead', () => fs.readFileSync(file, 'utf8'))
     await page.exposeFunction('__tWrite', (text) => { fs.writeFileSync(file, text); return true })
+    const cloud = []
+    await page.exposeFunction('__tCloud', (data, rev) => { cloud.push({ data, rev }) })
     await page.evaluate(() => {
       const name = decodeURIComponent(location.pathname.split('/').pop())
       let text = '', mod = Date.now()
@@ -299,7 +301,9 @@ const closeSettings = async (page) => { if (await page.$('.modal.st')) { await p
         getFile: async () => new File([text], name, { lastModified: mod }),
         createWritable: async () => { let buf = ''; return { write: async (s) => { buf += typeof s === 'string' ? s : await s.text() }, abort: async () => {}, close: async () => { text = buf; mod += 1000; await window.__tWrite(buf) } } } }
       window.showOpenFilePicker = async () => { window.__picked = (window.__picked || 0) + 1; text = await window.__tRead(); return [handle] }
-      window.__ev("F.handle = { kind: 'file', cloud: 'dropbox', name: '클라우드.html' }") // 저장 대상은 클라우드(가짜): 업데이트는 그 연결을 건드리지 않는다
+      // 저장 대상은 클라우드(가짜): 업데이트는 그 연결을 건드리지 않고, 클라우드 파일의 앱도 함께 바꾼다
+      window.__cloudSave = (data, stamp) => window.__tCloud(data, stamp.r)
+      window.__ev("F.handle = { kind: 'file', cloud: 'dropbox', name: '클라우드.html', save: async (d, st) => { await window.__cloudSave(d, st); return { rev: 'r2', size: 1 } } }; F.stamp = F.seen = { r: 'r1', s: 1 }")
     })
     const before = await page.evaluate(() => window.offidia.docText())
     await checkUpdate(page)
@@ -311,6 +315,8 @@ const closeSettings = async (page) => { if (await page.$('.modal.st')) { await p
     eq('문서는 그대로', await page.evaluate(() => window.offidia.docText()), before)
     const disk = fs.readFileSync(file, 'utf8')
     ok(disk.includes("\nconst APP_VERSION = '9.9.9'") && docBlock(disk) === before, '이 파일 = 새 앱 + 지금 문서')
+    eq('클라우드에도 한 번, 마지막으로 본 버전일 때만 쓴다', cloud.map((c) => c.rev), ['r1'])
+    ok(cloud[0].data.includes("\nconst APP_VERSION = '9.9.9'") && docBlock(cloud[0].data) === before, '클라우드 파일 = 새 앱 + 지금 문서')
     eq('raw 요청 한 번', srv.hits.raw, 1)
     ok(!T.errs.length, '콘솔 오류 없음', T.errs)
     await T.browser.close()
