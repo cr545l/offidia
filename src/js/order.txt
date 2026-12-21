@@ -145,6 +145,7 @@ cloud-ui.js
 cloud-mirror.js
 app-update.js
 ui-dialog.js
+commands.js
 search.js
 library.js
 tasks.js

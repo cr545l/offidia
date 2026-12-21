@@ -70,6 +70,10 @@ body.side-resizing iframe{pointer-events:none}
 .tnode{display:flex;align-items:center;gap:2px;height:30px;border-radius:5px;cursor:pointer;color:var(--muted);padding-inline-end:4px;padding-inline-start:calc(var(--d,0)*14px + 2px)}
 .tnode:hover{background:var(--hover)}
 .tnode.on{background:var(--press);color:var(--fg);font-weight:500}
+/* "지금 페이지 찾기"로 찾은 줄: 잠깐 깜빡인다(view-sidebar.js revealCurPage). 켜진 줄의 바탕(::before) 위, 글자 아래에 깐다 */
+.tnode.flash{position:relative;isolation:isolate}
+.tnode.flash::after{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--sel);box-shadow:inset 0 0 0 1px var(--accent);pointer-events:none;opacity:0;animation:tree-flash 1.4s ease-out}
+@keyframes tree-flash{0%,40%{opacity:1}100%{opacity:0}}
 .tnode .tw{width:20px;height:20px;flex:none;display:grid;place-items:center;border-radius:4px;font-size:10px;color:var(--faint)}
 .tnode .tw:hover{background:var(--press)}
 .tnode .ti{width:20px;flex:none;text-align:center;margin-inline-end:6px}

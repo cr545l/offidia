@@ -141,6 +141,7 @@ I18N.fr = {
   // view-sidebar.js
   '하위 페이지 추가': 'Ajouter une sous-page',
   '페이지 메뉴': 'Menu de la page',
+  '지금 페이지는 사이드바의 페이지 목록에 없습니다': 'La page actuelle ne figure pas dans la liste des pages de la barre latérale',
 
   // view-page.js
   '아이콘 바꾸기': 'Changer l\'icône',
@@ -238,6 +239,7 @@ I18N.fr = {
   '페이지': 'Pages',
   '펼치기': 'Développer',
   '접기': 'Réduire',
+  '사이드바에서 지금 페이지 찾기': 'Afficher la page actuelle dans la barre latérale',
   '라이브러리에서 열기': 'Ouvrir dans la bibliothèque',
   '구획 메뉴': 'Options de la section',
   '라이브러리에서 모두 보기': 'Tout voir dans la bibliothèque',
@@ -704,6 +706,10 @@ I18N.fr = {
   '뒤로 / 앞으로': 'Précédent / Suivant',
   '상위 페이지로': 'Aller à la page parente',
   '사이드바 열기/닫기': 'Ouvrir/fermer la barre latérale',
+  '사이드바: 하위 페이지까지 모두 펼치기/접기': 'Barre latérale : développer/réduire avec toutes les sous-pages',
+  '화살표 · 구획 이름을 Alt+클릭': 'Alt+clic sur une flèche ou un nom de section',
+  '명령 실행': 'Exécuter une commande',
+  'Ctrl+P 뒤 >': 'Ctrl+P, puis >',
   '다크 모드 전환': 'Basculer le mode sombre',
   '모든 토글 펼치기/접기': 'Développer/réduire toutes les bascules',
   '새 창에서 열기': 'Ouvrir dans une nouvelle fenêtre',

@@ -13,3 +13,8 @@
 .toast.toast-at{bottom:auto;left:auto;translate:none;max-width:min(440px,calc(100vw - 16px))}
 .toast.toast-busy::before{content:'';display:inline-block;width:11px;height:11px;margin-block:0 -1px;margin-inline:0 9px;border:2px solid currentColor;border-inline-end-color:transparent;border-radius:50%;opacity:.65;animation:ai-spin .8s linear infinite}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:90;background:#2f2f2f;color:#fff;padding:9px 16px;border-radius:8px;font-size:14px;box-shadow:var(--shadow);max-width:90vw}
+/* 필터 줄 끝의 "> 명령": 누르면 검색어를 > 로 바꿔 명령 모드(commands.js) */
+.search .sf .sf-cmd{margin-inline-start:auto;display:inline-flex;align-items:center;gap:5px}
+.search .sf .sf-cmd kbd{font:inherit;font-size:12px;line-height:1;padding:1px 4px;border:1px solid var(--line);border-radius:4px;color:var(--faint)}
+.search .res-cmd>span:first-child{display:grid;place-items:center;width:20px;color:var(--muted)}
+.search .res-cmd>span:first-child .icn{width:16px;height:16px}
