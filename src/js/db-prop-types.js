@@ -36,6 +36,9 @@ function normalizeDbRows(doc) {
     if (!d.db) continue
     // 날짜: 예전·바깥 모양({ start, end } · [시작, 끝])은 '시작/끝' 글자로
     for (const p of d.db.props) if (p.type === 'date') for (const r of doc.pages) if (r.parent === d.id && isObj(r.props) && r.props[p.id] != null && typeof r.props[p.id] !== 'string') { const nv = normDateVal(r.props[p.id]); if (nv) r.props[p.id] = nv; else delete r.props[p.id] }
+    // 날짜 단위(주 · 월 · 분기 · 연 — db-date-units.js): 모르는 속성 · 단위는 버린다
+    const dateIds = new Set(d.db.props.filter((p) => p.type === 'date').map((p) => p.id))
+    for (const r of doc.pages) if (r.parent === d.id) { if ('dateUnit' in r) normalizeDateUnits(r, dateIds); if ('dynDates' in r) normalizeDynDates(r, dateIds); if ('repeat' in r) normalizeRepeat(r) } // 템플릿의 오늘 · 지금(template-dyn-dates.js) · 복제 주기(db-template-repeat.js)
     const special = d.db.props.filter((p) => p.type === 'files' || p.type === 'relation' || p.type === 'unique_id')
     // 예전 버전에서 지정한 기본값은 한 번만 채운다. 이후 사용자가 비운 상태는 다시 열어도 유지한다.
     const defaults = d.db.props.filter((p) => p.type === 'status' && p.defaultOption && p.defaultBackfilled !== p.defaultOption)
@@ -94,7 +97,12 @@ function dateRange(v) {
   const end = i < 0 ? '' : normDatePart(s.slice(i + 1))
   return end && end < start ? { start: end, end: start } : { start, end }
 }
-const normDateVal = (v) => { const r = dateRange(v); return r ? r.start + (r.end ? '/' + r.end : '') : '' }
+const normDateVal = (v) => {
+  const u = typeof v === 'string' ? parseDateUnit(v) : null // 단위 글자(2027-W33 · 2027-06 · 2027-Q3 · 2026)는 그 기간으로 — 단위는 setPropVal · dateValInto가 적는다
+  if (u) return u.value
+  const r = dateRange(v)
+  return r ? r.start + (r.end ? '/' + r.end : '') : ''
+}
 /** 기간의 마지막 날(기간이 아니면 그 날) */
 function dateEndPart(v) { const s = str(v), i = s.indexOf('/'); return (i > 0 && datePart(s.slice(i + 1))) || datePart(s) }
 function addDays(s, n) { const m = str(s).match(DATE_RE); return m ? ymd(new Date(+m[1], +m[2] - 1, +m[3] + n)) + s.slice(10) : s }
@@ -114,6 +122,8 @@ function fmtDateRange(v) {
 /** 글자 → 날짜 값. "A → B", "A ~ B", "A/B" 는 기간. */
 function parseDateRangeLoose(s) {
   s = str(s).trim()
+  const u = parseDateUnit(s) // 단위 글자는 그 기간(db-date-units.js)
+  if (u) return u.value
   const m = s.match(/^(.+?)\s*(?:→|->|~|–|—|\/(?=\d{4}-\d{2}-\d{2}))\s*(.+)$/)
   if (m) {
     const a = parseDateTimeLoose(m[1])

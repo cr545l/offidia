@@ -58,7 +58,7 @@ function importCsv(dbId, text, { fresh = false } = {}) {
     if (desc.length) after = desc[desc.length - 1].id
     for (const r of body) {
       const row = newRowPage(dbId)
-      map.forEach((p, ci) => { const raw = str(r[ci]).trim(); if (!raw) return; if (p.type === 'title') row.title = raw; else { const v = fromText(p, raw); if (v != null && v !== '' && v !== false && !(Array.isArray(v) && !v.length)) row.props[p.id] = v } })
+      map.forEach((p, ci) => { const raw = str(r[ci]).trim(); if (!raw) return; if (p.type === 'title') row.title = raw; else if (p.type === 'date' && parseDateUnit(raw)) dateValInto(row, p, raw); else { const v = fromText(p, raw); if (v != null && v !== '' && v !== false && !(Array.isArray(v) && !v.length)) row.props[p.id] = v } })
       insertRowPage(dbId, row, after)
       after = row.id
       n++
@@ -74,7 +74,7 @@ function csvOf(dbId, viewId) {
   const text = (r, p) => {
     const v = propVal(r, p), t = effType(p)
     if (t === 'checkbox') return v ? 'Yes' : 'No'
-    if (t === 'date') return str(v).replace('/', ' → ') // 기간은 "시작 → 끝" (가져올 때 다시 기간으로 읽는다)
+    if (t === 'date') return (p.type === 'date' && dateUnitOf(r, p) && dateUnitIso(dateUnitOf(r, p), dateRange(v).start)) || str(v).replace('/', ' → ') // 기간은 "시작 → 끝" (가져올 때 다시 기간으로 읽는다), 단위 날짜는 2027-W33 · 2027-06 · 2027-Q3 · 2026
     if (t === 'number') return v == null ? '' : String(v) + (p.type === 'rollup' && str(p.calc).startsWith('percent') ? '%' : '')
     if (t === 'files') return v.map((f) => (f.src.startsWith('asset:') ? f.name : f.src)).join(', ')
     return valText(r, p)

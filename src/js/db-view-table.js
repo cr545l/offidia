@@ -23,7 +23,7 @@ function tableView(dbp, view, rows, edit) {
     const tr = h('div', { class: 'db-tr', dataset: { row: r.id } },
       edit ? h('div', { class: 'db-gut db-rh', title: tt('끌어서 옮기기\n클릭해서 메뉴 열기'), onpointerdown: (e) => onRowHandle(e, dbp.id, view.id, r.id, tr) }, '⋮⋮') : h('div', { class: 'db-gut' }))
     for (const p of props) {
-      const td = h('div', { class: 'db-td' + (p.type === 'title' ? ' title' : '') + (edit && editableProp(p) ? ' ed' : '') + (view.wrapCols?.includes(p.id) ? ' wrapped' : '') + ' t-' + p.type, style: `width:${colW(view, p)}px` }, renderValue(r, p), copyValueBtn(r, p))
+      const td = h('div', { class: 'db-td' + (p.type === 'title' ? ' title' : '') + (edit && editableProp(p) ? ' ed' : '') + (view.wrapCols?.includes(p.id) ? ' wrapped' : '') + ' t-' + p.type, style: `width:${colW(view, p)}px` }, renderValue(r, p, { view }), copyValueBtn(r, p))
       if (p.type === 'title') td.append(h('button', { class: 'db-open', title: tt('페이지로 열기'), onclick: (e) => { e.stopPropagation(); openRow(r.id, e.currentTarget) } }, tt('열기')))
       bindValueCell(td, dbp.id, r.id, p.id)
       tr.append(td)

@@ -38,3 +38,7 @@
 .pd-facts,.pd-recent{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pd-recent{color:var(--faint)}
 
+/* 나로 거르는 보기인데 나를 정하지 않았을 때(people-me.js) */
+.db-me-hint{display:flex;align-items:center;gap:8px;margin:6px 0;padding:6px 10px;border-radius:6px;background:var(--callout);color:var(--muted);font-size:13px}
+.db-me-hint svg{width:15px;height:15px;flex:none}
+.db-me-hint .xb{margin-inline-start:auto}

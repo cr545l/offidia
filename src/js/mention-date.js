@@ -25,6 +25,8 @@ function cleanDateChip(src) {
   el.setAttribute('data-date', iso)
   const rm = validRemind(src.getAttribute('data-remind'), iso)
   if (rm) el.setAttribute('data-remind', rm)
+  const dyn = src.getAttribute('data-dyn')
+  if (dyn === 'today' || dyn === 'now') el.setAttribute('data-dyn', dyn) // 템플릿의 움직이는 날짜(template-dyn-dates.js)
   el.textContent = fmtDate(iso)
   return el
 }
@@ -43,10 +45,19 @@ const remindAt = (iso, rm) => new Date(isoToDate(iso.includes('T') ? iso : iso +
 const remindText = (iso, rm) => ((iso.includes('T') ? REMIND_TIME : REMIND_DAY).find(([k]) => k === rm) || ['', ''])[1]
 /** 날짜 칩을 지금 날짜 기준으로 꾸민다(상대 표기, 알림 표시, 편집 모드에서는 한 덩어리). 날이 바뀌면 다시 부른다. */
 function decorateDates(root, edit = S.mode === 'edit') {
-  const now = new Date()
+  const now = new Date(), inTpl = !!root.querySelector('time[data-dyn]') && inTemplatePage(curPage()) // 움직이는 날짜는 템플릿 안에서만(밖으로 옮긴 것은 그 날짜)
   for (const t of root.querySelectorAll('time[data-date]')) {
     const iso = validDateAttr(t.getAttribute('data-date'))
     if (!iso) continue
+    const dyn = inTpl && DYN_DATES.includes(t.getAttribute('data-dyn')) ? t.getAttribute('data-dyn') : null // 템플릿의 오늘 · 지금: 복제할 때 그 날로 바뀐다
+    t.classList.toggle('dyn', !!dyn)
+    if (dyn) {
+      if (t.textContent !== DYN_DATE_NAMES[dyn]) t.textContent = DYN_DATE_NAMES[dyn]
+      t.classList.add('date-chip'); t.classList.remove('remind', 'due')
+      if (t.title !== DYN_DATE_HINTS[dyn]) t.title = DYN_DATE_HINTS[dyn]
+      if (edit && t.contentEditable !== 'false') t.contentEditable = 'false'
+      continue
+    }
     const label = dateLabel(iso, now)
     if (t.textContent !== label) t.textContent = label
     const rm = validRemind(t.getAttribute('data-remind'), iso)
@@ -97,9 +108,13 @@ function parseMentionDate(s, now = new Date()) {
 function mentionDateItems(q, ctx) {
   const ql = q.trim().toLowerCase(), now = new Date()
   const item = (label, iso) => ({ date: true, label, icon: '📅', hint: fmtDate(iso), action: () => insertDateChip(ctx, iso) })
+  // 템플릿 안: 오늘 위에 "오늘 — 복제하는 날짜"(움직이는 날짜, template-dyn-dates.js). 고정된 오늘은 그 아래
   const exact = ql && parseMentionDate(ql, now)
-  if (exact) return [item(dateLabel(exact, now), exact)]
-  const out = DAY_WORDS.filter((w) => { const [k, d, en, zh, ja] = w; return ql ? k.includes(ql) || (en && en.startsWith(ql)) || zh.includes(ql) || ja.split(' ').some((x) => x.startsWith(ql)) || dayWordsMore(w).some((x) => x.startsWith(ql)) : Math.abs(d) <= 1 }).map(([, d]) => item(dayWordLabel(d), ymd(plusDays(now, d))))
+  const [tk, , ten, tzh, tja] = DAY_WORDS[0], todayWord = !ql || tk.startsWith(ql) || ten.startsWith(ql) || tzh.startsWith(ql) || tja.split(' ').some((w) => w.startsWith(ql)) || dayWordsMore(DAY_WORDS[0]).some((w) => w.startsWith(ql))
+    || DYN_DATE_NAMES.today.toLowerCase().startsWith(ql) || exact === ymd(now) // 화면 언어의 "오늘"(hoy · aujourd'hui …)도
+  const dyn = todayWord && inTemplatePage(curPage()) ? [{ date: true, dyn: 'today', label: DYN_DATE_NAMES.today, icon: '📅', hint: DYN_DATE_HINTS.today, action: () => insertDateChip(ctx, ymd(now), 'today') }] : []
+  if (exact) return [...dyn, item(dateLabel(exact, now), exact)]
+  const out = [...dyn, ...DAY_WORDS.filter((w) => { const [k, d, en, zh, ja] = w; return ql ? k.includes(ql) || (en && en.startsWith(ql)) || zh.includes(ql) || ja.split(' ').some((x) => x.startsWith(ql)) || dayWordsMore(w).some((x) => x.startsWith(ql)) : Math.abs(d) <= 1 }).map(([, d]) => item(dayWordLabel(d), ymd(plusDays(now, d))))]
   const typingEn = /^[a-z]{3,}\.?(\s[\d,: ]*)?$/.test(ql) && !!enMonthOf(ql.match(/^[a-z]+/)[0])
   const typingRtl = /^\d{1,2}\s+[\u0590-\u06ff]*[\d ]*$/.test(ql) || /^[\u0590-\u06ff]{2,}\s*[\d, ]*$/.test(ql) // 25 دي… · 25 בדצ… · ديسمبر 2…
   if (!out.length && (/^\d[\d\-./년월일年月日号 :]*$/.test(ql) || typingEn || typingRtl)) out.push({ date: true, label: tt('날짜 입력 중…'), icon: '📅', hint: tt('예: 2026-12-25 · 12/25 · 12월 25일 · 내일 15:00'), action: () => {} })
@@ -125,7 +140,7 @@ function openDateChipPop(chip) {
   const apply = (iso, rm, typed = false) => {
     if (!cur() || !validDateAttr(iso)) return closePop()
     rm = rm ? validRemind(rm, iso) || '0' : null
-    domEdit(el, () => { chip.setAttribute('data-date', iso); if (rm) chip.setAttribute('data-remind', rm); else chip.removeAttribute('data-remind') })
+    domEdit(el, () => { chip.setAttribute('data-date', iso); chip.removeAttribute('data-dyn'); if (rm) chip.setAttribute('data-remind', rm); else chip.removeAttribute('data-remind') }) // 날짜를 고르면 움직이는 날짜는 풀린다
     decorateDates(el)
     const hd = typed && pop && pop.el.querySelector('.cur-date')
     if (hd) hd.replaceWith(curDate(iso)); else rebuildPop()
@@ -156,6 +171,13 @@ function openDateChipPop(chip) {
       if (dtTyped(e)) dtTypedEdit(ti, () => apply(v, rm, true)); else apply(v, rm)
     })
     const canNotify = 'Notification' in window && Notification.permission === 'default'
+    const dyn = chip.getAttribute('data-dyn')
+    if (DYN_DATES.includes(dyn) && inTemplatePage(curPage())) return h('div', { class: 'dpop' }, // 템플릿의 오늘(template-dyn-dates.js): 날짜를 고르면 고정된 날짜로
+      h('div', { class: 'cur-date' }, DYN_DATE_NAMES[dyn], h('small', null, ' — ' + DYN_DATE_HINTS[dyn])),
+      h('div', { class: 'dc-head' }, popBtn('‹', () => nav(-1), 'x'), h('span', null, fmtYM(view.getFullYear(), view.getMonth() + 1)), popBtn('›', () => nav(1), 'x')),
+      grid,
+      h('div', { class: 'acts' },
+        popBtn(tt('🗑 삭제'), () => { closePop(); if (cur()) { domEdit(el, () => chip.remove()); if (el.isContentEditable) el.focus({ preventScroll: true }) } }, 'danger')))
     return h('div', { class: 'dpop' },
       curDate(iso),
       h('div', { class: 'dc-head' }, popBtn('‹', () => nav(-1), 'x'), h('span', null, fmtYM(view.getFullYear(), view.getMonth() + 1)), popBtn('›', () => nav(1), 'x')),
@@ -292,7 +314,7 @@ function initInputExtras() {
   checkReminders()
 }
 /** 고른 날짜를 글자가 아니라 날짜 칩(<time data-date>)으로 넣는다. iso: 'YYYY-MM-DD' 또는 'YYYY-MM-DDTHH:MM' */
-function insertDateChip(ctx, iso) {
+function insertDateChip(ctx, iso, dyn = null) {
   const el = ctx.el
   if (!document.contains(el) || !validDateAttr(iso) || pageLocked()) return
   const end = Math.max(caretOffset(el), ctx.start + ctx.len)
@@ -301,6 +323,7 @@ function insertDateChip(ctx, iso) {
     r.deleteContents()
     const chip = document.createElement('time')
     chip.setAttribute('data-date', iso)
+    if (dyn) chip.setAttribute('data-dyn', dyn) // 템플릿의 오늘(template-dyn-dates.js)
     chip.textContent = fmtDate(iso)
     const sp = document.createTextNode(' ') // 칩 뒤에 캐럿이 설 자리
     r.insertNode(sp)

@@ -6,10 +6,13 @@
 // - 'id::original': Reorganiza el mismo texto original de forma diferente solo dentro de ese ID (bloque, atributo, vista…).
 // - assets: URL de los datos de la versión en español de las imágenes/archivos (svg/csv) que contienen texto. Si se modifica la fuente del recurso, también se vuelve a crear.
 DEMO_I18N.es = {
-  src: '147758:1dpx5rygcoo',
+  src: '153336:10am1wpihkx',
   t: {
     // 문서
     'offidia 데모': 'Demo de offidia',
+    '김하늘': 'Haneul Kim',
+    '박도윤': 'Doyun Park',
+    '이서아': 'Seoa Lee',
 
     // p-start 시작하기
     '시작하기': 'Primeros pasos',
@@ -27,7 +30,7 @@ DEMO_I18N.es = {
     '실시간 파일 저장': 'Guardado del archivo en tiempo real',
     '편집 모드에 처음 들어갈 때 한 번, 이 HTML 파일을 골라 쓰기 권한을 줍니다.': 'La primera vez que entres en modo de edición, elige este archivo HTML una vez para conceder permiso de escritura.',
     '입력할 때마다 잠시 뒤 파일의 <b>문서 블록만</b> 다시 씁니다. 앱 코드는 바이트 그대로 둡니다.': 'Poco después de cada edición, se reescribe <b>solo el bloque del documento</b> del archivo. El código de la app queda idéntico byte a byte.',
-    '다른 프로그램이 파일을 고치면 감지해서 다시 불러옵니다. 양쪽이 모두 바뀌었으면 어느 쪽을 남길지 묻습니다.': "Si otro programa cambia el archivo, se detecta y se vuelve a cargar. Si ambos lados cambiaron, se te pregunta qué versión conservar.",
+    '다른 프로그램이 파일을 고치면 감지해서 다시 불러옵니다. 양쪽이 모두 바뀌었으면 어느 쪽을 남길지 묻습니다.': 'Si otro programa cambia el archivo, se detecta y se vuelve a cargar. Si ambos lados cambiaron, se te pregunta qué versión conservar.',
     'HTML 파일 하나로 노트 쓰기': 'Toma notas en un solo archivo HTML',
     '하위 페이지 만들어 보기': 'Prueba a crear una subpágina',
     'Firefox · Safari에서는?': '¿Y en Firefox · Safari?',
@@ -110,7 +113,7 @@ DEMO_I18N.es = {
 
     // p-dm-proj 데모: 웹사이트 리뉴얼
     '데모: 웹사이트 리뉴얼': 'Demo: Rediseño del sitio web',
-    '데모 페이지입니다. 아래 데이터베이스에는 <b>모든 속성 유형</b>(수식 · 관계형 · 롤업 · 버튼 · ID · 파일 포함)과 <b>모든 보기</b>(표 · 보드 · 목록 · 갤러리 · 캘린더 · 타임라인 · 차트 · 양식 · 피드), 하위 항목 · 종속성 · 자동화 · 행 템플릿이 들어 있습니다. 편집 모드에서 마음껏 바꿔 보세요.': 'Esta es una página de demostración. La base de datos de abajo tiene <b>todos los tipos de propiedades</b> (incluidas fórmula · relación · resumen · botón · ID · archivos) y <b>todas las vistas</b> (tabla · tablero · lista · galería · calendario · cronograma · gráfico · formulario · fuente de noticias), además de subelementos · dependencias · automatizaciones · plantillas de fila. Cambia lo que quieras en modo de edición.',
+    '데모 페이지입니다. 아래 데이터베이스에는 <b>모든 속성 유형</b>(수식 · 관계형 · 롤업 · 사람 · 버튼 · ID · 파일 포함)과 <b>모든 보기</b>(표 · 보드 · 목록 · 갤러리 · 캘린더 · 타임라인 · 차트 · 양식 · 피드), 하위 항목 · 종속성 · 자동화 · 행 템플릿이 들어 있습니다. 편집 모드에서 마음껏 바꿔 보세요.': 'Esta es una página de demostración. La base de datos de abajo tiene <b>todos los tipos de propiedades</b> (incluidas fórmula · relación · resumen · persona · botón · ID · archivos) y <b>todas las vistas</b> (tabla · tablero · lista · galería · calendario · cronograma · gráfico · formulario · fuente de noticias), además de subelementos · dependencias · automatizaciones · plantillas de fila. Cambia lo que quieras en modo de edición.',
     '웹사이트 리뉴얼': 'Rediseño del sitio web',
     '목표는 1월 말 새 사이트 공개입니다. 다음 점검 회의: <time data-date="2027-01-08T14:00" data-remind="1h">2027년 1월 8일 14:00</time> (1시간 전에 알림). 회의 기록은 <a href="#p/p-dm-kickoff" data-page="p-dm-kickoff">킥오프 회의록</a>에 있습니다.': 'El objetivo es lanzar el sitio nuevo a finales de enero. Próximo seguimiento: <time data-date="2027-01-08T14:00" data-remind="1h">8 ene 2027 14:00</time> (recordatorio 1 hora antes). Las notas de reunión están en <a href="#p/p-dm-kickoff" data-page="p-dm-kickoff">Notas de la reunión de arranque</a>.',
     '공개일은 <b>1월 29일(금)</b>입니다. 이 공지는 동기화 블록이라 회의록 페이지의 사본과 함께 바뀝니다.': 'El día del lanzamiento es el <b>viernes 29 de enero</b>. Este aviso es un bloque sincronizado, así que cambia junto con su copia en la página de notas de la reunión.',
@@ -139,13 +142,13 @@ DEMO_I18N.es = {
     '킥오프 회의록': 'Notas de la reunión de arranque',
     '시안 확정이 늦어지면 구현 시작도 미뤄지나요?': 'Si las maquetas se terminan tarde, ¿el desarrollo también empieza más tarde?',
     '네, 종속성을 걸어 두어서 타임라인에서 선행 작업을 옮기면 뒤 작업도 함께 밀립니다.': 'Sí: tienen una dependencia, así que mover la tarea que bloquea en el cronograma también desplaza las tareas posteriores.',
-    '<time data-date="2026-12-01T10:00">2026년 12월 1일 10:00</time> · 참석: <a href="#p/p-dm-pp1" data-page="p-dm-pp1">김하늘</a>, <a href="#p/p-dm-pp2" data-page="p-dm-pp2">박도윤</a>, <a href="#p/p-dm-pp3" data-page="p-dm-pp3">이서아</a>': '<time data-date="2026-12-01T10:00">1 dic 2026 10:00</time> · Asistentes: <a href="#p/p-dm-pp1" data-page="p-dm-pp1">Haneul Kim</a>, <a href="#p/p-dm-pp2" data-page="p-dm-pp2">Doyun Park</a>, <a href="#p/p-dm-pp3" data-page="p-dm-pp3">Seoa Lee</a>',
+    '<time data-date="2026-12-01T10:00">2026년 12월 1일 10:00</time> · 참석: <span data-person="u-dm-1">@김하늘</span>, <span data-person="u-dm-2">@박도윤</span>, <span data-person="u-dm-3">@이서아</span>': '<time data-date="2026-12-01T10:00">1 dic 2026 10:00</time> · Asistentes: <span data-person="u-dm-1">@Haneul Kim</span>, <span data-person="u-dm-2">@Doyun Park</span>, <span data-person="u-dm-3">@Seoa Lee</span>',
     '결정 사항': 'Decisiones',
     '디자인 시스템부터 정리하고 메인 페이지 시안으로 넘어간다.': 'Primero organizar el sistema de diseño y luego pasar a las maquetas de la página de inicio.',
     '구현은 시안 확정 다음 날 시작한다 — 일정은 작업 데이터베이스의 <b>타임라인</b> 보기를 따른다.': 'El desarrollo empieza el día después de que las maquetas estén definitivas: el calendario sigue la vista <b>Cronograma</b> de la base de datos de tareas.',
     '공개 전 1주는 점검만 한다.': 'La semana anterior al lanzamiento es solo para control de calidad.',
-    '무드보드 공유 — <a href="#p/p-dm-pp1" data-page="p-dm-pp1">김하늘</a>': 'Compartir el tablero de inspiración: <a href="#p/p-dm-pp1" data-page="p-dm-pp1">Haneul Kim</a>',
-    '예전 사이트 글 목록 뽑기 — <a href="#p/p-dm-pp3" data-page="p-dm-pp3">이서아</a> <time data-date="2026-12-20">2026년 12월 20일</time>': 'Enumerar las publicaciones del sitio antiguo: <a href="#p/p-dm-pp3" data-page="p-dm-pp3">Seoa Lee</a> <time data-date="2026-12-20">20 dic 2026</time>',
+    '무드보드 공유 — <span data-person="u-dm-1">@김하늘</span>': 'Compartir el tablero de inspiración: <span data-person="u-dm-1">@Haneul Kim</span>',
+    '예전 사이트 글 목록 뽑기 — <span data-person="u-dm-3">@이서아</span> <time data-date="2026-12-20">2026년 12월 20일</time>': 'Enumerar las publicaciones del sitio antiguo: <span data-person="u-dm-3">@Seoa Lee</span> <time data-date="2026-12-20">20 dic 2026</time>',
     '회의 메모': 'Notas de reunión',
     '“처음 3초 안에 무엇을 하는 회사인지 알 수 있어야 한다.”': '“En los primeros 3 segundos, los visitantes deberían saber a qué se dedica la empresa.”',
     '경쟁사 사이트 세 곳 비교: 메뉴가 단순할수록 체류 시간이 길었다.': 'Se compararon tres sitios de la competencia: cuanto más sencillo el menú, más tiempo se quedaba la gente.',
@@ -176,7 +179,7 @@ DEMO_I18N.es = {
     'round(prop("예상 시간") * (100 - prop("진척도")) / 10) / 10': 'round(prop("Estimación (h)") * (100 - prop("Progreso")) / 10) / 10',
     '한 줄 요약': 'Resumen',
     'if(prop("검수"), "✅ 검수 끝", if(prop("진척도") >= 50, "🔥 절반 넘음", "🌱 " + format(prop("진척도")) + "%"))': 'if(prop("Aprobado"), "✅ Aprobado", if(prop("Progreso") >= 50, "🔥 Más de la mitad", "🌱 " + format(prop("Progreso")) + "%"))',
-    '담당 역할': 'Rol del asignado',
+    '하위 진척도': 'Progreso de subtareas',
     '첨부': 'Archivos adjuntos',
     '참고 링크': 'Enlace de referencia',
     '문의 메일': 'Correo de contacto',
@@ -192,6 +195,7 @@ DEMO_I18N.es = {
     '전체 표': 'Todas las tareas',
     '보드': 'Tablero',
     '우선순위별 · 필터': 'Por prioridad · filtrada',
+    '내 작업': 'Mis tareas',
     '갤러리': 'Galería',
     '캘린더': 'Calendario',
     '타임라인': 'Cronograma',
@@ -222,7 +226,7 @@ DEMO_I18N.es = {
 
     // p-dm-t4 메인 페이지 시안
     '메인 페이지 시안': 'Maquetas de la página de inicio',
-    '시안 검토 중. 피드백은 이 페이지에 댓글로 남겨 주세요.': 'Maquetas en revisión. Deja tus comentarios en esta página.',
+    '시안 검토 중 — 검토: <span data-person="u-dm-2">@박도윤</span>. 피드백은 이 페이지에 댓글로 남겨 주세요.': 'Maquetas en revisión — revisa: <span data-person="u-dm-2">@Doyun Park</span>. Deja tus comentarios en esta página.',
     '와이어프레임': 'Esquema de página',
 
     // p-dm-t5 프런트엔드 구현
@@ -252,39 +256,42 @@ DEMO_I18N.es = {
 
     // p-dm-tpl 버그 리포트
     '버그 리포트': 'Informe de error',
+    '<b>보고일</b>: <time data-date="2026-12-12" data-dyn="today">2026년 12월 12일</time>': '<b>Fecha del informe</b>: <time data-date="2026-12-12" data-dyn="today">12 dic 2026</time>',
     '증상': 'Qué pasó',
     '재현 방법': 'Pasos para reproducirlo',
     '기대한 결과': 'Resultado esperado',
 
+    // p-dm-tpl2 주간 점검
+    '주간 점검': 'Revisión semanal',
+    '지난주 작업 상태 정리': 'Actualizar el estado de las tareas de la semana pasada',
+    '막힌 작업 확인': 'Revisar las tareas bloqueadas',
+    '다음 주 우선순위 정하기': 'Fijar las prioridades de la próxima semana',
+
     // p-dm-people 팀원
     '팀원': 'Miembros del equipo',
     '이름': 'Nombre',
+    '구성원': 'Miembro',
     '역할': 'Rol',
     '디자이너': 'Diseñador/a',
     '개발자': 'Desarrollador/a',
     '에디터': 'Editor/a',
     '메일': 'Correo electrónico',
-    '맡은 작업': 'Tareas asignadas',
-    '작업 수': 'Número de tareas',
-    '예상 시간 합계': 'Estimación total (h)',
     '사진': 'Foto',
     '카드': 'Tarjetas',
     '표': 'Tabla',
 
     // p-dm-pp1 김하늘
-    '김하늘': 'Haneul Kim',
     '하늘.svg': 'haneul.svg',
-    '디자인 시스템과 메인 페이지 시안 담당.': 'Responsable del sistema de diseño y de las maquetas de la página de inicio.',
+    '<a href="#p/p-dm-t1" data-page="p-dm-t1">디자인 시스템 정리</a>와 <a href="#p/p-dm-t4" data-page="p-dm-t4">메인 페이지 시안</a> 담당.': 'Responsable de <a href="#p/p-dm-t1" data-page="p-dm-t1">Organizar el sistema de diseño</a> y <a href="#p/p-dm-t4" data-page="p-dm-t4">Maquetas de la página de inicio</a>.',
+    '맡은 작업': 'Tareas asignadas',
 
     // p-dm-pp2 박도윤
-    '박도윤': 'Doyun Park',
     '도윤.svg': 'doyun.svg',
-    '프런트엔드와 공개 전 점검 담당.': 'Responsable del front-end y del control de calidad previo al lanzamiento.',
+    '<a href="#p/p-dm-t5" data-page="p-dm-t5">프런트엔드 구현</a>과 <a href="#p/p-dm-t6" data-page="p-dm-t6">반응형 레이아웃</a> 담당.': 'Responsable de <a href="#p/p-dm-t5" data-page="p-dm-t5">Desarrollo del front-end</a> y <a href="#p/p-dm-t6" data-page="p-dm-t6">Diseño adaptable</a>.',
 
     // p-dm-pp3 이서아
-    '이서아': 'Seoa Lee',
     '서아.svg': 'seoa.svg',
-    '콘텐츠 이전과 분석 담당.': 'Responsable de la migración de contenido y de la analítica.',
+    '<a href="#p/p-dm-t7" data-page="p-dm-t7">콘텐츠 이전</a>과 <a href="#p/p-dm-t9" data-page="p-dm-t9">분석 도구 설정</a> 담당.': 'Responsable de <a href="#p/p-dm-t7" data-page="p-dm-t7">Migración de contenido</a> y <a href="#p/p-dm-t9" data-page="p-dm-t9">Configurar la analítica</a>.',
 
     // p-help-page 페이지 기능
     '페이지 기능': 'Funciones de página',
@@ -341,11 +348,11 @@ DEMO_I18N.es = {
 
     // p-look-letter 편지지 — 세리프 글꼴
     '편지지 — 세리프 글꼴': 'Carta: fuente serif',
-    '하늘 님께,': 'Querida Haneul:',
+    '<span data-person="u-dm-1">@김하늘</span> 님께,': 'Querida <span data-person="u-dm-1">@Haneul Kim</span>:',
     '지난주에 보내 주신 시안 잘 받았습니다. 색이 차분하면서도 또렷해서 팀 모두 마음에 들어 했어요.': 'Gracias por las maquetas que enviaste la semana pasada. Los colores son tranquilos pero nítidos, y a todo el equipo le encantaron.',
     '좋은 디자인은 눈에 띄지 않는다. 그저 자연스럽다.': 'El buen diseño no llama la atención. Simplemente se siente natural.',
     '다음 주 화요일에 메인 페이지를 함께 다듬어 보면 좋겠습니다. 이 페이지는 <b>세리프 글꼴</b>과 <b>그라데이션 커버</b>의 예시입니다.': 'Sería genial pulir juntos la página de inicio el próximo martes. Esta página es un ejemplo de <b>fuente serif</b> y <b>portada con degradado</b>.',
-    '— 도윤 드림': '— Doyun',
+    '— <span data-person="u-dm-2">@박도윤</span> 드림': '— <span data-person="u-dm-2">@Doyun Park</span>',
 
     // p-look-wide 전체 너비 · 고정폭 · 작은 텍스트
     '전체 너비 · 고정폭 · 작은 텍스트': 'Ancho completo · mono · texto pequeño',
@@ -398,6 +405,14 @@ DEMO_I18N.es = {
     '<b>새로 만들기 ▾</b> 에서 속성 값과 본문을 미리 채운 <b>행 템플릿</b>을 만들어 씁니다.': 'En <b>Nuevo ▾</b>, crea y usa <b>plantillas de fila</b> con valores de propiedades y contenido ya rellenados.',
     '보기 설정의 <b>하위 항목</b>을 켜면 행 아래에 행을 둘 수 있고, <b>종속성</b>을 켜면 타임라인에서 선행 · 후행 작업을 화살표로 잇습니다.': 'Activa <b>Subelementos</b> en la configuración de la vista para poner filas dentro de filas, y <b>Dependencias</b> para conectar con flechas en el cronograma las tareas que bloquean y las bloqueadas.',
     '보기 설정에서 <b>CSV로 내보내기</b> · <b>CSV 가져오기</b>(행 추가) · <b>CSV 합치기</b>(열을 맞춰 갱신)를 합니다. <code>/CSV 가져오기</code> 는 CSV 파일로 새 표를 만듭니다.': 'En la configuración de la vista puedes <b>Exportar como CSV</b> · <b>Importar CSV</b> (añadir filas) · <b>Combinar CSV</b> (actualizar por columnas coincidentes). <code>/import CSV</code> crea una tabla nueva a partir de un archivo CSV.',
+    '작업 관리': 'Gestión de tareas',
+    '사이드바의 <b>새 데이터베이스</b>에서 <b>작업 트래커</b>를 고르면 상태 · 담당자 · 마감일 속성과 보기 4개(모든 작업 · 상태별 · 내 작업 · 체크리스트), 기본 템플릿, 샘플 작업을 한 번에 만듭니다.': 'Elige <b>Seguimiento de tareas</b> en <b>Base de datos nueva</b> de la barra lateral para crear de una vez las propiedades de estado, responsable y fecha límite, cuatro vistas (Todas las tareas · Por estado · Mis tareas · Lista de comprobación), una plantilla predeterminada y tareas de ejemplo.',
+    '<b>날짜 단위</b>: 날짜 칸을 누르면 맨 위에 <b>날짜 · 주 · 월 · 분기 · 연</b>이 있습니다. 정확한 날 대신 “3주”, “1월 중”처럼 둡니다. 예: <a href="#p/p-dm-tasks" data-page="p-dm-tasks">작업</a>의 “공개 전 점검”(주) · “분석 도구 설정”(월).': '<b>Unidades de fecha</b>: al hacer clic en una celda de fecha, arriba aparecen <b>Fecha · Semana · Mes · Trimestre · Año</b>. En lugar de un día exacto, pon “semana 3” o “en enero”. Ejemplo: “Control de calidad previo al lanzamiento” (semana) y “Configurar la analítica” (mes) en <a href="#p/p-dm-tasks" data-page="p-dm-tasks">Tareas</a>.',
+    '<b>상태를 체크박스로</b>: 상태 열 머리 › <b>다음과 같이 표시</b> › 체크박스. 보기마다 정합니다. 누르면 완료, 다시 누르면 처음 상태로 돌아갑니다. 예: <a href="#p/p-dm-tasks" data-page="p-dm-tasks">작업</a>의 <b>목록</b> 보기.': '<b>Estado como casilla</b>: encabezado de la columna de estado › <b>Mostrar como</b> › Casilla. Se define en cada vista. Haz clic para completarla y otra vez para volver al primer estado. Ejemplo: la vista <b>Lista</b> de <a href="#p/p-dm-tasks" data-page="p-dm-tasks">Tareas</a>.',
+    '<b>템플릿의 오늘 · 지금</b>: 행 템플릿을 열고 날짜 속성을 누르면 맨 위에 <b>지금 · 오늘</b>이 있습니다. 템플릿 본문에서는 <code>@오늘</code> 을 쳐서 넣습니다. 이 템플릿으로 행을 만들 때 그날 날짜로 바뀝니다. 예: <a href="#p/p-dm-tpl" data-page="p-dm-tpl">버그 리포트</a> 템플릿의 기간 · 보고일.': '<b>Hoy · Ahora en plantillas</b>: abre una plantilla de fila y haz clic en una propiedad de fecha: arriba están <b>Ahora · Hoy</b>. En el cuerpo de la plantilla, escribe <code>@hoy</code>. Al crear una fila con la plantilla se convierten en la fecha de ese día. Ejemplo: Fechas y Fecha del informe en la plantilla <a href="#p/p-dm-tpl" data-page="p-dm-tpl">Informe de error</a>.',
+    '<b>복제 주기</b>: <b>새로 만들기 ▾</b> › 템플릿의 <b>⋯</b> › <b>복제 주기</b>, 또는 템플릿 페이지 위의 띠에서 매일 · 매주 · 매월처럼 정하면 그때마다 그 템플릿으로 새 행을 만듭니다. 문서를 편집하는 동안 만들고, 닫혀 있던 동안 지난 회차는 다음에 편집할 때 만듭니다. 예: <a href="#p/p-dm-tpl2" data-page="p-dm-tpl2">주간 점검</a> 템플릿(매주 월요일).': '<b>Repetir</b>: <b>Nuevo ▾</b> › el <b>⋯</b> de una plantilla › <b>Repetir</b>, o la barra de arriba de la página de la plantilla. Elige diario, semanal, mensual, etc., y cada vez se crea una fila nueva con esa plantilla. Las filas se crean mientras editas el documento; las ejecuciones perdidas mientras estaba cerrado se crean la próxima vez que lo edites. Ejemplo: la plantilla <a href="#p/p-dm-tpl2" data-page="p-dm-tpl2">Revisión semanal</a> (todos los lunes).',
+    '<b>구성원</b>: 문서에 함께하는 사람입니다. 사람 속성(예: <a href="#p/p-dm-tasks" data-page="p-dm-tasks">작업</a>의 담당자)에 넣고, 글에서는 <code>@</code> 다음에 이름을 쳐서 멘션하며, 댓글에는 쓴 사람이 붙습니다. 예: <a href="#p/p-dm-kickoff" data-page="p-dm-kickoff">킥오프 회의록</a>의 참석자 · 할 일 · 댓글, <a href="#p/p-dm-people" data-page="p-dm-people">팀원</a>의 구성원 열.': '<b>Miembros</b>: las personas de este documento. Ponlas en propiedades de persona (p. ej., Asignado a en <a href="#p/p-dm-tasks" data-page="p-dm-tasks">Tareas</a>), menciónalas en el texto escribiendo <code>@</code> y un nombre, y los comentarios muestran quién los escribió. Ejemplo: asistentes · tareas pendientes · comentarios en <a href="#p/p-dm-kickoff" data-page="p-dm-kickoff">Notas de la reunión de arranque</a> y la columna Miembro de <a href="#p/p-dm-people" data-page="p-dm-people">Miembros del equipo</a>.',
+    '<b>나</b>: 설정 › 환경설정 › 구성원 › <b>나</b>에서 이 브라우저에서 내가 어느 구성원인지 정하면, 사람 속성 필터의 <b>나</b>가 그 구성원을 뜻합니다. 예: <a href="#p/p-dm-tasks" data-page="p-dm-tasks">작업</a>의 <b>내 작업</b> 보기(담당자에 나), 작업 트래커의 “내 작업” 보기.': '<b>Yo</b>: en Configuración › Preferencias › Miembros › <b>Yo</b>, elige qué miembro eres en este navegador; <b>Yo</b> en los filtros de persona significa ese miembro. Ejemplo: la vista <b>Mis tareas</b> de <a href="#p/p-dm-tasks" data-page="p-dm-tasks">Tareas</a> (Asignado a soy yo) y la vista “Mis tareas” del seguimiento de tareas.',
 
     // p-help-tasks 예시: 이번 주 할 일
     '예시: 이번 주 할 일': 'Ejemplo: Tareas de esta semana',

@@ -6,10 +6,13 @@
 // - 'id::원문': 같은 원문을 그 id(블록 · 속성 · 보기 …) 안에서만 다르게 옮긴다.
 // - assets: 글자가 든 그림 · 파일(svg · csv)의 영어판 data URL. 에셋 원본을 고치면 여기도 다시 만든다.
 DEMO_I18N.en = {
-  src: '147758:1dpx5rygcoo',
+  src: '153336:10am1wpihkx',
   t: {
     // 문서
     'offidia 데모': 'offidia demo',
+    '김하늘': 'Haneul Kim',
+    '박도윤': 'Doyun Park',
+    '이서아': 'Seoa Lee',
 
     // p-start 시작하기
     '시작하기': 'Getting started',
@@ -110,7 +113,7 @@ DEMO_I18N.en = {
 
     // p-dm-proj 데모: 웹사이트 리뉴얼
     '데모: 웹사이트 리뉴얼': 'Demo: Website redesign',
-    '데모 페이지입니다. 아래 데이터베이스에는 <b>모든 속성 유형</b>(수식 · 관계형 · 롤업 · 버튼 · ID · 파일 포함)과 <b>모든 보기</b>(표 · 보드 · 목록 · 갤러리 · 캘린더 · 타임라인 · 차트 · 양식 · 피드), 하위 항목 · 종속성 · 자동화 · 행 템플릿이 들어 있습니다. 편집 모드에서 마음껏 바꿔 보세요.': 'This is a demo page. The database below has <b>every property type</b> (including formula · relation · rollup · button · ID · files) and <b>every view</b> (table · board · list · gallery · calendar · timeline · chart · form · feed), plus sub-items · dependencies · automations · row templates. Change anything you like in edit mode.',
+    '데모 페이지입니다. 아래 데이터베이스에는 <b>모든 속성 유형</b>(수식 · 관계형 · 롤업 · 사람 · 버튼 · ID · 파일 포함)과 <b>모든 보기</b>(표 · 보드 · 목록 · 갤러리 · 캘린더 · 타임라인 · 차트 · 양식 · 피드), 하위 항목 · 종속성 · 자동화 · 행 템플릿이 들어 있습니다. 편집 모드에서 마음껏 바꿔 보세요.': 'This is a demo page. The database below has <b>every property type</b> (including formula · relation · rollup · person · button · ID · files) and <b>every view</b> (table · board · list · gallery · calendar · timeline · chart · form · feed), plus sub-items · dependencies · automations · row templates. Change anything you like in edit mode.',
     '웹사이트 리뉴얼': 'Website redesign',
     '목표는 1월 말 새 사이트 공개입니다. 다음 점검 회의: <time data-date="2027-01-08T14:00" data-remind="1h">2027년 1월 8일 14:00</time> (1시간 전에 알림). 회의 기록은 <a href="#p/p-dm-kickoff" data-page="p-dm-kickoff">킥오프 회의록</a>에 있습니다.': 'The goal is to launch the new site at the end of January. Next check-in: <time data-date="2027-01-08T14:00" data-remind="1h">Jan 8, 2027 14:00</time> (reminder 1 hour before). Meeting notes are in <a href="#p/p-dm-kickoff" data-page="p-dm-kickoff">Kickoff meeting notes</a>.',
     '공개일은 <b>1월 29일(금)</b>입니다. 이 공지는 동기화 블록이라 회의록 페이지의 사본과 함께 바뀝니다.': 'Launch day is <b>Friday, January 29</b>. This notice is a synced block, so it changes together with its copy on the meeting notes page.',
@@ -139,13 +142,13 @@ DEMO_I18N.en = {
     '킥오프 회의록': 'Kickoff meeting notes',
     '시안 확정이 늦어지면 구현 시작도 미뤄지나요?': 'If the mockups are finalized late, does the build start later too?',
     '네, 종속성을 걸어 두어서 타임라인에서 선행 작업을 옮기면 뒤 작업도 함께 밀립니다.': 'Yes — they have a dependency, so moving the blocking task on the timeline pushes the tasks after it too.',
-    '<time data-date="2026-12-01T10:00">2026년 12월 1일 10:00</time> · 참석: <a href="#p/p-dm-pp1" data-page="p-dm-pp1">김하늘</a>, <a href="#p/p-dm-pp2" data-page="p-dm-pp2">박도윤</a>, <a href="#p/p-dm-pp3" data-page="p-dm-pp3">이서아</a>': '<time data-date="2026-12-01T10:00">Dec 1, 2026 10:00</time> · Attendees: <a href="#p/p-dm-pp1" data-page="p-dm-pp1">Haneul Kim</a>, <a href="#p/p-dm-pp2" data-page="p-dm-pp2">Doyun Park</a>, <a href="#p/p-dm-pp3" data-page="p-dm-pp3">Seoa Lee</a>',
+    '<time data-date="2026-12-01T10:00">2026년 12월 1일 10:00</time> · 참석: <span data-person="u-dm-1">@김하늘</span>, <span data-person="u-dm-2">@박도윤</span>, <span data-person="u-dm-3">@이서아</span>': '<time data-date="2026-12-01T10:00">Dec 1, 2026 10:00</time> · Attendees: <span data-person="u-dm-1">@Haneul Kim</span>, <span data-person="u-dm-2">@Doyun Park</span>, <span data-person="u-dm-3">@Seoa Lee</span>',
     '결정 사항': 'Decisions',
     '디자인 시스템부터 정리하고 메인 페이지 시안으로 넘어간다.': 'Sort out the design system first, then move on to the home page mockups.',
     '구현은 시안 확정 다음 날 시작한다 — 일정은 작업 데이터베이스의 <b>타임라인</b> 보기를 따른다.': 'The build starts the day after the mockups are final — the schedule follows the <b>Timeline</b> view of the task database.',
     '공개 전 1주는 점검만 한다.': 'The week before launch is for QA only.',
-    '무드보드 공유 — <a href="#p/p-dm-pp1" data-page="p-dm-pp1">김하늘</a>': 'Share the mood board — <a href="#p/p-dm-pp1" data-page="p-dm-pp1">Haneul Kim</a>',
-    '예전 사이트 글 목록 뽑기 — <a href="#p/p-dm-pp3" data-page="p-dm-pp3">이서아</a> <time data-date="2026-12-20">2026년 12월 20일</time>': 'List the posts on the old site — <a href="#p/p-dm-pp3" data-page="p-dm-pp3">Seoa Lee</a> <time data-date="2026-12-20">Dec 20, 2026</time>',
+    '무드보드 공유 — <span data-person="u-dm-1">@김하늘</span>': 'Share the mood board — <span data-person="u-dm-1">@Haneul Kim</span>',
+    '예전 사이트 글 목록 뽑기 — <span data-person="u-dm-3">@이서아</span> <time data-date="2026-12-20">2026년 12월 20일</time>': 'List the posts on the old site — <span data-person="u-dm-3">@Seoa Lee</span> <time data-date="2026-12-20">Dec 20, 2026</time>',
     '회의 메모': 'Meeting notes',
     '“처음 3초 안에 무엇을 하는 회사인지 알 수 있어야 한다.”': '“Within the first 3 seconds, visitors should know what the company does.”',
     '경쟁사 사이트 세 곳 비교: 메뉴가 단순할수록 체류 시간이 길었다.': 'Compared three competitor sites: the simpler the menu, the longer people stayed.',
@@ -176,7 +179,7 @@ DEMO_I18N.en = {
     'round(prop("예상 시간") * (100 - prop("진척도")) / 10) / 10': 'round(prop("Estimate (h)") * (100 - prop("Progress")) / 10) / 10',
     '한 줄 요약': 'Summary',
     'if(prop("검수"), "✅ 검수 끝", if(prop("진척도") >= 50, "🔥 절반 넘음", "🌱 " + format(prop("진척도")) + "%"))': 'if(prop("Approved"), "✅ Approved", if(prop("Progress") >= 50, "🔥 Past halfway", "🌱 " + format(prop("Progress")) + "%"))',
-    '담당 역할': 'Assignee role',
+    '하위 진척도': 'Sub-task progress',
     '첨부': 'Attachments',
     '참고 링크': 'Reference link',
     '문의 메일': 'Contact email',
@@ -192,6 +195,7 @@ DEMO_I18N.en = {
     '전체 표': 'All tasks',
     '보드': 'Board',
     '우선순위별 · 필터': 'By priority · filtered',
+    '내 작업': 'My tasks',
     '갤러리': 'Gallery',
     '캘린더': 'Calendar',
     '타임라인': 'Timeline',
@@ -222,7 +226,7 @@ DEMO_I18N.en = {
 
     // p-dm-t4 메인 페이지 시안
     '메인 페이지 시안': 'Home page mockups',
-    '시안 검토 중. 피드백은 이 페이지에 댓글로 남겨 주세요.': 'Mockups in review. Please leave feedback as comments on this page.',
+    '시안 검토 중 — 검토: <span data-person="u-dm-2">@박도윤</span>. 피드백은 이 페이지에 댓글로 남겨 주세요.': 'Mockups in review — reviewer: <span data-person="u-dm-2">@Doyun Park</span>. Please leave feedback as comments on this page.',
     '와이어프레임': 'Wireframe',
 
     // p-dm-t5 프런트엔드 구현
@@ -252,39 +256,42 @@ DEMO_I18N.en = {
 
     // p-dm-tpl 버그 리포트
     '버그 리포트': 'Bug report',
+    '<b>보고일</b>: <time data-date="2026-12-12" data-dyn="today">2026년 12월 12일</time>': '<b>Reported</b>: <time data-date="2026-12-12" data-dyn="today">Dec 12, 2026</time>',
     '증상': 'What happened',
     '재현 방법': 'Steps to reproduce',
     '기대한 결과': 'Expected result',
 
+    // p-dm-tpl2 주간 점검
+    '주간 점검': 'Weekly check-in',
+    '지난주 작업 상태 정리': "Update last week's task statuses",
+    '막힌 작업 확인': 'Check blocked tasks',
+    '다음 주 우선순위 정하기': "Set next week's priorities",
+
     // p-dm-people 팀원
     '팀원': 'Team members',
     '이름': 'Name',
+    '구성원': 'Member',
     '역할': 'Role',
     '디자이너': 'Designer',
     '개발자': 'Developer',
     '에디터': 'Editor',
     '메일': 'Email',
-    '맡은 작업': 'Assigned tasks',
-    '작업 수': 'Task count',
-    '예상 시간 합계': 'Total estimate (h)',
     '사진': 'Photo',
     '카드': 'Cards',
     '표': 'Table',
 
     // p-dm-pp1 김하늘
-    '김하늘': 'Haneul Kim',
     '하늘.svg': 'haneul.svg',
-    '디자인 시스템과 메인 페이지 시안 담당.': 'Owns the design system and home page mockups.',
+    '<a href="#p/p-dm-t1" data-page="p-dm-t1">디자인 시스템 정리</a>와 <a href="#p/p-dm-t4" data-page="p-dm-t4">메인 페이지 시안</a> 담당.': 'Owns <a href="#p/p-dm-t1" data-page="p-dm-t1">Organize the design system</a> and <a href="#p/p-dm-t4" data-page="p-dm-t4">Home page mockups</a>.',
+    '맡은 작업': 'Assigned tasks',
 
     // p-dm-pp2 박도윤
-    '박도윤': 'Doyun Park',
     '도윤.svg': 'doyun.svg',
-    '프런트엔드와 공개 전 점검 담당.': 'Owns the front end and pre-launch QA.',
+    '<a href="#p/p-dm-t5" data-page="p-dm-t5">프런트엔드 구현</a>과 <a href="#p/p-dm-t6" data-page="p-dm-t6">반응형 레이아웃</a> 담당.': 'Owns <a href="#p/p-dm-t5" data-page="p-dm-t5">Front-end build</a> and <a href="#p/p-dm-t6" data-page="p-dm-t6">Responsive layout</a>.',
 
     // p-dm-pp3 이서아
-    '이서아': 'Seoa Lee',
     '서아.svg': 'seoa.svg',
-    '콘텐츠 이전과 분석 담당.': 'Owns content migration and analytics.',
+    '<a href="#p/p-dm-t7" data-page="p-dm-t7">콘텐츠 이전</a>과 <a href="#p/p-dm-t9" data-page="p-dm-t9">분석 도구 설정</a> 담당.': 'Owns <a href="#p/p-dm-t7" data-page="p-dm-t7">Content migration</a> and <a href="#p/p-dm-t9" data-page="p-dm-t9">Set up analytics</a>.',
 
     // p-help-page 페이지 기능
     '페이지 기능': 'Page features',
@@ -341,11 +348,11 @@ DEMO_I18N.en = {
 
     // p-look-letter 편지지 — 세리프 글꼴
     '편지지 — 세리프 글꼴': 'Letter — serif font',
-    '하늘 님께,': 'Dear Haneul,',
+    '<span data-person="u-dm-1">@김하늘</span> 님께,': 'Dear <span data-person="u-dm-1">@Haneul Kim</span>,',
     '지난주에 보내 주신 시안 잘 받았습니다. 색이 차분하면서도 또렷해서 팀 모두 마음에 들어 했어요.': 'Thank you for the mockups you sent last week. The colors are calm yet crisp, and the whole team loved them.',
     '좋은 디자인은 눈에 띄지 않는다. 그저 자연스럽다.': 'Good design doesn’t stand out. It just feels natural.',
     '다음 주 화요일에 메인 페이지를 함께 다듬어 보면 좋겠습니다. 이 페이지는 <b>세리프 글꼴</b>과 <b>그라데이션 커버</b>의 예시입니다.': 'It would be great to polish the home page together next Tuesday. This page is an example of a <b>serif font</b> and a <b>gradient cover</b>.',
-    '— 도윤 드림': '— Doyun',
+    '— <span data-person="u-dm-2">@박도윤</span> 드림': '— <span data-person="u-dm-2">@Doyun Park</span>',
 
     // p-look-wide 전체 너비 · 고정폭 · 작은 텍스트
     '전체 너비 · 고정폭 · 작은 텍스트': 'Full width · mono · small text',
@@ -398,6 +405,14 @@ DEMO_I18N.en = {
     '<b>새로 만들기 ▾</b> 에서 속성 값과 본문을 미리 채운 <b>행 템플릿</b>을 만들어 씁니다.': 'Under <b>New ▾</b>, create and use <b>row templates</b> with property values and body content filled in.',
     '보기 설정의 <b>하위 항목</b>을 켜면 행 아래에 행을 둘 수 있고, <b>종속성</b>을 켜면 타임라인에서 선행 · 후행 작업을 화살표로 잇습니다.': 'Turn on <b>Sub-items</b> in the view settings to put rows under rows, and <b>Dependencies</b> to connect blocking and blocked tasks with arrows on the timeline.',
     '보기 설정에서 <b>CSV로 내보내기</b> · <b>CSV 가져오기</b>(행 추가) · <b>CSV 합치기</b>(열을 맞춰 갱신)를 합니다. <code>/CSV 가져오기</code> 는 CSV 파일로 새 표를 만듭니다.': 'In the view settings you can <b>Export as CSV</b> · <b>Import CSV</b> (add rows) · <b>Merge CSV</b> (update by matching columns). <code>/import CSV</code> makes a new table from a CSV file.',
+    '작업 관리': 'Task management',
+    '사이드바의 <b>새 데이터베이스</b>에서 <b>작업 트래커</b>를 고르면 상태 · 담당자 · 마감일 속성과 보기 4개(모든 작업 · 상태별 · 내 작업 · 체크리스트), 기본 템플릿, 샘플 작업을 한 번에 만듭니다.': 'Choose <b>Task tracker</b> under <b>New database</b> in the sidebar to create status, assignee and due date properties, four views (All tasks · By status · My tasks · Checklist), a default template and sample tasks in one go.',
+    '<b>날짜 단위</b>: 날짜 칸을 누르면 맨 위에 <b>날짜 · 주 · 월 · 분기 · 연</b>이 있습니다. 정확한 날 대신 “3주”, “1월 중”처럼 둡니다. 예: <a href="#p/p-dm-tasks" data-page="p-dm-tasks">작업</a>의 “공개 전 점검”(주) · “분석 도구 설정”(월).': '<b>Date units</b>: click a date cell and the top of the picker shows <b>Date · Week · Month · Quarter · Year</b>. Set “week 3” or “sometime in January” instead of an exact day. Example: “Pre-launch QA” (week) and “Set up analytics” (month) in <a href="#p/p-dm-tasks" data-page="p-dm-tasks">Tasks</a>.',
+    '<b>상태를 체크박스로</b>: 상태 열 머리 › <b>다음과 같이 표시</b> › 체크박스. 보기마다 정합니다. 누르면 완료, 다시 누르면 처음 상태로 돌아갑니다. 예: <a href="#p/p-dm-tasks" data-page="p-dm-tasks">작업</a>의 <b>목록</b> 보기.': '<b>Status as a checkbox</b>: status column header › <b>Show as</b> › Checkbox. It is set per view. Click to mark it done; click again to go back to the first status. Example: the <b>List</b> view of <a href="#p/p-dm-tasks" data-page="p-dm-tasks">Tasks</a>.',
+    '<b>템플릿의 오늘 · 지금</b>: 행 템플릿을 열고 날짜 속성을 누르면 맨 위에 <b>지금 · 오늘</b>이 있습니다. 템플릿 본문에서는 <code>@오늘</code> 을 쳐서 넣습니다. 이 템플릿으로 행을 만들 때 그날 날짜로 바뀝니다. 예: <a href="#p/p-dm-tpl" data-page="p-dm-tpl">버그 리포트</a> 템플릿의 기간 · 보고일.': '<b>Today · Now in templates</b>: open a row template and click a date property: <b>Now · Today</b> are at the top. In the template body, type <code>@today</code>. They become that day’s date when a row is created from the template. Example: Dates and Reported in the <a href="#p/p-dm-tpl" data-page="p-dm-tpl">Bug report</a> template.',
+    '<b>복제 주기</b>: <b>새로 만들기 ▾</b> › 템플릿의 <b>⋯</b> › <b>복제 주기</b>, 또는 템플릿 페이지 위의 띠에서 매일 · 매주 · 매월처럼 정하면 그때마다 그 템플릿으로 새 행을 만듭니다. 문서를 편집하는 동안 만들고, 닫혀 있던 동안 지난 회차는 다음에 편집할 때 만듭니다. 예: <a href="#p/p-dm-tpl2" data-page="p-dm-tpl2">주간 점검</a> 템플릿(매주 월요일).': '<b>Repeat</b>: <b>New ▾</b> › a template’s <b>⋯</b> › <b>Repeat</b>, or the bar at the top of a template page. Choose daily, weekly, monthly and so on, and each time a new row is created from that template. Rows are created while the document is being edited; runs missed while it was closed are created the next time you edit. Example: the <a href="#p/p-dm-tpl2" data-page="p-dm-tpl2">Weekly check-in</a> template (every Monday).',
+    '<b>구성원</b>: 문서에 함께하는 사람입니다. 사람 속성(예: <a href="#p/p-dm-tasks" data-page="p-dm-tasks">작업</a>의 담당자)에 넣고, 글에서는 <code>@</code> 다음에 이름을 쳐서 멘션하며, 댓글에는 쓴 사람이 붙습니다. 예: <a href="#p/p-dm-kickoff" data-page="p-dm-kickoff">킥오프 회의록</a>의 참석자 · 할 일 · 댓글, <a href="#p/p-dm-people" data-page="p-dm-people">팀원</a>의 구성원 열.': '<b>Members</b>: the people in this document. Put them in person properties (e.g. Assignee in <a href="#p/p-dm-tasks" data-page="p-dm-tasks">Tasks</a>), mention them in text by typing <code>@</code> and a name, and comments show who wrote them. Example: attendees · to-dos · comments in <a href="#p/p-dm-kickoff" data-page="p-dm-kickoff">Kickoff meeting notes</a>, and the Member column of <a href="#p/p-dm-people" data-page="p-dm-people">Team members</a>.',
+    '<b>나</b>: 설정 › 환경설정 › 구성원 › <b>나</b>에서 이 브라우저에서 내가 어느 구성원인지 정하면, 사람 속성 필터의 <b>나</b>가 그 구성원을 뜻합니다. 예: <a href="#p/p-dm-tasks" data-page="p-dm-tasks">작업</a>의 <b>내 작업</b> 보기(담당자에 나), 작업 트래커의 “내 작업” 보기.': '<b>Me</b>: in Settings › Preferences › Members › <b>Me</b>, choose which member you are in this browser; <b>Me</b> in person filters then means that member. Example: the <b>My tasks</b> view of <a href="#p/p-dm-tasks" data-page="p-dm-tasks">Tasks</a> (Assignee is me), and the task tracker’s “My tasks” view.',
 
     // p-help-tasks 예시: 이번 주 할 일
     '예시: 이번 주 할 일': 'Example: This week’s to-dos',

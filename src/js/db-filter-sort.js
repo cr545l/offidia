@@ -49,7 +49,7 @@ function matchFilter(row, p, f) {
       const same = g ? !!optOf(p, v) && statusGroup(optOf(p, v)) === f.value.slice(2) : v === f.value
       return f.op === 'is_not' ? !same : same
     }
-    case 'multi': { if (!f.value) return true; const has = Array.isArray(v) && v.includes(f.value); return f.op === 'has_not' ? !has : has }
+    case 'multi': { if (!f.value) return true; const want = filterPersonVal(p, f.value), has = !!want && Array.isArray(v) && v.includes(want); return f.op === 'has_not' ? !has : has } // 사람의 'me' = 이 브라우저의 나(people-me.js)
     case 'date': {
       const b = filterDate(f.value)
       if (!b) return true

@@ -46,7 +46,7 @@ function card(dbp, view, r, shown, edit, cls) {
   const el = h('div', { class: cls, dataset: { row: r.id } }, t)
   for (const p of shown) {
     if (isEmptyVal(r, p)) continue
-    el.append(h('div', { class: 'cp t-' + p.type, title: p.name }, renderValue(r, p), copyValueBtn(r, p)))
+    el.append(h('div', { class: 'cp t-' + p.type, title: p.name }, renderValue(r, p, { view }), copyValueBtn(r, p)))
   }
   hierBadge(dbp, r, el)
   if (edit) el.append(rowMoreBtn(r.id)) // 노션처럼 마우스를 올리면 오른쪽 위에 ⋯(복제·삭제 등)

@@ -16,7 +16,8 @@ const H = require('./lib/harness'), { ok } = H
       clearInterval(t)
       return { files: files.length, names: files.map((f) => f.name).slice(0, 5), res: res && { ...res, skipped: (res.skipped || []).slice(0, 5) }, pages: window.offidia.doc().pages.length }
     }, format)
-    ok(r.files >= n0 - 1 && r.files > 0, `${format}: export all gives files`, r)
+    const nt = await page.evaluate(() => window.offidia.doc().pages.filter((p) => p.tpl).length) // 행 템플릿은 파일로 내보내지 않는다
+    ok(r.files >= n0 - nt && r.files > 0, `${format}: export all gives files`, r)
     ok(r.res && r.res.pages > 0 && r.pages === n0 + r.res.pages + r.res.databases + r.res.rows, `${format}: zip import adds the reported pages · databases · rows`, r)
     await page.keyboard.press('Control+z'); await page.waitForTimeout(200)
     ok((await count()) === n0, `${format}: undo removes the imported pages`, await count())

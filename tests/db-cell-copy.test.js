@@ -19,7 +19,7 @@ const H = require('./lib/harness'), { ok, eq } = H
   const doc = await page.evaluate(() => window.offidia.doc())
   const db = doc.pages.find((p) => p.id === 'p-dm-tasks').db, t1 = doc.pages.find((p) => p.id === ROW)
   const opt = (pid, id) => db.props.find((p) => p.id === pid).options.find((o) => o.id === id).name
-  const titleOf = (id) => doc.pages.find((p) => p.id === id).title
+  const nameOf = (id) => doc.people.find((p) => p.id === id).name // 담당자는 사람 속성(구성원)
 
   const state = (sel) => page.evaluate((s) => {
     const box = document.querySelector(s), b = box && box.querySelector(':scope>.db-copy')
@@ -58,7 +58,7 @@ const H = require('./lib/harness'), { ok, eq } = H
     'c-dm-st': opt('c-dm-st', t1.props['c-dm-st']),
     'c-dm-pri': opt('c-dm-pri', t1.props['c-dm-pri']),
     'c-dm-area': t1.props['c-dm-area'].map((id) => opt('c-dm-area', id)).join(', '),
-    'c-dm-who': t1.props['c-dm-who'].map(titleOf).join(', '),
+    'c-dm-who': t1.props['c-dm-who'].map(nameOf).join(', '),
     'c-dm-ok': '✓',
     'c-dm-file': 'moodboard.svg',
     'c-dm-link': 'https://www.figma.com/',
@@ -69,7 +69,7 @@ const H = require('./lib/harness'), { ok, eq } = H
     const shown = (await state(cell(pid))).text
     eq(`table: copies the ${pid} value exactly as the cell shows it`, await copyAt(cell(pid)), shown)
   }
-  const roll = await copyAt(cell('c-dm-roles'))
+  const roll = await copyAt(cell('c-dm-subprog')) // 하위 작업 진척도 평균
   ok(roll && roll.length > 0, 'table: copies a rollup value', roll)
   const toast = await page.evaluate(() => { const t = document.querySelector('.toast'); return t && !t.hidden ? t.textContent : '' })
   ok(/클립보드에 복사했습니다|Copied to clipboard/.test(toast), 'table: a toast confirms the copy', toast)
@@ -130,7 +130,7 @@ const H = require('./lib/harness'), { ok, eq } = H
   const bs = await state(`${crd} > .cp.t-select`)
   ok(bs.shown && bs.inside, 'board: hovering a property line shows its copy button', bs)
   eq('board: copies a select value', await copyAt(`${crd} > .cp.t-select`), want['c-dm-pri'])
-  eq('board: copies a relation value', await copyAt(`${crd} > .cp.t-relation`), want['c-dm-who'])
+  eq('board: copies a person value', await copyAt(`${crd} > .cp.t-person`), want['c-dm-who'])
   eq('board: copies the card title', await copyAt(`${crd} > .ct`), t1.title)
   const b1 = await opened()
   ok(!b1.peek && b1.hash === '#p/p-dm-tasks', 'board: clicking copy does not open the card', b1)
@@ -152,10 +152,10 @@ const H = require('./lib/harness'), { ok, eq } = H
   await page.click('.db-tab[data-view="v-dm-gallery"]')
   const gc = `.db-gallery .db-gcard[data-row="${ROW}"]`
   await page.waitForSelector(`${gc} > .cp`)
-  await page.hover(`${gc} > .cp.t-relation`)
-  const gs = await state(`${gc} > .cp.t-relation`)
+  await page.hover(`${gc} > .cp.t-person`)
+  const gs = await state(`${gc} > .cp.t-person`)
   ok(gs.shown && gs.inside, 'gallery: hovering a card line shows its copy button inside the card', gs)
-  eq('gallery: copies the value', await copyAt(`${gc} > .cp.t-relation`), want['c-dm-who'])
+  eq('gallery: copies the value', await copyAt(`${gc} > .cp.t-person`), want['c-dm-who'])
 
   // ---- 타임라인의 표 부분 ----
   await page.click('.db-tab[data-view="v-dm-tl"]')
@@ -181,7 +181,7 @@ const H = require('./lib/harness'), { ok, eq } = H
   }, line('c-dm-link'))
   ok(rp.shown && rp.inside && rp.right <= 10, 'row page: hovering anywhere on the line shows the copy button at its right end', rp)
   eq('row page: copies the value', await copyAt(`${line('c-dm-link')} > .v`, line('c-dm-link')), 'https://www.figma.com/')
-  eq('row page: copies a relation value', await copyAt(`${line('c-dm-who')} > .v`, line('c-dm-who')), want['c-dm-who'])
+  eq('row page: copies a person value', await copyAt(`${line('c-dm-who')} > .v`, line('c-dm-who')), want['c-dm-who'])
   const emptyLine = await state(`${line('c-dm-mail')} > .v`)
   ok(emptyLine.missing || emptyLine.has === false, 'row page: no copy button on an empty property', emptyLine)
   await page.evaluate(() => window.offidia.setMode('edit')); await page.waitForSelector('body.editing')

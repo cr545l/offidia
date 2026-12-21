@@ -91,6 +91,7 @@ function stPrefs(repaint) {
       { key: 'font-text', name: tt('본문 글꼴'), desc: tt('페이지 글의 글꼴입니다. 문서의 기본 글꼴이나 페이지 스타일(••• › 스타일)을 고른 페이지는 그쪽이 앞섭니다.'), kw: 'font text body', ctl: stFontIn('text', tt('본문 글꼴')) },
       { key: 'font-mono', name: tt('코드 글꼴'), desc: tt('코드 블록 · 인라인 코드 · 고정폭 페이지의 글꼴입니다.'), kw: 'font monospace code', ctl: stFontIn('mono', tt('코드 글꼴')) },
     ] },
+    { name: tt('구성원'), rows: [stMeRow(repaint)] }, // 나: 이 브라우저에서 지금 문서의 어느 구성원인지(people-me.js)
     { name: tt('다이어그램'), rows: [
       { key: 'mermaid', name: tt('Mermaid 온라인 렌더러'), kw: 'mermaid cdn',
         desc: tt('켜면 온라인일 때 cdn.jsdelivr.net에서 mermaid를 불러와 모든 문법을 그립니다. 다이어그램 내용은 밖으로 보내지 않습니다. 끄면 내장 렌더러(flowchart · sequence)만 씁니다.'),

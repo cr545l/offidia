@@ -86,6 +86,7 @@ const H = require('./lib/harness'), { ok } = H
   ok(newPage?.title === '새 페이지' && !newPage.parent, 'New creates and opens a top-level page', newPage?.title)
   await page.click('.side-new')
   await page.getByRole('menuitem', { name: '새 데이터베이스' }).click()
+  await page.click('.ndb .ndb-start.blank') // 새 데이터베이스 창: 빈 데이터베이스(db-new-dialog.js)
   const database = await page.evaluate(() => offidia.doc().pages.find((p) => location.hash === '#p/' + p.id))
   ok(database?.db?.views[0]?.type === 'table' && !database.parent, 'New creates and opens a top-level database', database?.title)
   await page.click('.side-new')

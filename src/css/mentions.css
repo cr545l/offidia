@@ -30,3 +30,19 @@
 .remind-btn .remind-count{position:absolute;top:-3px;inset-inline-end:-4px;min-width:15px;height:15px;padding:0 3px;border-radius:8px;background:var(--danger);color:#fff;font-size:10px;display:grid;place-items:center}
 .tnode.has-remind .tt::after{content:'';display:inline-block;width:6px;height:6px;margin-inline-start:6px;border-radius:50%;background:var(--danger);vertical-align:middle}
 @media print{.txt time[data-date]::before,.txt time[data-date].remind::after{content:none}}
+/* 날짜 단위(주 · 월 · 분기 · 연 — db-date-units.js) */
+.dpop .dunit-seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin:0 0 6px}
+.dpop .dunit-seg button{flex:1;border:0;background:none;padding:3px 6px;cursor:pointer;color:var(--muted);font:inherit;font-size:12.5px;white-space:nowrap}
+.dpop .dunit-seg button+button{border-inline-start:1px solid var(--line)}
+.dpop .dunit-seg button:hover{background:var(--hover)}
+.dpop .dunit-seg button.on{background:var(--sel);color:var(--fg);font-weight:600}
+.dpop .dunit-nav{justify-content:space-between;gap:4px}
+.dpop .dunit-label{flex:1;text-align:center;font-weight:600}
+.dpop .dunit-span{padding:0 4px 4px;font-size:12px}
+/* 템플릿의 움직이는 날짜(오늘 · 지금 — template-dyn-dates.js) */
+.dpop .dyn-dates{display:flex;flex-direction:column;gap:1px;margin:0 0 6px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.dpop .pb.dyn-date{justify-content:flex-start;text-align:start;width:100%}
+.dpop .pb.dyn-date.on{background:var(--sel)}
+.db-date.dyn,time.date-chip.dyn{display:inline-flex;align-items:center;gap:3px}
+.db-date.dyn svg{width:13px;height:13px;color:var(--muted)}
+time.date-chip.dyn{font-style:italic}

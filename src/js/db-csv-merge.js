@@ -102,7 +102,7 @@ async function mergeCsv(dbId, text) {
         const raw = str(r[ci]).trim()
         if (!p || !raw) return
         if (p.type === 'title') setPropVal(row, p, raw)
-        else { const v = fromText(p, raw); if (v != null && v !== '') setPropVal(row, p, v) }
+        else { const v = p.type === 'date' && parseDateUnit(raw) ? raw : fromText(p, raw); if (v != null && v !== '') setPropVal(row, p, v) } // 단위 날짜 글자는 setPropVal이 기간 + 단위로
       })
     }
   })

@@ -31,7 +31,7 @@ function fillRowFromFilters(dbp, view, row) {
     const p = propById(dbp, f.prop)
     if (!p || !f.value && !NO_VALUE_OPS.has(f.op)) continue
     if (f.op === 'is' && (p.type === 'select' || p.type === 'status')) { const ov = str(f.value).startsWith('g:') ? boardColValue(p, f.value) : f.value; if (ov) row.props[p.id] = ov }
-    else if (f.op === 'has' && (p.type === 'multi_select' || p.type === 'person')) row.props[p.id] = [f.value]
+    else if (f.op === 'has' && (p.type === 'multi_select' || p.type === 'person')) { const val = filterPersonVal(p, f.value); if (val) row.props[p.id] = [val] } // 나로 거른 보기: 새 행의 담당자는 나
     else if (f.op === 'checked' && p.type === 'checkbox') row.props[p.id] = true
     else if (f.op === 'is' && p.type === 'date') row.props[p.id] = isRelDate(f.value) ? relDateYmd(f.value) : f.value
     else if ((f.op === 'is' || f.op === 'contains') && (p.type === 'text' || p.type === 'url' || p.type === 'email' || p.type === 'phone')) row.props[p.id] = String(f.value)

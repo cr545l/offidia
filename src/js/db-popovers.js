@@ -319,7 +319,20 @@ function promptPop(rect, label, value, onDone) {
 function openDatePop(dbId, rowId, propId, anchor) {
   const ctx = () => { const dbp = dbPageOf(dbId), row = pageById(rowId), p = dbp && propById(dbp, propId); return dbp && row && p ? { dbp, row, p } : null }
   const cur = () => { const x = ctx(); return (x && dateRange(propVal(x.row, x.p))) || { start: '', end: '' } }
-  const head = () => { const x = ctx(), val = x && propVal(x.row, x.p); return h('div', { class: 'cur-date' }, dateRange(val) ? fmtDateRange(val) : h('span', { class: 'faint' }, tt('날짜 없음'))) }
+  const head = () => {
+    const x = ctx(), val = x && propVal(x.row, x.p), dy = x && dynDateOf(x.row, x.p)
+    return h('div', { class: 'cur-date' }, dy ? [DYN_DATE_NAMES[dy], ' ', h('small', null, '— ' + DYN_DATE_HINTS[dy])] : dateRange(val) ? dateValText(x.row, x.p, val) : h('span', { class: 'faint' }, tt('날짜 없음')))
+  }
+  // 템플릿: 맨 위에 "지금 — 복제 일시" · "오늘 — 복제하는 날짜"(template-dyn-dates.js). 날짜를 고르면 풀린다(dateValInto)
+  const dyn = (x) => (x.row.tpl ? dynDateChoices(x.row, x.p, (k) => popCommit(() => { const y = ctx(); if (y) setDynDate(y.row, y.p.id, dynDateOf(y.row, y.p) === k ? null : k) })) : null)
+  // 날짜 단위(주 · 월 · 분기 · 연 — db-date-units.js): 값은 그 기간, 단위는 행에 따로
+  const putUnit = (val, unit) => popCommit(() => { const x = ctx(); if (!x) return; setPropVal(x.row, x.p, val || null); setDateUnit(x.row, x.p.id, val ? unit : null) })
+  const pickUnit = (u) => {
+    const s = cur().start.slice(0, 10)
+    if (!u) { putUnit(s, null); return } // 정확한 날짜로: 그 기간의 첫날
+    const span = unitSpan(u, s || ymd(new Date()))
+    putUnit(span.start + '/' + span.end, u)
+  }
   // e: 칸에 글자로 친 change 면 다시 그리지 않고 위 표시만 바꾼다 — 다시 그리면 칸을 잃는다(ui-datetime.js dtTyped).
   // 그동안 팝오버의 다른 손잡이는 값을 그릴 때 잡아 두지 않고 문서(cur)나 칸에서 읽는다.
   const put = (s, end, e) => {
@@ -330,7 +343,10 @@ function openDatePop(dbId, rowId, propId, anchor) {
     if (hd) hd.replaceWith(head())
   }
   openPop(anchor, () => {
-    if (!ctx()) return null
+    const x0 = ctx()
+    if (!x0) return null
+    const unit = dateUnitOf(x0.row, x0.p)
+    if (unit) return h('div', { class: 'dpop' }, dyn(x0), dateUnitSeg(unit, pickUnit), ...dateUnitPicker(unit, cur(), putUnit)) // 이름은 ‹ › 사이에(위 머리와 겹치지 않게)
     // 값: 'YYYY-MM-DD' | 'YYYY-MM-DDTHH:mm' | '시작/끝'(기간). 시간 포함은 시작과 끝에 함께 적용한다.
     const r = cur(), hasTime = r.start.includes('T'), hasEnd = !!r.end
     const now = new Date(), nowStr = () => dateStr(now, hasTime)
@@ -370,6 +386,8 @@ function openDatePop(dbId, rowId, propId, anchor) {
       put(ck.checked ? s + 'T09:00' : s, e ? (ck.checked ? e + (e === s ? 'T10:00' : 'T09:00') : e) : '')
     })
     return h('div', { class: 'dpop' },
+      dyn(x0),
+      dateUnitSeg(null, pickUnit),
       head(),
       start.el,
       endF && h('div', { class: 'row to' }, h('span', { class: 'faint' }, svgIcon('arrow-right')), endF.el),
@@ -532,6 +550,12 @@ function openPropMenu(dbId, propId, anchor, viewId) {
           if (!v.group || v.subGroup === v.group) { delete v.subGroup; delete v.subGroupCfg }
         })
       }))
+      if (p.type === 'status') acts.append(h('label', { class: 'row st-show' }, svgIcon('square-check'), h('span', { class: 'lb' }, tt('다음과 같이 표시')), // 이 보기에서 상태를 체크박스로(노션처럼)
+        popSel([['select', tt('선택', null, 'status-show')], ['checkbox', tt('체크박스')]], statusAsCheck(view, p) ? 'checkbox' : 'select', (val) => popCommit(() => {
+          const v = viewOf(dbId, viewId), cur = (v.statusCheck || []).filter((id) => id !== propId)
+          if (val === 'checkbox') cur.push(propId)
+          if (cur.length) v.statusCheck = cur; else delete v.statusCheck
+        }))))
       if (view.type === 'table') {
         acts.append(action('sigma', tt('계산'), (e) => {
           const rect = e.currentTarget.getBoundingClientRect()
@@ -888,7 +912,7 @@ function filterValueControl(dbId, viewId, i, p, f) {
   if (NO_VALUE_OPS.has(f.op)) return null
   const setV = (val, e) => popCommitDt(e, () => { const v = viewOf(dbId, viewId), x = v && filterAt(v, i); if (x) x.value = val }) // e: 날짜 칸에 친 change(ui-datetime.js)
   const kind = opKind(p)
-  if (kind === 'option' || kind === 'multi') return popSel([['', PERSON_TYPES.has(p.type) ? tt('— 사람 —') : tt('— 옵션 —')], ...(p.type === 'status' ? Object.entries(STATUS_GROUPS).map(([g, name]) => ['g:' + g, tt('그룹: {name}', { name })]) : []), ...propOpts(p).map((o) => [o.id, o.name || ' '])], f.value, setV)
+  if (kind === 'option' || kind === 'multi') return popSel([['', PERSON_TYPES.has(p.type) ? tt('— 사람 —') : tt('— 옵션 —')], ...(PERSON_TYPES.has(p.type) ? [[ME, tt('나') + (meId() ? ' (' + personName(meId()) + ')' : '')]] : []), ...(p.type === 'status' ? Object.entries(STATUS_GROUPS).map(([g, name]) => ['g:' + g, tt('그룹: {name}', { name })]) : []), ...propOpts(p).map((o) => [o.id, o.name || ' '])], f.value, setV)
   if (kind === 'date') {
     if (isRelDate(f.value)) return h('span', { class: 'row' }, h('span', { class: 'pill' }, DATE_REL[f.value][0]), popBtn('×', () => setV(''), 'x'))
     const d = h('input', { type: 'date', value: datePart(f.value) })

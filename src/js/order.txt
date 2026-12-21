@@ -31,6 +31,7 @@ page-tags.js
 block-registry.js
 core-state.js
 people.js
+people-me.js
 page-title.js
 core-caret.js
 view-shell.js
@@ -88,6 +89,7 @@ db-files-button.js
 db-button-steps.js
 db-formula.js
 db-values.js
+db-date-units.js
 db-filter-sort.js
 db-group.js
 db-calc.js
@@ -115,9 +117,12 @@ db-cellsel.js
 db-peek.js
 db-linked.js
 db-row-templates.js
+template-dyn-dates.js
+db-template-repeat.js
 db-automations.js
 db-csv-merge.js
 db-create.js
+db-new-dialog.js
 ai-agent-db.js
 ai-agent-more.js
 code-highlight.js

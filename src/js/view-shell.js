@@ -87,7 +87,7 @@ function openSideNewMenu(anchor) {
   openMenu(anchor.getBoundingClientRect(), [
     { label: tt('새 페이지'), icon: 'file-text', hint: shortcutLabel('Ctrl+Alt+N'), action: () => create(() => addPage(null)) },
     { label: tt('새 채팅'), icon: 'message-square', action: () => { if (sideNarrow()) setSideHidden(true); aiChatOpen(); aiStartChat() } },
-    { label: tt('새 데이터베이스'), icon: 'table', action: () => create(addRootDatabase) },
+    { label: tt('새 데이터베이스'), icon: 'table', action: () => create(openNewDbDialog) }, // 빈 DB · 기존 데이터 소스 · 템플릿(db-new-dialog.js)
     ...plgNewPageItems(create), // 플러그인 페이지 종류(plugins-ui.js)
   ], { keyboard: true, cls: 'side-new-menu' })
 }

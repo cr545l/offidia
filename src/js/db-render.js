@@ -25,7 +25,7 @@ function renderDb(dbp, opts = {}) {
     } else head.append(h('span', { class: 'db-title' }, dbp.title || tt('제목 없음')))
     root.append(head)
   }
-  root.append(renderDbBar(dbp, view, edit, opts.lk, opts.inline), renderDbChips(dbp, view, edit), renderDbBody(dbp, view, edit, opts))
+  root.append(renderDbBar(dbp, view, edit, opts.lk, opts.inline), renderDbChips(dbp, view, edit), meHint(dbp, view) || '', (!opts.lk && dbSampleBar(dbp, edit)) || '', renderDbBody(dbp, view, edit, opts)) // 나로 거르는데 나를 정하지 않았으면 안내(people-me.js)
   adoptSelBar(root) // 고른 행이 있으면 작업 막대 자리도 바로(db-multiselect.js)
   return root
 }
@@ -209,7 +209,8 @@ function renderDbChips(dbp, view, edit) {
     if (!p) continue
     let val = ''
     if (!NO_VALUE_OPS.has(f.op)) {
-      if (OPTION_TYPES.has(p.type) || PERSON_TYPES.has(p.type)) val = str(f.value).startsWith('g:') ? tt('그룹 {name}', { name: STATUS_GROUPS[f.value.slice(2)] || '' }) : (optOf(p, f.value) || {}).name || ''
+      if (PERSON_TYPES.has(p.type) && f.value === ME) val = tt('나') // people-me.js
+      else if (OPTION_TYPES.has(p.type) || PERSON_TYPES.has(p.type)) val = str(f.value).startsWith('g:') ? tt('그룹 {name}', { name: STATUS_GROUPS[f.value.slice(2)] || '' }) : (optOf(p, f.value) || {}).name || ''
       else if (opKind(p) === 'date') val = filterDateText(f.value)
       else val = String(f.value ?? '')
     }
@@ -231,13 +232,13 @@ function renderValue(row, p, opt) {
     case 'files': return v.length ? h('span', { class: 'db-files' }, v.map((f) => fileChip(f))) : ''
     case 'button': return h('button', { class: 'db-btn', type: 'button', title: buttonHint(p, dbPageOf(row.parent)), onclick: (e) => { e.stopPropagation(); runDbButton(row.parent, row.id, p.id) } }, str(p.label) || p.name)
     case 'unique_id': return h('span', { class: 'faint' }, valText(row, p))
-    case 'date': return v ? h('span', { class: 'db-date' }, valText(row, p)) : ''
+    case 'date': { const dy = dynDateOf(row, p); if (dy) return h('span', { class: 'db-date dyn', title: DYN_DATE_HINTS[dy] }, svgIcon('repeat'), DYN_DATE_NAMES[dy]); return v ? h('span', { class: 'db-date' }, valText(row, p)) : '' } // 템플릿의 오늘 · 지금(template-dyn-dates.js)
     case 'text':
       if (p.type === 'rollup') { const el = rollupPills(row, p); if (el) return el }
       if (p.type === 'formula') { const el = fxNode(formulaRaw(row, p)); if (el) return el } // 페이지 · 사람 · 꾸민 글자
       return valText(row, p)
     case 'title': return h('span', { class: 'tv' }, row.icon ? [iconNode(row.icon), ' '] : '', titleView(row, opt), hierMarks(row)) // 서식 제목(page-title.js)
-    case 'select': case 'status': { const o = optOf(p, v); return o ? pill(o, p.type === 'status') : '' }
+    case 'select': case 'status': { if (opt && statusAsCheck(opt.view, p)) return statusCheckBox(row, p); const o = optOf(p, v); return o ? pill(o, p.type === 'status') : '' } // 보기에서 상태를 체크박스로
     case 'multi_select': return h('span', { class: 'pills' }, (Array.isArray(v) ? v : []).map((id) => optOf(p, id)).filter(Boolean).map((o) => pill(o)))
     case 'checkbox': { const c = h('input', { type: 'checkbox', tabindex: '-1', 'aria-label': p.name, onclick: (e) => e.preventDefault() }); c.checked = !!v; return c }
     case 'number': return h('span', { class: 'num' }, valText(row, p))
@@ -270,7 +271,32 @@ function copyValueBtn(row, p) {
 /** 상태 알약은 점이 붙고, 완료 그룹은 점 대신 ✓ */
 const pillCls = (o, status) => 'pill' + (status ? ' st' + (statusGroup(o) === 'done' ? ' done' : '') : '')
 function pill(o, status = false) { return h('span', { class: pillCls(o, status), dataset: { c: o.color } }, o.name || ' ') }
-const isEmptyVal = (row, p) => { if (p.type === 'button') return false; const v = propVal(row, p); return v == null || v === '' || v === false || (Array.isArray(v) && !v.length) }
+// ---- 상태를 체크박스로 표시(보기마다, 노션의 "다음과 같이 표시: 체크박스") ----
+// view.statusCheck = [상태 속성 id]. 할 일 그룹(값 없음 포함) = 빈 칸, 진행 중 그룹 = −, 완료 그룹 = ✓.
+// 누르면 빈 칸 · − → 완료 그룹의 첫 옵션, ✓ → 기본 옵션(없으면 할 일 그룹의 첫 옵션). 편집 모드에서만.
+const statusAsCheck = (view, p) => !!(view && p && p.type === 'status' && Array.isArray(view.statusCheck) && view.statusCheck.includes(p.id))
+function statusCheckNext(p, cur) {
+  const o = optOf(p, cur), first = (g) => ((p.options || []).find((x) => statusGroup(x) === g) || {}).id || null
+  if (o && statusGroup(o) === 'done') return p.defaultOption && optOf(p, p.defaultOption) && statusGroup(optOf(p, p.defaultOption)) !== 'done' ? p.defaultOption : first('todo')
+  return first('done')
+}
+function statusCheckBox(row, p) {
+  const o = optOf(p, propVal(row, p)), g = o ? statusGroup(o) : 'todo'
+  const c = h('input', { type: 'checkbox', class: 'st-check', tabindex: '-1', 'aria-label': p.name + (o ? ': ' + o.name : ''), title: o ? o.name : p.name, dataset: { g } })
+  c.checked = g === 'done'
+  c.indeterminate = g === 'doing'
+  const stop = (e) => e.stopPropagation()
+  c.addEventListener('pointerdown', stop) // 보드 카드 끌기 · 칸 범위 고르기가 시작되지 않게
+  c.addEventListener('mousedown', stop)
+  c.addEventListener('click', (e) => {
+    e.stopPropagation(); e.preventDefault() // 다시 그릴 때 문서 값으로 그린다
+    if (S.mode !== 'edit' || !editableProp(p) || (row.id === S.pageId && pageLocked())) return
+    const next = statusCheckNext(p, propVal(row, p))
+    if (next) dbCommit(() => { const r = pageById(row.id), dbp = r && dbPageOf(r.parent), q = dbp && propById(dbp, p.id); if (r && q) setPropVal(r, q, next) })
+  })
+  return c
+}
+const isEmptyVal = (row, p) => { if (p.type === 'button' || dynDateOf(row, p)) return false; const v = propVal(row, p); return v == null || v === '' || v === false || (Array.isArray(v) && !v.length) }
 
 /** 값 칸의 클릭: 보기 모드는 제목만 페이지 열기, 편집 모드는 유형별 편집기 */
 function bindValueCell(cell, dbId, rowId, propId, { openOnTitle = false } = {}) {

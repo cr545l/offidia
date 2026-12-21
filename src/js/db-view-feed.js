@@ -16,7 +16,7 @@ function feedView(dbp, view, rows, edit) {
       h('div', { class: 'fd-head' }, h('span', { class: 'fd-ic' }, pageIcon(r)),
         h('span', { class: 'fd-t' }, titleView(r) || h('span', { class: 'faint' }, tt('제목 없음')))),
       props.length ? h('div', { class: 'fd-props' }, props.map((p) => h('span', { class: 'fd-p t-' + p.type, title: p.name },
-        h('span', { class: 'fd-pn' }, p.name), h('span', { class: 'fd-pv' }, renderValue(r, p))))) : null)
+        h('span', { class: 'fd-pn' }, p.name), h('span', { class: 'fd-pv' }, renderValue(r, p, { view }))))) : null)
     const fb = showBody ? feedBody(r) : null
     if (fb) card.append(fb)
     if (edit) card.append(rowMoreBtn(r.id))
