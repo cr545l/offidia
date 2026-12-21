@@ -64,8 +64,6 @@
 .banner .cl-bar-check{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--muted);cursor:pointer;user-select:none}
 .banner .cl-bar-check input{margin:0;accent-color:var(--accent)}
 .banner .cl-bar-step{color:var(--muted);font-size:12px;background:var(--hover);border-radius:999px;padding:1px 8px;white-space:nowrap}
-.banner .cl-bar-prog{display:inline-flex;align-items:center;gap:6px;flex:none;color:var(--muted);font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.banner .cl-bar-prog .sbar{width:64px}
 .banner .cl-bar-stop{display:inline-flex;align-items:center;gap:4px}
 .banner .cl-bar-stop .icn{width:13px;height:13px}
 .cl-spin{width:14px;height:14px;flex:none;border-radius:50%;border:2px solid var(--line);border-top-color:var(--accent);animation:cl-spin .8s linear infinite}

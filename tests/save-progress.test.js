@@ -1,12 +1,13 @@
 // 저장 진행(sync-progress.js): 동기화 저장이 오래 걸리면 상태 표시에 보낸 비율 · 남은 시간 · 막대를 보인다.
 // 내려받기(다시 잇기 · 다른 곳에서 바뀐 내용)도 같은 추적기로 받은 비율 · 남은 시간을 보인다.
 // 1. 계산: 남은 시간 글(saveDur) · 진행 추적(saveTracker, 가짜 시계) · 로컬 파일 나눠 쓰기(writeChunked) · Dropbox 나눠 올리기의 전체 진행
-//    · 응답 본문 조각 읽기(readBody) · 다시 잇는 띠의 막대(cloudBusyBar)
+//    · 응답 본문 조각 읽기(readBody) · 다시 잇는 띠(cloudBusyBar — 단계만, 진행은 상단 바) · 상단 바의 작업(busyJob)
 // 2. 로컬 파일: 느린 가짜 파일 핸들에 큰 문서를 저장하며 상태 표시를 지켜본다
 // 3. 서버(WebDAV): 실제 HTTP 서버(127.0.0.1)가 PUT 본문을 천천히 읽는다 — XMLHttpRequest의 업로드 진행으로 재는지,
 //    다른 곳에서 바뀐 문서를 천천히 보내면 받는 진행을 보이는지, 시간 제한이 마지막 진행부터 재지는지(느리게라도 오면 끊지 않고, 멈추면 끊는다)
 // 4. 동기화 중(가짜 클라우드가 같은 서버에서 천천히 받고 보낸다): 클라우드에 잇는 동안 · 연결이 끊겼다가 다시 저장하는 동안 오른쪽 위 상태 표시가
-//    "동기화 중… 20% · 약 n초 남음"이다(보기 모드에서도). 끊겼다가 다시 저장하는 것이 길면 위쪽 띠에도 알리고, 연결 대화상자에서 잇는 것도 같은 띠에 [중단]과 함께
+//    "동기화 중… 20% · 약 n초 남음"이다(보기 모드에서도). 끊겼다가 다시 저장하는 것이 길면 위쪽 띠에도 알리고, 연결 대화상자에서 잇는 것도 같은 띠에 [중단]과 함께.
+//    진행(막대 · 비율 · 남은 시간)은 상단 바에만 있고 띠에는 없다(두 줄에 같은 막대가 겹치지 않게)
 const http = require('node:http')
 const H = require('./lib/harness'), { ok, eq } = H
 
@@ -108,23 +109,57 @@ const ETA = /저장 중… \d+% · 약 \d+초 남음/
     text: 'abcdefghi', a: [[0, 9], [3, 9], [7, 9], [9, 9]], alive: 3, blob: [true, 'abcdefg', 'text/html'], b: [[0, 7], [3, 7], [7, 7]],
     over: 'abcdefghij', c: [[0, 8], [6, 8], [10, 0]] })
 
-  // 다시 잇는 띠: 내려받는 동안 [중단] 앞에 막대와 '20% · 약 4초 남음'. 자주 바뀌는 글은 알려 주는 자리(role=status) 밖에
+  // 다시 잇는 띠: 무엇을 하는지(단계)와 [중단]만. 받은 비율 · 남은 시간 · 막대는 상단 바의 상태 표시("동기화 중…")에만 — 띠에는 막대가 없다
   const bn = await ev(`(() => {
     let c = 0
     const t = saveTracker(() => {}, () => c), link = { p: 'gdrive', id: 'x', name: 'notion-private.html' }
-    const q = (s) => ui.banner.querySelector(s)
+    const q = (s) => ui.banner.querySelector(s), st = () => [ui.status.textContent, ui.status.querySelector('.sbar')?.getAttribute('aria-valuenow') ?? null, ui.status.classList.contains('syncing')]
     cloudBusyBar(link, 'stat')
-    const out = { stat: [q('.cl-bar-step').textContent, q('.cl-bar-prog').hidden] }
+    const out = { stat: [q('.cl-bar-step').textContent, ui.banner.querySelectorAll('.sbar, .cl-bar-prog, .cl-bar-eta').length, ...st()] }
     cloudBusyBar(link, 'read', 60.6 * 1048576)
     c = 700; t.progress(0, 1000); c = 1700; t.progress(200, 1000)
     cloudBusyBar(link, 'read', 60.6 * 1048576, t)
-    out.read = [q('.cl-bar-step').textContent, q('.cl-bar-prog').hidden, q('.cl-bar-eta').textContent, q('.cl-bar-prog .sbar').getAttribute('aria-valuenow'),
-      q('.cl-bar-prog .sbar i').style.width, !!q('[role=status] .cl-bar-eta'), q('.cl-bar-prog').title]
+    out.read = [q('.cl-bar-step').textContent, ui.banner.querySelectorAll('.sbar, .cl-bar-prog, .cl-bar-eta').length, !!q('.cl-bar-stop'), ...st(), ui.status.title.split('\\n')[1]]
     t.stop(); hideBanner()
+    out.after = st()
     return out
   })()`)
-  eq('banner: no bar while checking the file; while downloading the bar and percent · time left outside the live region', bn, {
-    stat: ['파일 정보 확인', true], read: ['최신 내용 내려받기 · 60.6MB', false, '20% · 약 4초 남음', '20', '20%', false, '200 B / 1000 B · 200 B/s'] })
+  eq('banner: only the step and [중단] — the percent, time left and bar are in the status at the top, once', bn, {
+    stat: ['파일 정보 확인', 0, '동기화 중…· Google Drive · notion-private.html', null, true],
+    read: ['최신 내용 내려받기 · 60.6MB', 0, true, '동기화 중… 20% · 약 4초 남음· Google Drive · notion-private.html', '20', true, '200 B / 1000 B · 200 B/s'],
+    after: [(await ev('ui.status.textContent')), null, false] })
+
+  // 상단 바의 작업(busyJob): 알림 대신 상태 표시에 글 · 비율 · 막대. 보기 모드에서도 보이고, 맨 나중 것이 보이며, 끝나면 되돌아간다
+  const bj = await ev(`(() => {
+    const st = () => [ui.status.textContent, ui.status.querySelector('.sbar')?.getAttribute('aria-valuenow') ?? null, ui.status.classList.contains('working'), getComputedStyle(ui.status).display !== 'none']
+    const before = ui.status.textContent, out = {}
+    setMode('view')
+    const a = busyJob('이미지 담는 중…'); out.plain = st()
+    a.count(1, 4); out.count = [...st(), ui.status.title]
+    const b = busyJob('새 버전 9.9.9 받는 중…', { where: 'GitHub' }); out.latest = st()
+    b.stop(); out.back = st()
+    a.say('이미지 담는 중… (2)'); a.count(4, 4); out.full = st()
+    a.stop(); a.stop(); out.done = [ui.status.textContent === before, ...st().slice(1)]
+    out.toast = !!(toastEl && !toastEl.hidden && /담는 중|받는 중/.test(toastEl.textContent)) // 진행 알림은 없다(모드를 바꿀 때의 안내 알림은 따로)
+    setMode('edit')
+    return out
+  })()`)
+  eq('busy job: shown in the status (also in view mode), the latest wins, count → percent and bar, gone when stopped — no toast', bj, {
+    plain: ['이미지 담는 중…', null, true, true], count: ['이미지 담는 중… 25%', '25', true, true, '이미지 담는 중…\n1 / 4'],
+    latest: ['새 버전 9.9.9 받는 중…· GitHub', null, true, true], back: ['이미지 담는 중… 25%', '25', true, true], full: ['이미지 담는 중… (2) 100%', '100', true, true],
+    done: [true, null, false, false], toast: false })
+  const bjp = await ev(`(async () => {
+    const keep = SAVE_PROG.show; SAVE_PROG.show = 0
+    try {
+      const j = busyJob('파일을 이 파일에 담는 중…')
+      j.progress(0, 4000); await new Promise((r) => setTimeout(r, 1300)); j.progress(1000, 4000)
+      await new Promise((r) => setTimeout(r, SAVE_PROG.text + SAVE_PROG.tick * 2)) // 남은 시간은 SAVE_PROG.text마다만 다시 낸다
+      const out = [ui.status.textContent, ui.status.querySelector('.sbar')?.getAttribute('aria-valuenow'), ui.status.title.split('\\n')[1]]
+      j.stop()
+      return out
+    } finally { SAVE_PROG.show = keep }
+  })()`)
+  ok(/^파일을 이 파일에 담는 중… 25% · 약 \d+초 남음$/.test(bjp[0]) && bjp[1] === '25' && /^1000 B \/ [\d.]+ KB · [\d.]+ B\/s$/.test(bjp[2]), 'busy job: byte progress shows percent, time left, bar and the bytes in the tooltip', bjp)
 
   // ==== 2. 로컬 파일: 느린 핸들에 큰 문서 ====
   await ev(`(() => {
@@ -270,15 +305,14 @@ const ETA = /저장 중… \d+% · 약 \d+초 남음/
     window.__resume = cloudResume(false, { auto: true })
     return 1
   })()`)
-  await P.waitForFunction(() => /\d+% · 약 \d+초 남음/.test((document.querySelector('.banner[data-kind="cloud-busy"] .cl-bar-eta') || {}).textContent || ''), null, { timeout: 20000 })
-  const bar = await P.evaluate(() => { const b = document.querySelector('.banner[data-kind="cloud-busy"]'); return { step: b.querySelector('.cl-bar-step').textContent, eta: b.querySelector('.cl-bar-eta').textContent, now: +b.querySelector('.cl-bar-prog .sbar').getAttribute('aria-valuenow'), hidden: b.querySelector('.cl-bar-prog').hidden } })
   const SYNCING = /^동기화 중… \d+% · 약 \d+초 남음/
-  await P.waitForFunction((re) => new RegExp(re).test(document.querySelector('.status').textContent), SYNCING.source)
-  const stR = await P.evaluate(() => { const s = document.querySelector('.status'); return { text: s.textContent, cls: s.className, bar: !!s.querySelector('.sbar'), title: s.title } })
+  await P.waitForFunction((re) => new RegExp(re).test(document.querySelector('.status').textContent), SYNCING.source, { timeout: 20000 })
+  const bar = await P.evaluate(() => { const b = document.querySelector('.banner[data-kind="cloud-busy"]'); return { step: b.querySelector('.cl-bar-step').textContent, bars: b.querySelectorAll('.sbar, [role=progressbar]').length, pct: /\d+%/.test(b.textContent) } })
+  const stR = await P.evaluate(() => { const s = document.querySelector('.status'); return { text: s.textContent, cls: s.className, bar: +(s.querySelector('.sbar')?.getAttribute('aria-valuenow') ?? -1), title: s.title } })
   await P.setViewportSize({ width: 980, height: 600 })
-  await P.locator('.banner[data-kind="cloud-busy"]').screenshot({ path: H.tmp('resume-banner.png') })
-  ok(/^최신 내용 내려받기 · [\d.]+MB$/.test(bar.step) && !bar.hidden && bar.now > 0 && bar.now < 100, 'resume: the banner shows the bar and percent · time left while downloading', bar)
-  ok(SYNCING.test(stR.text) && stR.text.endsWith('· TestCloud · remote.html') && stR.bar && /\bsyncing\b/.test(stR.cls) && /^TestCloud · remote\.html과\(와\) 동기화하는 중입니다\n/.test(stR.title),
+  await P.locator('.main').screenshot({ path: H.tmp('resume-top.png'), clip: { x: 0, y: 0, width: 980 - 260, height: 110 } }).catch(() => P.screenshot({ path: H.tmp('resume-top.png'), clip: { x: 0, y: 0, width: 980, height: 110 } }))
+  eq('resume: the banner says what it does (downloading) but has no bar or percent', [/^최신 내용 내려받기 · [\d.]+MB$/.test(bar.step), bar.bars, bar.pct], [true, 0, false])
+  ok(SYNCING.test(stR.text) && stR.text.endsWith('· TestCloud · remote.html') && stR.bar > 0 && stR.bar < 100 && /\bsyncing\b/.test(stR.cls) && /^TestCloud · remote\.html과\(와\) 동기화하는 중입니다\n/.test(stR.title),
     'resume: the status (top right) says 동기화 중… with the percent, the bar and where', stR)
   eq('resume: connects once the download is done', await P.evaluate(() => window.__ev('window.__resume')), true)
   eq('resume: the banner is gone and the cloud file is attached', await evP(`[bannerKind(), F.handle && F.handle.cloud]`), ['', 'test'])
@@ -318,14 +352,15 @@ const ETA = /저장 중… \d+% · 약 \d+초 남음/
   ok(down.every((s) => !/동기화 중/.test(s.text) && s.banner !== 'sync-retry' && !/\bsyncing\b/.test(s.cls)) && down.some((s) => /연결 끊김/.test(s.text)),
     'retry: while offline the quick failing retries keep 연결 끊김 without flashing 동기화 중… or the banner', down)
   await evP(`window.__down = false`)
-  await P.waitForFunction(() => document.querySelector('.banner[data-kind="sync-retry"] .cl-bar-eta')?.textContent.includes('남음'), null, { timeout: 20000 })
+  await P.waitForFunction((re) => !!document.querySelector('.banner[data-kind="sync-retry"]') && new RegExp(re).test(document.querySelector('.status').textContent), SYNCING.source, { timeout: 20000 })
   await P.locator('.banner[data-kind="sync-retry"]').screenshot({ path: H.tmp('retry-banner.png') })
   await P.locator('.topbar').screenshot({ path: H.tmp('retry-status.png') })
   await P.waitForFunction(() => !window.offidia.status().dirty && !window.__x('F.writing') && !window.__x('F.error'), null, { timeout: 40000 })
   const up = await evP(`window.__seen2.slice(${down.length})`)
   ok(up.some((s) => SYNCING.test(s.text) && s.text.endsWith('· TestCloud · remote.html') && s.bar && /\bsyncing\b/.test(s.cls)), 'retry: the status shows 동기화 중… with the percent, the time left and the bar instead of 연결 끊김', up.map((s) => s.text))
-  ok(up.some((s) => s.banner === 'sync-retry' && /^TestCloud · remote\.html에 다시 연결해 동기화하는 중… 변경 내용 올리기 · [\d.]+MB\d+% · 약 \d+초 남음$/.test(s.band)),
-    'retry: the banner says it is reconnecting and syncing, with the upload size, percent and time left', up.filter((s) => s.banner).map((s) => s.band).slice(0, 4))
+  ok(up.some((s) => s.banner === 'sync-retry' && /^TestCloud · remote\.html에 다시 연결해 동기화하는 중… 변경 내용 올리기 · [\d.]+MB$/.test(s.band)),
+    'retry: the banner says it is reconnecting and syncing, with the upload size', up.filter((s) => s.banner).map((s) => s.band).slice(0, 4))
+  ok(up.every((s) => !/%/.test(s.band)), 'retry: … but no percent in the banner (only in the status)', up.filter((s) => /%/.test(s.band)).slice(0, 2))
   const last = up[up.length - 1] || {}
   ok(/^저장됨/.test(last.text) && !last.banner && !/\bsyncing\b/.test(last.cls), 'retry: afterwards the banner is gone and the status is back to 저장됨', last)
   eq('retry: the upload went through', await evP(`[window.__n > 0, F.stamp && F.stamp.r === window.__rev]`), [true, true])
@@ -341,10 +376,10 @@ const ETA = /저장 중… \d+% · 약 \d+초 남음/
   // 연결 대화상자에서 잇기(cloudConnectFlow — 이어 둔 파일 · 목록에서 고른 파일): 알림 대신 같은 띠에 진행과 [중단], 상태 표시는 "동기화 중…".
   // [중단]하면 받던 것을 끊고 잇지 않는다
   await evP(`(() => { disconnect(false); window.__flow = cloudConnectFlow(cloudLink()); return 1 })()`)
-  await P.waitForFunction(() => /\d+% · 약 \d+초 남음/.test(document.querySelector('.banner[data-kind="cloud-busy"] .cl-bar-eta')?.textContent || ''), null, { timeout: 20000 })
+  await P.waitForFunction((re) => !!document.querySelector('.banner[data-kind="cloud-busy"]') && new RegExp(re).test(document.querySelector('.status').textContent), SYNCING.source, { timeout: 20000 })
   const own = await P.evaluate(() => ({ stop: !!document.querySelector('.banner .cl-bar-stop'), local: !!document.querySelector('.banner .cl-bar-local'), status: document.querySelector('.status').textContent,
     vis: getComputedStyle(document.querySelector('.status')).display !== 'none' }))
-  ok(own.stop && !own.local && /^동기화 중…/.test(own.status) && own.vis, 'connect flow: the banner shows the progress with [중단] only, and the status says 동기화 중…', own)
+  ok(own.stop && !own.local && /^동기화 중…/.test(own.status) && own.vis, 'connect flow: the banner has [중단] only, and the status says 동기화 중… with the progress', own)
   await P.click('.banner .cl-bar-stop')
   eq('connect flow: [중단] stops it without connecting', await P.evaluate(() => window.__ev('window.__flow')), false)
   const stopped = await evP(`({ handle: !!F.handle, banner: bannerKind(), syncing: ui.status.classList.contains('syncing'), toast: toastEl && !toastEl.hidden ? toastEl.textContent : '' })`)

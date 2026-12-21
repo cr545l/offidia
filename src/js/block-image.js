@@ -88,13 +88,15 @@ async function embedRemoteImages(urls, missing = 0) {
   urls = [...new Set(urls.filter((u) => isRemote(u) && !embedding.has(u)))]
   if (!urls.length) return
   urls.forEach((u) => embedding.add(u))
-  toast(tt('이미지 {n}개를 이 파일에 담는 중…', { n: urls.length }), 10000)
-  const got = new Map()
+  // 진행은 상단 바의 상태 표시에: 끝난 개수의 비율(sync-progress.js의 busyJob). 끝난 결과는 아래 알림으로
+  const job = busyJob(tt('이미지 {n}개를 이 파일에 담는 중…', { n: urls.length })), got = new Map()
+  let done = 0
+  job.count(0, urls.length)
   try {
     await Promise.all(urls.map(async (u) => {
-      for (const c of imageCandidates(u)) { const src = await fetchAsAsset(c); if (src) { got.set(u, src); return } }
+      try { for (const c of imageCandidates(u)) { const src = await fetchAsAsset(c); if (src) { got.set(u, src); return } } } finally { job.count(++done, urls.length) }
     }))
-  } finally { urls.forEach((u) => embedding.delete(u)) }
+  } finally { urls.forEach((u) => embedding.delete(u)); job.stop() }
   // 그사이 문서가 바뀌었을 수 있으니 지금 문서에서 같은 주소를 찾아 바꾼다(실행 취소 단계는 만들지 않는다)
   const changed = []
   for (const p of S.doc.pages) for (const b of p.blocks) if (b.type === 'image' && got.has(b.src)) { b.src = got.get(b.src); if (p.id === S.pageId) changed.push(b) }

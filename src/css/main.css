@@ -17,8 +17,11 @@ body.side-hidden .topbar{padding-inline-start:46px}
 .topbar>.tb-btn,.topbar>.mode-btn{flex:none;white-space:nowrap}
 .status.ok .dot{background:var(--ok)}
 .status.busy .dot{background:var(--accent)}
-/* 동기화 중(sync-file.js의 syncingNow): 보기 모드에서도 오른쪽 위에 진행을 보인다 */
-body:not(.editing) .status.edit-only.syncing{display:flex!important}
+/* 동기화 중(sync-file.js의 syncingNow) · 오래 걸리는 일(sync-progress.js의 busyJob): 보기 모드에서도 오른쪽 위에 진행을 보인다 */
+body:not(.editing) .status.edit-only:is(.syncing,.working){display:flex!important}
+/* 그동안 점은 도는 고리다(예전 진행 알림의 돌림표가 여기로 왔다) */
+.status:is(.syncing,.working) .dot{width:10px;height:10px;background:none;border:2px solid var(--line);border-top-color:var(--accent);animation:cl-spin .8s linear infinite}
+@media (prefers-reduced-motion:reduce){.status:is(.syncing,.working) .dot{animation-duration:2.4s}}
 .status.warn .dot,.status.bad .dot{background:var(--warn)}
 .status.bad{color:var(--danger)}
 /* 오래 걸리는 저장의 진행(sync-progress.js): 비율 막대 · 숫자가 바뀌어도 글 폭이 흔들리지 않게 */

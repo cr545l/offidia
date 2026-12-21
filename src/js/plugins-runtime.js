@@ -23,9 +23,8 @@ const PLR = {
   syncQueued: false,
   themeObs: null,
   seq: 0,
-  runs: new Map(), // 실행 번호(또는 'p:'+플러그인 id = 명령 밖의 진행) → { id, cmd, label, btn(도는 상단 단추), anchor(알림 자리), progress, shown, force }
-  busyMsg: '', // 지금 떠 있는 진행 알림의 글
-  busyTick: 0,
+  runs: new Map(), // 실행 번호(또는 'p:'+플러그인 id = 명령 밖의 진행) → { id, cmd, label, btn(도는 상단 단추), anchor(결과 알림 자리), progress, shown }
+  busy: null, // 상단 바에 올린 진행(sync-progress.js의 busyJob) — 돌고 있는 명령의 글
 }
 const PLG_FRAME_H = { min: 24, max: 4000, first: 44, view: 240 }
 
@@ -293,19 +292,19 @@ function plgRunCommand(id, cmd, anchor = null) {
 }
 
 // ---- 실행 중 표시: 명령 · 슬래시가 끝날 때까지 ----
-// 단추는 곧바로 돌고, 0.6초가 넘으면 끝날 때까지 진행 알림이 떠 있다(글은 ui.progress로 바꾼다). 던진 오류는 알림으로 보인다.
-// 다른 알림(ui.toast 등)이 떠 있으면 그것을 덮지 않고, 사라진 뒤에 진행 알림이 다시 뜬다.
-const PLG_BUSY = { button: 120, toast: 600, tick: 400, free: 120000, cap: 600000 }
+// 단추는 곧바로 돌고, 0.6초가 넘으면 끝날 때까지 상단 바의 상태 표시에 진행 글이 보인다(글은 ui.progress로 바꾼다 — 다른 진행과 같은 자리,
+// sync-progress.js의 busyJob). 결과(ui.toast)와 던진 오류는 실행한 자리 밑의 알림으로 보인다.
+const PLG_BUSY = { button: 120, show: 600, free: 120000, cap: 600000 }
 const plgRunOf = (id) => { let run = null; for (const r of PLR.runs.values()) if (r.id === id && !r.free) run = r; return run }
 const plgBusyBtn = (btn, on) => { if (!btn) return; btn.classList.toggle('busy', on); if (on) btn.setAttribute('aria-busy', 'true'); else btn.removeAttribute('aria-busy') }
 function plgRunStart(id, msg, o) {
   const host = PLR.hosts.get(id)
   if (!host || !host.port) { toast(tt('플러그인이 아직 준비되지 않았습니다'), 2800, { anchor: o.anchor }); return }
   if (o.btn) for (const r of PLR.runs.values()) if (r.id === id && r.cmd === o.cmd && r.btn) return // 아직 도는 단추를 또 눌렀다
-  const rid = ++PLR.seq, run = { id, cmd: o.cmd || '', label: o.label || '', btn: o.btn || null, anchor: o.anchor || null, progress: '', shown: false, force: false }
+  const rid = ++PLR.seq, run = { id, cmd: o.cmd || '', label: o.label || '', btn: o.btn || null, anchor: o.anchor || null, progress: '', shown: false }
   PLR.runs.set(rid, run)
   setTimeout(() => { if (PLR.runs.get(rid) === run) plgBusyBtn(run.btn, true) }, PLG_BUSY.button)
-  setTimeout(() => { if (PLR.runs.get(rid) === run) { run.shown = true; plgBusyRender() } }, PLG_BUSY.toast)
+  setTimeout(() => { if (PLR.runs.get(rid) === run) { run.shown = true; plgBusyRender() } }, PLG_BUSY.show)
   setTimeout(() => { if (PLR.runs.get(rid) === run) plgRunDone(rid) }, PLG_BUSY.cap) // 끝을 알리지 않는 명령: 10분 뒤에는 표시를 걷는다
   plgPost(host.port, { ...msg, rid })
 }
@@ -321,29 +320,23 @@ function plgRunDone(rid, m) {
   }
 }
 function plgRunsEnd(id) { for (const [rid, r] of [...PLR.runs]) if (r.id === id) plgRunDone(rid) }
-/** 가장 늦게 시작해 0.6초를 넘긴 실행의 진행 알림을 띄우거나, 남은 것이 없으면 걷는다 */
+/** 가장 늦게 시작해 0.6초를 넘긴 실행의 진행 글을 상단 바에 올리거나, 남은 것이 없으면 걷는다 */
 function plgBusyRender() {
   let run = null
   for (const r of PLR.runs.values()) if (r.shown) run = r
-  const el = toastEl, on = !!(el && !el.hidden && !el.classList.contains('mo-leaving'))
-  const mine = on && el.classList.contains('toast-busy') && el.textContent === PLR.busyMsg
-  if (!run) { if (mine) hideToast(); PLR.busyMsg = ''; clearInterval(PLR.busyTick); PLR.busyTick = 0; return }
-  if (!PLR.busyTick) PLR.busyTick = setInterval(plgBusyRender, PLG_BUSY.tick)
+  if (!run) { if (PLR.busy) { PLR.busy.stop(); PLR.busy = null } return }
   const rec = plgById(run.id), msg = (rec ? rec.manifest.name : run.id) + ': ' + (run.progress || run.label + '…')
-  if (on && !mine && !run.force) return
-  run.force = false
-  if (mine && msg === PLR.busyMsg) return
-  PLR.busyMsg = msg
-  toast(msg, 600000, { busy: true, anchor: run.anchor })
+  if (PLR.busy) PLR.busy.say(msg)
+  else PLR.busy = busyJob(msg)
 }
 /** ui.progress(글): 지금 도는 명령의 진행 글(빈 글이면 기본 글로). 명령 밖(블록 · 패널의 단추 등)에서는 ui.progress()로 걷거나 2분 뒤 걷힌다 */
 function plgProgress(id, text) {
   const run = plgRunOf(id)
-  if (run) { run.progress = text; run.shown = true; run.force = true; plgBusyRender(); return }
+  if (run) { run.progress = text; run.shown = true; plgBusyRender(); return }
   const key = 'p:' + id, old = PLR.runs.get(key)
   if (old) clearTimeout(old.timer)
   if (!text) { if (old) plgRunDone(key); return }
-  const free = { id, cmd: '', label: '', btn: null, anchor: null, progress: text, shown: true, force: true, free: true }
+  const free = { id, cmd: '', label: '', btn: null, anchor: null, progress: text, shown: true, free: true }
   free.timer = setTimeout(() => { if (PLR.runs.get(key) === free) plgRunDone(key) }, PLG_BUSY.free)
   PLR.runs.delete(key); PLR.runs.set(key, free)
   plgBusyRender()

@@ -2668,7 +2668,6 @@ I18N.es = {
   '{n}초': '{n} s',
   '{m}분 {s}초': '{m} min {s} s',
   '{n}분': '{n} min',
-  '{target}에서 내려받는 중…': 'Descargando desde {target}…',
 
   // sync-connect.js
   '쓰기 권한 허용': 'Permitir acceso de escritura',
@@ -3010,6 +3009,8 @@ I18N.es = {
   '선택 창에서 지금 열려 있는 이 파일을 고르세요.': 'En el selector de archivos, elige este archivo que tienes abierto.',
   '{name}에 들어 있던 문서(“{title}”) 대신 지금 문서가 들어갑니다. 그 파일의 내용은 되돌릴 수 없습니다.': 'El documento actual reemplaza al documento de {name} (“{title}”). El contenido del archivo no se puede restaurar.',
   '새 버전 {version} 받는 중…': 'Descargando la versión {version}…',
+  '새 버전 사본을 만드는 중…': 'Preparando una copia con la versión nueva…',
+  '새 버전 {version} 적용 중…': 'Aplicando la versión {version}…',
   '{name}: {error}': '{name}: {error}',
   '고른 파일로 업데이트': 'Actualizar desde el archivo elegido',
   '같거나 낮은 버전입니다': 'Versión igual o anterior',

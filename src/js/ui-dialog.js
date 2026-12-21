@@ -20,12 +20,12 @@ function modal({ title, body, actions = [{ label: tt('확인'), value: true, pri
   })
 }
 let toastEl = null, toastTimer = 0
-/** o.busy: 앞에 도는 표시(일이 끝날 때까지 떠 있는 진행 알림). o.anchor: 화면 아래가 아니라 그 요소 바로 밑에 띄운다(누른 단추의 결과) */
+/** 알림: 한 일의 결과 · 안내. 진행(…하는 중 · 비율)은 알림이 아니라 상단 바의 상태 표시에 보인다(sync-progress.js의 busyJob).
+ *  o.anchor: 화면 아래가 아니라 그 요소 바로 밑에 띄운다(누른 단추의 결과) */
 function toast(msg, ms = 2800, o = {}) {
   if (!toastEl) { toastEl = h('div', { class: 'toast', role: 'status' }); document.body.append(toastEl) }
   toastEl.textContent = msg
   toastEl.classList.remove('mo-leaving')
-  toastEl.classList.toggle('toast-busy', !!o.busy)
   if (!toastEl.hidden) moBump(toastEl) // 떠 있는 알림에 새 글: 살짝 다시 튄다
   toastEl.hidden = false
   toastPlace(o.anchor)
@@ -43,13 +43,6 @@ function toastPlace(anchor) {
   const w = toastEl.offsetWidth
   toastEl.style.right = Math.round(Math.max(8, Math.min(vw - w - 8, vw - (r.left + r.width / 2) - w / 2))) + 'px'
   toastEl.style.top = Math.round(r.bottom + 8) + 'px'
-}
-/** 떠 있는 알림의 글만 바꾸고 시간을 늘린다(진행처럼 자주 바꿀 때 — 튀지 않게). 닫혀 있으면 새로 띄운다 */
-function toastUpdate(msg, ms = 2800) {
-  if (!toastEl || toastEl.hidden || toastEl.classList.contains('mo-leaving') || toastEl.matches('.toast-busy,.toast-at')) { toast(msg, ms); return }
-  if (toastEl.textContent !== msg) toastEl.textContent = msg
-  clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => moHide(toastEl), ms)
 }
 function hideToast() { clearTimeout(toastTimer); if (toastEl && !toastEl.hidden) moHide(toastEl) }
 function copyText(text, msg) {

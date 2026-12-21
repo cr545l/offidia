@@ -12,6 +12,8 @@
 // · 받기: 릴리즈 첨부 파일(release-assets.githubusercontent.com)은 CORS 헤더가 없어 페이지에서 읽을 수 없다.
 //   그래서 Publish(tools/release.mjs)는 빌드한 offidia.html 을 넣은 릴리즈 커밋에 태그를 달고, 앱은 그 태그의 파일을
 //   raw.githubusercontent.com(CORS 열림)에서 받는다. 받은 글이 offidia 앱인지, APP_VERSION 이 릴리즈 버전과 같은지 확인한다.
+//   확인 · 받기 · 적용(쓰기) · 다시 열기의 진행은 알림이 아니라 상단 바의 상태 표시에 보인다(sync-progress.js의 busyJob — 보기 모드에서도).
+//   받은 비율의 전체는 릴리즈에 첨부한 offidia.html 의 크기(info.size)다.
 // · 바꾸기: 받은 새 앱(시작 문서가 든 배포본)의 문서 블록과 <title>만 지금 문서로 바꿔(docOut — 큰 문서는 자산 블록도) 파일 전체를 쓴다.
 //   단추는 [취소] [새 버전 사본 다운로드] [적용]이다. [적용](기본 단추)은 이 문서의 파일을 그 자리에서 바꾼다(updApplyTarget).
 //   - 로컬 파일에 연결돼 있으면 그 파일에 쓴다. 그 파일이 이 페이지면 다시 열어 새 앱으로 띄운다.
@@ -96,8 +98,11 @@ function updCheck({ manual = false } = {}) {
     let info = { at: Date.now(), none: true } // 404: 아직 릴리즈가 없다
     const tag = isObj(j) ? str(j.tag_name).trim() : ''
     if (verParse(tag)) {
+      // size: 첨부한 offidia.html 의 크기(태그의 파일과 같다). 받는 진행의 전체로 쓴다 — raw 응답은 압축돼 와서 Content-Length 가 작다
+      const asset = Array.isArray(j.assets) ? j.assets.find((a) => isObj(a) && a.name === 'offidia.html') : null
       info = { at: Date.now(), tag, version: tag.replace(/^v/, ''), name: str(j.name), notes: str(j.body).slice(0, 20000),
-        url: /^https:\/\/github\.com\//.test(str(j.html_url)) ? j.html_url : UPDATE_PAGE, published: str(j.published_at) }
+        url: /^https:\/\/github\.com\//.test(str(j.html_url)) ? j.html_url : UPDATE_PAGE, published: str(j.published_at),
+        size: asset && +asset.size > 0 ? +asset.size : 0 }
     }
     updSave(info)
     return info
@@ -107,10 +112,9 @@ function updCheck({ manual = false } = {}) {
 function updSave(info) { UPD.info = info; lsSet(UPDATE_KEY, info); renderUpdateBadge() }
 /** 설정 창 › 업데이트 확인 */
 async function updManualCheck() {
-  toast(tt('새 버전을 확인하는 중…'), 20000)
+  const job = busyJob(tt('새 버전을 확인하는 중…')) // 상단 바의 상태 표시(sync-progress.js)
   let err = null
-  try { await updCheck({ manual: true }) } catch (e) { err = e }
-  hideToast()
+  try { await updCheck({ manual: true }) } catch (e) { err = e } finally { job.stop() }
   updSchedule()
   return openUpdateDialog(err)
 }
@@ -208,16 +212,21 @@ function updCheckHtml(html, want) {
   if (want && v !== want) throw updError('InvalidFile', tt('받은 파일의 버전({got})이 릴리즈({want})와 다릅니다', { got: v, want }))
   return v
 }
-async function updFetch(info) {
-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 90000)
+/** 릴리즈의 offidia.html 을 받는다. job: 상단 바의 진행(busyJob) — 받은 비율 · 남은 시간. 전체는 첨부 파일 크기(info.size), 모르면 Content-Length.
+ *  시간 제한(90초)은 마지막으로 받은 조각부터 잰다: 느린 연결에서도 받는 동안에는 끊지 않는다 */
+async function updFetch(info, job = null) {
+  const ctl = new AbortController()
+  let timer = 0
+  const arm = () => { clearTimeout(timer); timer = setTimeout(() => ctl.abort(), 90000) }
+  const netErr = () => updError('NetworkError', ctl.signal.aborted ? tt('내려받기가 너무 오래 걸립니다') : tt('GitHub에 연결할 수 없습니다(오프라인?)'))
+  arm()
   try {
     let r
-    try { r = await fetch(updateRawUrl(info.tag), { cache: 'no-store', signal: ctl.signal }) } catch {
-      throw updError('NetworkError', ctl.signal.aborted ? tt('내려받기가 너무 오래 걸립니다') : tt('GitHub에 연결할 수 없습니다(오프라인?)'))
-    }
+    try { r = await fetch(updateRawUrl(info.tag), { cache: 'no-store', signal: ctl.signal }) } catch { throw netErr() }
     if (r.status === 404) throw updError('NotFoundError', tt('릴리즈 {tag}에 offidia.html이 없습니다. Publish 커맨드로 올린 릴리즈인지 확인하세요.', { tag: info.tag }))
     if (!r.ok) throw updError('HttpError', tt('새 버전을 받지 못했습니다 ({status})', { status: r.status }))
-    const html = await r.text()
+    let html
+    try { html = await readBody(r, { total: +info.size || 0, progress: (got, total) => { if (job) job.progress(got, total) }, alive: arm }) } catch { throw netErr() }
     updCheckHtml(html, info.version)
     return html
   } finally { clearTimeout(timer) }
@@ -276,12 +285,11 @@ async function updFromRelease(info, how) {
   const target = how === 'apply' ? await updApplyTarget() : 'download'
   if (!target || UPD.busy) return
   UPD.busy = true
+  // 진행은 상단 바의 상태 표시에: 받은 비율 · 남은 시간 → 적용(쓰기) 비율 → 다시 엽니다(sync-progress.js의 busyJob)
+  const job = busyJob(tt('새 버전 {version} 받는 중…', { version: info.version }))
   let html
-  try {
-    toast(tt('새 버전 {version} 받는 중…', { version: info.version }), 90000)
-    html = await updFetch(info)
-  } catch (err) { UPD.busy = false; hideToast(); return updFailed(err) }
-  return updInstall(html, info.version, target)
+  try { html = await updFetch(info, job) } catch (err) { UPD.busy = false; job.stop(); return updFailed(err) }
+  return updInstall(html, info.version, target, job)
 }
 /** 릴리즈 페이지에서 내려받아 둔 offidia.html 을 골라 업데이트한다. 클릭 안에서 불러야 한다(파일 고르기 창) */
 function updFromFile() {
@@ -310,37 +318,48 @@ function updFromFile() {
 
 // ---- 바꾸기 ----
 /** 새 앱(html)에 지금 문서를 담아 target(updApplyTarget이 정한 핸들)에 쓰거나, target이 'download'면 내려받는다. UPD.busy 를 켠 채로 부르고, 여기서 끈다.
- *  target을 주지 않으면 예전과 같다: 연결된 파일(로컬 · WebDAV)이 있으면 거기에 쓰고, 없으면 내려받는다 */
-async function updInstall(html, version, target = updMode() === 'file' ? F.handle : 'download') {
+ *  target을 주지 않으면 예전과 같다: 연결된 파일(로컬 · WebDAV)이 있으면 거기에 쓰고, 없으면 내려받는다.
+ *  job: 상단 바의 진행(busyJob — 받는 동안 쓰던 것). 없으면 새로 올린다. 끝나면 걷는다(다시 열 때는 열릴 때까지 둔다) */
+async function updInstall(html, version, target = updMode() === 'file' ? F.handle : 'download', job = null) {
+  if (!job) job = busyJob('')
+  let reloading = false
   try {
     if (target === 'download') {
-      hideToast()
+      job.say(tt('새 버전 사본을 만드는 중…'))
       downloadHtml(await docOutData(docOut(html, S.doc)))
+      job.stop()
       await modal({ title: tt('새 버전 사본을 내려받았습니다'), body: h('div', null,
         h('p', null, tt('내려받은 파일에 지금 문서와 새 버전({version}) 앱이 함께 들어 있습니다.', { version })),
         h('p', null, S.detached ? tt('내려받은 파일을 열어 새 문서를 이어서 쓰세요.') : tt('지금 열려 있는 파일을 내려받은 파일로 바꾼 뒤 그 파일을 여세요.'))) })
       return
     }
-    const handle = target
-    if (handle === F.handle) await updWrite(html)
-    else await updWriteTo(handle, html) // 클라우드에 연결된 채로 고른 로컬 파일
+    const handle = target, onProgress = (sent, total) => job.progress(sent, total) // 쓰는 비율(큰 문서 — 작으면 한 번에 써서 모른다)
+    job.say(tt('새 버전 {version} 적용 중…', { version }))
+    if (handle === F.handle) await updWrite(html, onProgress)
+    else await updWriteTo(handle, html, onProgress) // 클라우드에 연결된 채로 고른 로컬 파일
     // 이 페이지 자신의 파일에 썼으면 다시 열어 새 앱을 띄운다(서버의 파일은 언제나 이 페이지의 주소다). 새 문서가 쓰는 파일은 이 페이지의 파일이 아니다
     if (!S.detached && !handle.davTarget && (handle.dav || (handle.name === FILE_NAME && location.protocol === 'file:'))) {
-      toast(tt('새 버전({version})으로 다시 엽니다…', { version }), 10000)
+      job.count(0, 0)
+      job.say(tt('새 버전({version})으로 다시 엽니다…', { version }))
+      reloading = true
       if (dirty()) draftPut() // 쓰는 사이 들어온 변경: 다시 열면 복구를 묻는다
       S.reloading = true // 떠나기 확인(beforeunload)을 건너뛴다
       location.reload()
     } else {
-      hideToast()
+      job.stop()
       await modal({ title: tt('새 버전으로 바꿨습니다'), body: tt('{name}을(를) 새 버전({version})으로 바꿨습니다. 그 파일을 다시 열면 새 버전이 실행됩니다.', { name: handle.name, version }) })
     }
   } catch (err) {
-    hideToast()
+    job.stop()
     void updFailed(err)
-  } finally { UPD.busy = false }
+  } finally {
+    UPD.busy = false
+    if (!reloading) job.stop()
+  }
 }
-/** 연결된 로컬 파일(또는 서버의 이 파일) 전체를 새 앱 + 지금 문서로 쓴다. 저장 엔진(sync-file.js)과 같은 줄(diskTask)에 서서 같은 규칙을 따른다 */
-async function updWrite(html) {
+/** 연결된 로컬 파일(또는 서버의 이 파일) 전체를 새 앱 + 지금 문서로 쓴다. 저장 엔진(sync-file.js)과 같은 줄(diskTask)에 서서 같은 규칙을 따른다.
+ *  onProgress(쓴 바이트, 전체): 쓰는 진행(sync-progress.js — 서버는 올린 바이트, 로컬 파일은 큰 데이터를 나눠 쓰며 센다) */
+async function updWrite(html, onProgress) {
   endRun()
   if (dirty()) await flush()
   return diskTask(async () => {
@@ -351,11 +370,11 @@ async function updWrite(html) {
     const rev = S.rev, o = docOut(html, S.doc), out = await docOutData(o) // 큰 문서는 Blob(core-fileformat.js)
     let after
     if (handle.save) { // 서버: "마지막으로 본 버전일 때만" 쓴다(sync-dav.js)
-      try { after = await handle.save(out, F.stamp) } catch (err) { throw err && err.name === 'ConflictError' ? changed() : err }
+      try { after = await handle.save(out, F.stamp, onProgress) } catch (err) { throw err && err.name === 'ConflictError' ? changed() : err }
     } else {
       if (!sameStamp(F.stamp, await handle.getFile())) throw changed()
       const w = await handle.createWritable()
-      try { await w.write(out) } catch (err) { try { await w.abort() } catch { /* 무시 */ } throw err }
+      try { await writeChunked(w, out, onProgress) } catch (err) { try { await w.abort() } catch { /* 무시 */ } throw err }
       await w.close()
       after = await handle.getFile()
     }
@@ -373,12 +392,12 @@ async function updWrite(html) {
 }
 /** 연결되지 않은 파일(클라우드에 연결된 채 [적용]으로 고른 로컬 파일) 전체를 새 앱 + 지금 문서로 쓴다. 저장 대상은 바꾸지 않는다.
  *  밀린 변경은 먼저 클라우드에 올린다: 다시 열어 클라우드에 이을 때 클라우드 쪽이 이 파일보다 옛것이 되지 않게 */
-async function updWriteTo(handle, html) {
+async function updWriteTo(handle, html, onProgress) {
   endRun()
   if (dirty()) await flush()
   const out = await docOutData(docOut(html, S.doc))
   const w = await handle.createWritable()
-  try { await w.write(out) } catch (err) { try { await w.abort() } catch { /* 무시 */ } throw err }
+  try { await writeChunked(w, out, onProgress) } catch (err) { try { await w.abort() } catch { /* 무시 */ } throw err }
   await w.close()
 }
 async function updFailed(err) {
