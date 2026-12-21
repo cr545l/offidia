@@ -1,7 +1,7 @@
 'use strict'
 
 window.offidiaMobile = (() => {
-  const { App, Filesystem, Preferences, CapacitorHttp, OffidiaCredentials } = window.Capacitor.Plugins
+  const { App, Filesystem, Preferences, CapacitorHttp, OffidiaCredentials, OffidiaUpdate } = window.Capacitor.Plugins
   const storage = { directory: 'DATA', encoding: 'utf8' }
   const indexKey = 'offidia-library'
   let state = { documents: [], active: null, settings: {}, auto: true }
@@ -280,6 +280,17 @@ window.offidiaMobile = (() => {
 
   return {
     prepare,
+    // App updates for src/js/app-update.js (native side: OffidiaUpdate.java). The editor is bundled, so an update installs a newer app.
+    // source(): 'play' when Google Play installed the app, else 'apk' · check(): asks Play { available, inProgress, versionCode }
+    // start(): saves the open document, then runs Play's in-app update ('ok' · 'canceled' · 'failed', or 'store' when it opened the Play Store page)
+    update: {
+      source: async () => (await OffidiaUpdate.source()).source,
+      check: () => OffidiaUpdate.check(),
+      async start() {
+        await window.offidiaMobile.finishSave()
+        return (await OffidiaUpdate.start()).result
+      },
+    },
     storageStatus: () => active()?.pending ? 'pending' : 'saved',
     async enterEdit() {
       const doc = renderer.current()

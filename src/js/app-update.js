@@ -26,8 +26,9 @@
 //     처음 올린 버전에 머문다. 그때 못 바꿨거나 다른 길로 업데이트했으면, 새 앱으로 열어 클라우드 · WebDAV 주소에 이을 때 바꾼다(updRaiseRemote).
 //   - 받지 못하면 릴리즈 페이지에서 내려받은 offidia.html 을 골라(새 버전 파일 직접 고르기…) 같은 방법으로 바꾼다.
 //     새 버전이 있을 때는 이 길을 단추 줄이 아니라 아래 안내 줄의 링크로 둔다([적용]과 같은 일로 보이지 않게).
+// · Android 앱(mobile/): 편집기가 APK 안에 들어 있어 바꿀 HTML 파일이 없다. 앱의 업데이트는 새 앱을 설치하는 일이다(아래 "Android 앱").
 const UPDATE_REPO = 'cr545l/offidia' // GitHub 저장소(소유자/이름). Publish 도 이 줄을 읽어 릴리즈할 곳을 정한다
-const UPDATE_KEY = 'offidia:update:' + UPDATE_REPO // 마지막 확인 { at, tag, version, name, notes, url, published } · 릴리즈가 없으면 { at, none: true }
+const UPDATE_KEY = 'offidia:update:' + UPDATE_REPO // 마지막 확인 { at, tag, version, name, notes, url, published, size, apk } · 릴리즈가 없으면 { at, none: true }
 const UPDATE_AUTO_KEY = 'offidia:update-auto' // true | false. 없으면 켜짐(자동화 브라우저는 꺼짐)
 const UPDATE_EVERY = 12 * 3600e3 // 자동 확인 간격
 const UPDATE_RETRY = 30 * 60e3 // 확인이 네트워크에서 실패했을 때 다시 해 보기까지
@@ -35,7 +36,9 @@ const UPDATE_FRESH = 5 * 60e3 // 업데이트 대화상자를 열 때 이보다 
 const UPDATE_API = 'https://api.github.com/repos/' + UPDATE_REPO + '/releases/latest'
 const UPDATE_PAGE = 'https://github.com/' + UPDATE_REPO + '/releases'
 const updateRawUrl = (tag) => 'https://raw.githubusercontent.com/' + UPDATE_REPO + '/' + encodeURIComponent(tag) + '/offidia.html'
-const UPD = { info: null, checking: null, timer: 0, tried: 0, busy: false, refreshing: false }
+const UPDATE_APK = 'offidia.apk' // Publish(tools/release.mjs)가 릴리즈에 함께 올리는 Android 앱
+// app: Android 앱이면 { source: 'play' | 'apk', check, start }(updAppInit) · play: 마지막 Play 확인 { at, available, code }
+const UPD = { info: null, checking: null, timer: 0, tried: 0, busy: false, refreshing: false, app: null, appReady: null, play: null }
 
 // ---- 버전 ----
 /** '1.2.3' · 'v1.2.3-beta.1' → { n: [1, 2, 3], pre: 'beta.1' }. 모르는 모양이면 null */
@@ -52,8 +55,12 @@ function verCmp(a, b) {
   if (!x.pre || !y.pre) return x.pre ? -1 : 1 // 사전 릴리즈(1.5.0-beta)는 정식(1.5.0)보다 앞
   return x.pre > y.pre ? 1 : -1
 }
-/** 알고 있는 새 버전 정보(없으면 null) */
-const updAvailable = () => { const i = UPD.info; return isObj(i) && !i.none && verCmp(i.version, APP_VERSION) > 0 ? i : null }
+/** 알고 있는 새 버전 정보(없으면 null). Play 스토어에서 설치한 Android 앱은 Play 가 새 버전이 있다고 할 때만(updPlayAvailable) */
+const updAvailable = () => {
+  if (updPlay()) return updPlayAvailable()
+  if (!UPD.app && window.offidiaMobile && window.offidiaMobile.update) return null // Android 앱: 어디서 설치했는지 알기 전(updAppInit)
+  const i = UPD.info; return isObj(i) && !i.none && verCmp(i.version, APP_VERSION) > 0 ? i : null
+}
 const updAutoOn = () => { const v = lsGet(UPDATE_AUTO_KEY, null); return v == null ? !navigator.webdriver : !!v }
 function updError(name, message) { const e = new Error(message); e.name = name; return e }
 
@@ -63,6 +70,7 @@ function updInit() {
   UPD.info = isObj(saved) ? saved : null
   renderUpdateBadge()
   updSchedule()
+  if (window.offidiaMobile && window.offidiaMobile.update) UPD.appReady = updAppInit(window.offidiaMobile.update)
   // 같은 저장소를 쓰는 다른 창(다른 offidia 파일)이 확인한 결과도 배지에 반영한다
   addEventListener('storage', (e) => {
     if (e.key !== UPDATE_KEY) return
@@ -79,6 +87,7 @@ function updSchedule() {
   UPD.timer = setTimeout(() => {
     const last = (UPD.info && +UPD.info.at) || 0
     if (Date.now() - last < UPDATE_EVERY - 1000 || navigator.onLine === false) { UPD.tried = Date.now(); updSchedule(); return } // 다른 창이 이미 확인했거나 오프라인
+    if (updPlay()) updPlayCheck().catch(() => { /* 조용히: 다음 차례에 다시 */ })
     updCheck().catch(() => { /* 자동 확인의 실패는 조용히: 다음 차례에 다시 */ }).finally(updSchedule)
   }, wait)
 }
@@ -105,9 +114,11 @@ function updCheck({ manual = false } = {}) {
     if (verParse(tag)) {
       // size: 첨부한 offidia.html 의 크기(태그의 파일과 같다). 받는 진행의 전체로 쓴다 — raw 응답은 압축돼 와서 Content-Length 가 작다
       const asset = Array.isArray(j.assets) ? j.assets.find((a) => isObj(a) && a.name === 'offidia.html') : null
+      const apk = Array.isArray(j.assets) ? j.assets.find((a) => isObj(a) && a.name === UPDATE_APK) : null
       info = { at: Date.now(), tag, version: tag.replace(/^v/, ''), name: str(j.name), notes: str(j.body).slice(0, 20000),
         url: /^https:\/\/github\.com\//.test(str(j.html_url)) ? j.html_url : UPDATE_PAGE, published: str(j.published_at),
-        size: asset && +asset.size > 0 ? +asset.size : 0 }
+        size: asset && +asset.size > 0 ? +asset.size : 0,
+        apk: apk && /^https:\/\/github\.com\//.test(str(apk.browser_download_url)) ? apk.browser_download_url : '' } // Android 앱이 받을 APK(없으면 '')
     }
     updSave(info)
     return info
@@ -115,23 +126,33 @@ function updCheck({ manual = false } = {}) {
   return UPD.checking
 }
 function updSave(info) { UPD.info = info; lsSet(UPDATE_KEY, info); renderUpdateBadge() }
+/** 사람이 누른 확인(updManualCheck · updRefresh): GitHub 에 묻고, Play 에서 설치한 Android 앱이면 Play 에도 묻는다. 실패하면 던진다 */
+async function updAsk() {
+  let err = null
+  try { await updCheck({ manual: true }) } catch (e) { err = e }
+  if (updPlay()) { // Play 에서 설치한 앱은 Play 의 답이 기준이다(GitHub 확인의 실패는 노트를 못 받을 뿐)
+    err = null
+    try { await updPlayCheck() } catch (e) { err = updError('PlayError', tt('Google Play에 묻지 못했습니다: {error}', { error: (e && e.message) || String(e) })) }
+  }
+  if (err) throw err
+}
 /** 설정 창 › 업데이트 확인 */
 async function updManualCheck() {
   const job = busyJob(tt('새 버전을 확인하는 중…')) // 상단 바의 상태 표시(sync-progress.js)
   let err = null
-  try { await updCheck({ manual: true }) } catch (e) { err = e } finally { job.stop() }
+  try { await updAsk() } catch (e) { err = e } finally { job.stop() }
   updSchedule()
   return openUpdateDialog(err)
 }
 /** 업데이트 대화상자를 열기 전: 저장된 확인이 UPDATE_FRESH 넘게 지났으면 다시 묻는다. 실패하면 조용히 알던 결과를 쓴다(오프라인 · 요청 한도).
  *  이미 묻는 중(대화상자를 여는 중)이면 false: 배지를 두 번 눌러도 대화상자는 하나다 */
 async function updRefresh() {
-  const at = (UPD.info && +UPD.info.at) || 0
+  const last = updPlay() ? UPD.play : UPD.info, at = (last && +last.at) || 0 // Play 에서 설치한 앱은 Play 확인이 기준
   if (Date.now() - at < UPDATE_FRESH) return true
   if (UPD.refreshing) return false
   UPD.refreshing = true
   const job = busyJob(tt('새 버전을 확인하는 중…')) // 상단 바의 상태 표시(sync-progress.js)
-  try { await updCheck({ manual: true }) } catch { /* 알던 결과로 연다 */ } finally { UPD.refreshing = false; job.stop() }
+  try { await updAsk() } catch { /* 알던 결과로 연다 */ } finally { UPD.refreshing = false; job.stop() }
   updSchedule()
   return true
 }
@@ -191,7 +212,9 @@ const updDate = (iso) => { const d = iso ? new Date(iso) : null; return d && !is
 /** 업데이트 대화상자. 새 버전이 있으면 릴리즈 노트와 [새 버전 사본 다운로드] [적용], 없으면 지금 버전과 확인 결과. err: 방금 확인이 실패한 까닭.
  *  방금 확인한 것이 아니면(err 없음) 오래된 확인을 먼저 새로 한다(updRefresh) */
 async function openUpdateDialog(err = null) {
+  if (UPD.appReady) await UPD.appReady
   if (!err && !(await updRefresh())) return
+  if (UPD.app) return updAppDialog(err)
   const i = updAvailable(), mode = updMode(), last = UPD.info
   const auto = h('input', { type: 'checkbox' })
   auto.checked = updAutoOn()
@@ -468,4 +491,83 @@ async function updFailed(err) {
   actions: [{ label: tt('닫기'), value: null }, { label: tt('릴리즈 페이지 열기'), value: 'page' }, { label: tt('새 버전 파일 직접 고르기…'), value: 'file', primary: true }] })
   if (v === 'page') window.open((UPD.info && UPD.info.url) || UPDATE_PAGE, '_blank', 'noopener')
   if (v === 'file') updFromFile()
+}
+
+// ---- Android 앱 ----
+// Android 앱(mobile/)은 편집기를 APK 안에 담는다. 받은 offidia.html 로 바꿀 파일이 없으므로 위의 [적용] · [새 버전 사본 다운로드] ·
+// 새 버전 파일 직접 고르기는 쓰지 않는다. 업데이트는 새 앱을 설치하는 일이고, 어디서 설치한 앱인지에 따라 길이 다르다.
+// mobile/viewer.js 가 window.offidiaMobile.update 로 네이티브 쪽(OffidiaUpdate.java)을 건넨다.
+// · 'play'(Google Play 에서 설치): Play 의 앱 내 업데이트로 묻고(check) 바꾼다(start — 문서를 저장한 뒤 Play 가 받아 설치하고 앱을 다시 띄운다).
+//   배지는 Play 에 새 버전이 있을 때만 뜬다: GitHub 릴리즈가 먼저 올라와도 Play 에 아직 없으면 받을 수 없다.
+//   Play 정책상 Play 로 설치한 앱은 다른 곳의 APK 로 스스로를 바꾸게 하지 않는다(APK 단추를 두지 않는다).
+// · 'apk'(GitHub 릴리즈의 APK · 개발 빌드): GitHub 확인은 데스크톱과 같고, [APK 내려받기]가 그 릴리즈의 offidia.apk 를 브라우저로 연다.
+//   설치는 Android 가 묻는다. 서명이 다른 앱(예: Play 에서 설치한 앱) 위에는 설치되지 않는다.
+// 버전: 앱의 versionCode 는 리비전 수, versionName 은 APP_VERSION 이다(mobile/android/app/build.gradle). Play 는 versionCode 만 알려 준다.
+const updPlay = () => !!UPD.app && UPD.app.source === 'play'
+async function updAppInit(app) {
+  let source = 'apk'
+  try { source = (await app.source()) === 'play' ? 'play' : 'apk' } catch { /* 모르면 GitHub 길로 */ }
+  UPD.app = { source, check: app.check, start: app.start }
+  renderUpdateBadge()
+  if (source === 'play' && updAutoOn()) updPlayCheck().catch(() => { /* 조용히: 다음 차례에 다시 */ })
+}
+/** Play 에 새 버전이 있는지 묻는다(UPD.play). 실패하면 던진다 */
+async function updPlayCheck() {
+  const r = await UPD.app.check()
+  UPD.play = { at: Date.now(), available: !!(r && (r.available || r.inProgress)), code: (r && +r.versionCode) || 0 }
+  renderUpdateBadge()
+  return UPD.play
+}
+/** Play 에 있는 새 버전. GitHub 에서 알던 릴리즈가 같은 versionCode(리비전 수)면 그 노트를 쓰고, 아니면 버전 번호만 맞춰 만든다 */
+function updPlayAvailable() {
+  const p = UPD.play, i = UPD.info
+  if (!p || !p.available) return null
+  const known = isObj(i) && !i.none && verParse(i.version)
+  if (known && known.n[2] === p.code) return i
+  const cur = verParse(APP_VERSION)
+  return { version: cur && p.code > 0 ? cur.n[0] + '.' + cur.n[1] + '.' + p.code : '', notes: '', url: UPDATE_PAGE, published: '' }
+}
+/** Android 앱의 업데이트 대화상자. err: 방금 확인이 실패한 까닭 */
+async function updAppDialog(err = null) {
+  const play = updPlay(), i = updAvailable(), last = UPD.info
+  const auto = h('input', { type: 'checkbox' })
+  auto.checked = updAutoOn()
+  auto.addEventListener('change', () => { lsSet(UPDATE_AUTO_KEY, auto.checked); updSchedule() })
+  const parts = []
+  if (i) {
+    const date = updDate(i.published)
+    if (i.version) parts.push(h('p', null, tt('지금 버전 {current} → 새 버전 {version}', { current: APP_VERSION, version: i.version }) + (date ? ' · ' + date : '')))
+    if (str(i.notes).trim()) parts.push(updNotesEl(i.notes))
+    parts.push(h('p', { class: 'x-note' }, play ? tt('Google Play에서 새 버전을 받아 앱을 바꿉니다. 기기에 저장된 문서는 그대로 남습니다.')
+      : i.apk ? tt('새 버전 APK를 내려받습니다. 내려받은 파일을 열어 설치하면 앱이 바뀌고, 기기에 저장된 문서는 그대로 남습니다.')
+        : tt('이 릴리즈에는 Android 앱(APK)이 없습니다. 릴리즈 페이지에서 확인하세요.')))
+  } else {
+    parts.push(h('p', null, err ? tt('업데이트를 확인하지 못했습니다: {error}', { error: err.message })
+      : !play && last && last.none ? tt('아직 올라온 릴리즈가 없습니다.') : tt('최신 버전을 쓰고 있습니다.')))
+    const gh = play && !err && isObj(last) && !last.none && verCmp(last.version, APP_VERSION) > 0 ? last : null // GitHub 에는 있고 Play 에는 아직 없는 버전
+    if (gh) parts.push(h('p', { class: 'x-note' }, tt('GitHub에는 {version}이 올라왔지만 Google Play에는 아직 없습니다. Google Play에 올라오면 여기서 업데이트할 수 있습니다.', { version: gh.version })))
+    const at = play ? UPD.play && UPD.play.at : last && last.at
+    parts.push(h('p', null, tt('지금 버전 {current}', { current: APP_VERSION }) + (at ? ' · ' + tt('마지막 확인 {time}', { time: new Date(at).toLocaleString(UI_DATE_LOCALE) }) : '')))
+  }
+  parts.push(h('p', { class: 'x-note' }, h('a', { href: (i && i.url) || UPDATE_PAGE, target: '_blank', rel: 'noopener' }, tt('GitHub에서 릴리즈 보기'))))
+  parts.push(h('label', { class: 'x-row upd-auto' }, h('span', null, tt('시작할 때 새 버전 확인')), auto))
+  const go = !i ? null : play ? { label: tt('업데이트'), value: 'play', primary: true }
+    : i.apk ? { label: tt('APK 내려받기'), value: 'apk', primary: true } : { label: tt('릴리즈 페이지 열기'), value: 'page', primary: true }
+  const v = await modal({ title: i ? (i.version ? tt('새 버전 {version}', { version: i.version }) : tt('새 버전')) : tt('업데이트'), body: h('div', { class: 'upd-body' }, parts),
+    actions: i ? [{ label: tt('취소'), value: null }, go] : [{ label: tt('다시 확인'), value: 'check' }, { label: tt('닫기'), value: null, primary: true }] })
+  if (v === 'play') return updPlayStart()
+  if (v === 'apk') return void window.open(i.apk, '_blank', 'noopener') // 앱 밖 주소는 Capacitor 가 브라우저로 연다: 브라우저가 내려받고, 설치는 Android 가 묻는다
+  if (v === 'page') return void window.open(i.url || UPDATE_PAGE, '_blank', 'noopener')
+  if (v === 'check') return updManualCheck()
+}
+/** Play 의 앱 내 업데이트를 시작한다. 끝나면 Play 가 앱을 다시 띄운다. 여기서 시작하지 못하면 네이티브 쪽이 Play 스토어의 앱 페이지를 연다 */
+async function updPlayStart() {
+  if (UPD.busy) return
+  UPD.busy = true
+  try {
+    const r = await UPD.app.start()
+    if (r === 'failed') toast(tt('업데이트하지 못했습니다. Google Play에서 다시 시도하세요.'), 5000)
+  } catch (err) {
+    toast(tt('업데이트하지 못했습니다: {error}', { error: (err && err.message) || String(err) }), 5000)
+  } finally { UPD.busy = false }
 }

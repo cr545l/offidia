@@ -438,6 +438,120 @@ const closeSettings = async (page) => { if (await page.$('.modal.st')) { await p
     await T.browser.close()
   }
 
+  // ---- Android 앱: 편집기가 APK 안에 있어 HTML 을 바꾸는 길(적용 · 사본 다운로드 · 직접 고르기)은 없고, 새 앱을 설치한다 ----
+  // window.offidiaMobile.update(mobile/viewer.js → OffidiaUpdate.java)를 흉내 낸다. auto: false 라 Play 확인은 손으로만 한다
+  const fakeApp = (source) => (page) => page.evaluate((src) => {
+    window.__fake = { source: src, checks: 0, result: { available: false, inProgress: false, versionCode: 0 }, starts: 0, startResult: 'ok', opened: [] }
+    window.open = (u) => { window.__fake.opened.push(u); return null } // 앱 밖 주소: Capacitor 가 브라우저로 연다
+    return window.__ev(`updAppInit({ source: async () => window.__fake.source,
+      check: async () => { window.__fake.checks++; return window.__fake.result }, start: async () => { window.__fake.starts++; return window.__fake.startResult } })`)
+  }, source)
+  const acts = (page) => page.locator('.modal').last().locator('.acts button').allInnerTexts()
+  const [MA, MI, PA] = CUR.split('.').map((n) => parseInt(n, 10))
+
+  // 'apk'(GitHub 릴리즈의 APK · 개발 빌드): GitHub 확인은 같고, [APK 내려받기]가 릴리즈의 offidia.apk 를 브라우저로 연다
+  {
+    const T = await setup({ kind: 'full+hook', auto: false })
+    const { page, srv } = T
+    const APK = 'https://github.com/cr545l/offidia/releases/download/v9.9.9/offidia.apk'
+    srv.rel = { status: 200, json: { ...release('v9.9.9'), assets: [{ name: 'offidia.html', browser_download_url: 'https://github.com/cr545l/offidia/releases/download/v9.9.9/offidia.html' }, { name: 'offidia.apk', browser_download_url: APK }] } }
+    await fakeApp('apk')(page)
+    await checkUpdate(page)
+    await page.waitForSelector('.modal h2:text-is("새 버전 9.9.9")')
+    let m = await modalText(page)
+    ok(m.includes(`지금 버전 ${CUR} → 새 버전 9.9.9`) && m.includes('버그 수정') && m.includes('새 버전 APK를 내려받습니다'), 'APK: 버전 · 노트 · APK 안내', m)
+    eq('APK: 단추는 [취소] [APK 내려받기]', await acts(page), ['취소', 'APK 내려받기'])
+    eq('APK: HTML 파일 직접 고르기 링크는 없다', await page.locator('.modal .upd-alt').count(), 0)
+    eq('확인 결과에 APK 주소를 남긴다', (await page.evaluate(() => JSON.parse(localStorage.getItem('offidia:update:cr545l/offidia')))).apk, APK)
+    await page.click('.modal .acts button.primary:has-text("APK 내려받기")')
+    await page.waitForSelector('.modal h2:text-is("새 버전 9.9.9")', { state: 'detached' })
+    eq('[APK 내려받기] → 릴리즈의 offidia.apk 를 연다', await page.evaluate(() => window.__fake.opened), [APK])
+    eq('APK 앱은 Play 에 묻지 않는다', await page.evaluate(() => window.__fake.checks), 0)
+    ok(!(await badge(page)).hidden, 'APK 앱: GitHub 의 새 버전으로 배지')
+    await closeSettings(page)
+
+    // 배지로 열 때 GitHub 확인이 오래됐으면 데스크톱처럼 먼저 다시 묻는다
+    const hits = srv.hits.api
+    await page.evaluate(() => window.__ev('UPD.info.at -= 2 * 3600e3'))
+    await page.click('.topbar .upd-badge')
+    await page.waitForSelector('.modal h2:text-is("새 버전 9.9.9")')
+    eq('APK: 오래된 확인이면 배지를 누를 때 GitHub 에 다시 묻는다', srv.hits.api, hits + 1)
+    await page.keyboard.press('Escape'); await page.waitForSelector('.modal', { state: 'detached' })
+
+    // APK 가 없는 릴리즈(예전 릴리즈 · --no-apk): 릴리즈 페이지로
+    srv.rel = { status: 200, json: release('v9.9.9') }
+    await page.evaluate(() => window.__ev('void updManualCheck()')) // 새 버전을 아는 동안 설정 창의 단추는 "업데이트…"다
+    await page.waitForSelector('.modal h2:text-is("새 버전 9.9.9")')
+    ok((await modalText(page)).includes('이 릴리즈에는 Android 앱(APK)이 없습니다'), 'APK 가 없는 릴리즈는 그렇다고 알린다')
+    eq('단추는 [취소] [릴리즈 페이지 열기]', await acts(page), ['취소', '릴리즈 페이지 열기'])
+    await page.click('.modal .acts button.primary')
+    eq('[릴리즈 페이지 열기] → 그 릴리즈 페이지', (await page.evaluate(() => window.__fake.opened)).pop(), 'https://github.com/cr545l/offidia/releases/tag/v9.9.9')
+    ok(!T.errs.length, '콘솔 오류 없음', T.errs)
+    await T.browser.close()
+  }
+
+  // 'play'(Google Play 에서 설치): 배지 · 대화상자는 Play 의 답을 따르고, [업데이트]가 Play 의 앱 내 업데이트를 시작한다
+  {
+    const T = await setup({ kind: 'full+hook', auto: false })
+    const { page, srv } = T
+    const next = `${MA}.${MI}.${PA + 5}`
+    srv.rel = { status: 200, json: { ...release('v' + next, '- Play 에도 올린 버전'), assets: [{ name: 'offidia.apk', browser_download_url: 'https://github.com/cr545l/offidia/releases/download/v' + next + '/offidia.apk' }] } }
+    await fakeApp('play')(page)
+    // GitHub 에는 새 버전이 있지만 Play 에는 아직 없다
+    await checkUpdate(page)
+    await page.waitForSelector('.modal h2:text-is("업데이트")')
+    let m = await modalText(page)
+    ok(m.includes('최신 버전을 쓰고 있습니다') && m.includes(`GitHub에는 ${next}이 올라왔지만 Google Play에는 아직 없습니다`), 'Play: GitHub 에만 있는 버전은 받을 수 없다고 알린다', m)
+    eq('Play: 새 버전이 없을 때 단추', await acts(page), ['다시 확인', '닫기'])
+    eq('Play 에 한 번 물었다', await page.evaluate(() => window.__fake.checks), 1)
+    ok((await badge(page)).hidden, 'Play 에 없으면 GitHub 에 있어도 배지는 숨는다')
+    await page.click('.modal .acts button.primary')
+    ok((await page.locator('.st-row[data-key="auto"]').innerText()).includes('Google Play와 GitHub에서 새 버전을 확인합니다'), '설정 창: Play 앱의 자동 확인 설명')
+
+    // Play 에 올라왔다(versionCode = 리비전 수): GitHub 의 같은 버전 노트를 쓴다
+    await page.evaluate((c) => { window.__fake.result = { available: true, inProgress: false, versionCode: c } }, PA + 5)
+    await checkUpdate(page)
+    await page.waitForSelector(`.modal h2:text-is("새 버전 ${next}")`)
+    m = await modalText(page)
+    ok(m.includes(`지금 버전 ${CUR} → 새 버전 ${next}`) && m.includes('Play 에도 올린 버전') && m.includes('Google Play에서 새 버전을 받아 앱을 바꿉니다'), 'Play: 버전 · GitHub 노트 · Play 안내', m)
+    eq('Play: 단추는 [취소] [업데이트](APK 는 없다)', await acts(page), ['취소', '업데이트'])
+    ok(!m.includes('APK'), 'Play 앱에는 APK 를 권하지 않는다')
+    await page.click('.modal .acts button.primary:has-text("업데이트")')
+    await page.waitForFunction(() => window.__fake.starts === 1)
+    ok(true, '[업데이트] → Play 의 앱 내 업데이트를 시작한다')
+    eq('Play 앱은 브라우저로 아무것도 열지 않는다', await page.evaluate(() => window.__fake.opened), [])
+    await closeSettings(page)
+    ok((await badge(page)).text.includes(next), 'Play 에 새 버전이 있으면 배지', await badge(page))
+
+    // GitHub 에서 아직 모르는 versionCode: 버전 번호만 맞추고 노트 없이. 시작하지 못하면 알린다
+    await page.evaluate((c) => { window.__fake.result = { available: true, inProgress: false, versionCode: c }; window.__fake.startResult = 'failed' }, PA + 7)
+    await page.evaluate(() => window.__ev('updPlayCheck()'))
+    const later = `${MA}.${MI}.${PA + 7}`
+    await page.click('.topbar .upd-badge')
+    await page.waitForSelector(`.modal h2:text-is("새 버전 ${later}")`)
+    eq('모르는 버전에는 노트가 없다', await page.locator('.modal .upd-notes').count(), 0)
+    await page.click('.modal .acts button.primary')
+    await page.waitForFunction(() => /Google Play에서 다시 시도하세요/.test((document.querySelector('.toast') || {}).textContent || ''))
+    ok(true, 'Play 업데이트가 실패하면 알린다')
+
+    // 배지로 열 때 Play 확인이 오래됐으면 먼저 다시 묻는다
+    const checks = await page.evaluate((c) => { window.__fake.result = { available: true, inProgress: false, versionCode: c }; window.__ev('UPD.play.at -= 2 * 3600e3'); return window.__fake.checks }, PA + 8)
+    await page.click('.topbar .upd-badge')
+    await page.waitForSelector(`.modal h2:text-is("새 버전 ${MA}.${MI}.${PA + 8}")`)
+    eq('Play: 오래된 확인이면 배지를 누를 때 Play 에 다시 묻는다', await page.evaluate(() => window.__fake.checks), checks + 1)
+    await page.keyboard.press('Escape'); await page.waitForSelector('.modal', { state: 'detached' })
+
+    // Play 에 묻지 못하면 그 까닭을 보인다
+    await page.evaluate(() => { window.__fake.result = null; window.__ev('UPD.play = null; UPD.app.check = async () => { throw new Error("Install Error(-10)") }') })
+    await checkUpdate(page)
+    await page.waitForSelector('.modal h2:text-is("업데이트")')
+    ok((await modalText(page)).includes('Google Play에 묻지 못했습니다: Install Error(-10)'), 'Play 확인 실패를 보인다', await modalText(page))
+    await page.keyboard.press('Escape')
+    await closeSettings(page)
+    ok(!T.errs.length, '콘솔 오류 없음', T.errs)
+    await T.browser.close()
+  }
+
   // ---- 영어 화면 ----
   {
     const T = await setup({ auto: true })

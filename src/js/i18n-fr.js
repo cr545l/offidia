@@ -3163,6 +3163,15 @@ I18N.fr = {
   '업데이트하지 못했습니다': 'Mise à jour impossible',
   '릴리즈 페이지에서 offidia.html을 내려받은 뒤 “새 버전 파일 직접 고르기…”로 그 파일을 고르면 같은 방법으로 업데이트합니다.': 'Téléchargez offidia.html depuis la page des versions, puis utilisez « Choisir un fichier de nouvelle version… » pour le sélectionner et mettre à jour de la même façon.',
   '릴리즈 페이지 열기': 'Ouvrir la page des versions',
+  'Google Play에 묻지 못했습니다: {error}': 'Impossible d\'interroger Google Play : {error}',
+  'Google Play에서 새 버전을 받아 앱을 바꿉니다. 기기에 저장된 문서는 그대로 남습니다.': 'Récupère la nouvelle version sur Google Play et met l\'application à jour. Les documents enregistrés sur cet appareil restent tels quels.',
+  '새 버전 APK를 내려받습니다. 내려받은 파일을 열어 설치하면 앱이 바뀌고, 기기에 저장된 문서는 그대로 남습니다.': 'Télécharge l\'APK de la nouvelle version. Ouvrez le fichier téléchargé et installez-le pour mettre l\'application à jour ; les documents enregistrés sur cet appareil restent tels quels.',
+  '이 릴리즈에는 Android 앱(APK)이 없습니다. 릴리즈 페이지에서 확인하세요.': 'Cette version ne contient pas l\'application Android (APK). Consultez la page des versions.',
+  'GitHub에는 {version}이 올라왔지만 Google Play에는 아직 없습니다. Google Play에 올라오면 여기서 업데이트할 수 있습니다.': 'La version {version} est sortie sur GitHub, mais pas encore sur Google Play. Dès qu\'elle y sera, vous pourrez mettre à jour ici.',
+  'APK 내려받기': 'Télécharger l\'APK',
+  '새 버전': 'Nouvelle version',
+  '업데이트하지 못했습니다. Google Play에서 다시 시도하세요.': 'Mise à jour impossible. Réessayez dans Google Play.',
+  '업데이트하지 못했습니다: {error}': 'Mise à jour impossible : {error}',
 
   // ui-dialog.js
   '복사하지 못했습니다': 'Copie impossible.',
@@ -3319,6 +3328,7 @@ I18N.fr = {
   '업데이트…': 'Mettre à jour…',
   '업데이트 확인': 'Rechercher des mises à jour',
   '12시간에 한 번 GitHub에서 새 릴리즈를 확인합니다. 문서 내용은 보내지 않습니다.': "Vérifie sur GitHub la présence d'une nouvelle version toutes les 12 heures. Votre document n'est jamais envoyé.",
+  'Google Play와 GitHub에서 새 버전을 확인합니다. 문서 내용은 보내지 않습니다.': "Vérifie la présence d'une nouvelle version sur Google Play et GitHub. Votre document n'est jamais envoyé.",
   '릴리즈 노트': 'Notes de version',
   '버전마다 바뀐 점': 'Ce qui a changé dans chaque version',
   'GitHub에서 보기': 'Voir sur GitHub',

@@ -3,6 +3,7 @@
 //
 //   node tools/release.mjs              HEAD 를 v<주.부.리비전> 릴리즈로 올린다
 //   node tools/release.mjs --dry-run    확인 · 빌드 · 릴리즈 커밋 만들기까지만 하고, 태그 · 푸시 · 릴리즈는 하지 않는다
+//   --no-apk         Android 앱(offidia.apk)을 만들지 않고 offidia.html 만 올린다(Android SDK · 서명 키가 없는 PC)
 //   --notes <파일>   처음 릴리즈 노트(Markdown). 없으면 지난 릴리즈 뒤의 커밋 제목으로 만든다(tools/release-notes.mjs)
 //   --remote <원격>  태그를 푸시할 원격 이름이나 URL. 없으면 URL이 UPDATE_REPO 를 가리키는 원격,
 //                    그것도 없으면 gh 의 git 프로토콜(ssh · https)로 만든 GitHub 주소
@@ -15,18 +16,22 @@
 // 릴리즈 노트: 여기서는 커밋 제목으로 만든 노트를 넣고, 릴리즈가 올라가면 GitHub Actions(.github/workflows/release-notes.yml)가
 //   저장소 시크릿 OPEN_AI_API_KEY 로 OpenAI 에 영어 노트를 써 달라고 해 본문을 바꾼다.
 // 저장소: src/js/app-update.js 의 UPDATE_REPO(앱이 새 버전을 묻는 곳과 같은 곳).
+// Android 앱: 서명한 릴리즈 APK 를 만들어 offidia.apk 로 함께 첨부한다(tools/android-apk.mjs — SDK · 서명 키 환경변수는 그 머리 주석).
+//   Play 가 아닌 곳에서 설치한 앱의 업데이트(src/js/app-update.js)가 이 파일을 받는다. 태그 안에는 넣지 않는다(첨부 파일만).
 //
 // 하는 일
-//  1. 확인: gh 로그인, src/ · tools/ 에 커밋하지 않은 변경이 없는지(빌드는 작업 트리를 쓰고 릴리즈 커밋은 HEAD 를 담는다),
-//     이 버전의 태그 · 릴리즈가 아직 없는지, 지난 릴리즈보다 앞인지.
+//  1. 확인: gh 로그인, src/ · tools/ · mobile/ 에 커밋하지 않은 변경이 없는지(빌드는 작업 트리를 쓰고 릴리즈 커밋은 HEAD 를 담는다),
+//     이 버전의 태그 · 릴리즈가 아직 없는지, 지난 릴리즈보다 앞인지, APK 를 만들 수 있는지(SDK · 서명 키).
 //  2. 빌드: node tools/build.mjs --reset-doc --out <임시>/offidia.html — 시작 문서가 든 배포본. 저장소의 offidia.html 은 건드리지 않는다.
+//     그리고 Android 앱 <임시>/offidia.apk(tools/android-apk.mjs). 어느 하나라도 실패하면 아무것도 올리지 않는다.
 //  3. 릴리즈 커밋: HEAD 의 트리에 offidia.html 을 더한 커밋(부모 = HEAD)을 임시 색인으로 만든다. 작업 트리 · 색인 · 브랜치는 그대로다.
 //     offidia.html 은 .gitignore 라 브랜치에는 들어가지 않고, 태그가 가리키는 이 커밋에만 있다.
 //  4. 주석 태그 v<버전>을 그 커밋에 달고 원격에 푸시한다(HEAD 까지의 소스 이력도 함께 올라간다).
 //     앱(src/js/app-update.js)은 raw.githubusercontent.com/<저장소>/v<버전>/offidia.html 에서 새 앱을 받는다.
 //     릴리즈 첨부 파일은 CORS 헤더가 없어 페이지에서 읽을 수 없으므로 태그 안에 파일이 있어야 한다.
-//  5. gh release create v<버전> offidia.html --verify-tag — 릴리즈를 만들고 같은 파일을 첨부한다(사람이 내려받는 곳).
+//  5. gh release create v<버전> offidia.html offidia.apk --verify-tag — 릴리즈를 만들고 같은 파일 · APK 를 첨부한다(사람이 내려받는 곳).
 // 중간에 끊겨도 다시 돌리면 이어서 한다: 태그가 이미 있고 릴리즈만 없으면 그 태그의 offidia.html 로 나머지만 한다.
+//   APK 는 태그에 없으므로 그때도 새로 만든다: HEAD 가 그 태그의 소스여야 한다.
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -34,9 +39,10 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { appVersion, revisionCount } from './assemble.mjs'
 import { SEMVER, verCmp, sourceOf, commitsBetween, plainNotes } from './release-notes.mjs'
+import { apkPrereq, buildApk } from './android-apk.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const opt = { dryRun: false, notes: '', remote: '' }
+const opt = { dryRun: false, notes: '', remote: '', apk: true }
 {
   const args = process.argv.slice(2)
   for (let i = 0; i < args.length; i++) {
@@ -44,6 +50,7 @@ const opt = { dryRun: false, notes: '', remote: '' }
     if (a === '--dry-run') opt.dryRun = true
     else if (a === '--notes' && args[i + 1]) opt.notes = path.resolve(args[++i])
     else if (a === '--remote' && args[i + 1]) opt.remote = args[++i]
+    else if (a === '--no-apk') opt.apk = false
     else die(`모르는 옵션: ${a}`, 2)
   }
 }
@@ -99,6 +106,12 @@ say(`  릴리즈할 소스: ${head.slice(0, 7)} ${git('log', '-1', '--format=%s'
 const rel = run(GH, ['release', 'view', tag, '--repo', repo, '--json', 'url', '--jq', '.url'], { allowFail: true })
 if (rel.ok) die(`이 커밋(리비전 ${rev})은 이미 ${tag} 로 올렸습니다: ${rel.out}\n  새로 커밋한 뒤 다시 실행하면 다음 버전으로 올라갑니다.`)
 if (!/not found/i.test(rel.err)) die(`GitHub에서 릴리즈를 확인하지 못했습니다: ${rel.err}`)
+// Android 앱을 만들 수 있는지는 무엇을 빌드하기 전에 본다(SDK · 서명 키)
+let apkPre = null
+if (opt.apk) {
+  try { apkPre = apkPrereq() } catch (e) { die(`Android 앱(offidia.apk): ${e.message}\n  APK 없이 올리려면 --no-apk(Publish 는 OFFIDIA_PUBLISH_NO_APK=1).`) }
+  say(`  Android 앱: offidia.apk 도 만든다(SDK ${apkPre.sdk}, 키 별칭 ${apkPre.signing.OFFIDIA_ANDROID_KEY_ALIAS})`)
+} else say('  Android 앱: 만들지 않는다(--no-apk)')
 const lsr = run('git', ['ls-remote', '--tags', '--refs', remote, 'refs/tags/v*'], { allowFail: true })
 if (!lsr.ok) die(`원격(${remote})에 접근하지 못했습니다: ${lsr.err}`)
 const remoteTags = lsr.out.split('\n').map((l) => (l.split('\trefs/tags/')[1] || '').trim()).filter((t) => SEMVER.test(t))
@@ -120,6 +133,14 @@ if (latest) {
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'offidia-release-'))
 process.on('exit', () => { try { fs.rmSync(tmp, { recursive: true, force: true }) } catch { /* 임시 폴더는 OS가 치운다 */ } })
 const built = path.join(tmp, 'offidia.html')
+const apkFile = path.join(tmp, 'offidia.apk')
+/** 빌드는 작업 트리를 쓴다(APK 는 mobile/ 도): 커밋하지 않은 변경이 없어야 한다.
+ *  내용으로 견준다(git diff HEAD): cap sync 가 줄 끝만 바꿔 쓴 파일(core.autocrlf)은 git status 에는 바뀐 것으로 보이지만 내용은 HEAD 와 같다 */
+const cleanTree = () => {
+  const paths = ['src', 'tools', ...(opt.apk ? ['mobile'] : [])]
+  const dirty = [run('git', ['diff', 'HEAD', '--name-only', '--', ...paths]).out, run('git', ['ls-files', '--others', '--exclude-standard', '--', ...paths]).out].filter(Boolean).join('\n')
+  if (dirty) die(`${paths.join('/ · ')}/ 에 커밋하지 않은 변경이 있습니다. 릴리즈는 HEAD 를 담으므로 먼저 커밋하세요.\n${dirty}`)
+}
 
 /** 태그에 든 offidia.html 을 꺼내 버전을 확인한다. 이어서 하는 경우에 쓴다 */
 function takeFromTag(ref) {
@@ -140,10 +161,14 @@ if (remoteTag) {
   takeFromTag(`refs/tags/${tag}`)
   say(`  ${tag} 태그가 이 저장소에만 있습니다(지난 실행이 푸시 전에 멈춤) → 그 태그를 푸시하고 릴리즈를 만듭니다.`)
 } else {
-  const dirty = run('git', ['status', '--porcelain', '--untracked-files=all', '--', 'src', 'tools']).out
-  if (dirty) die(`src/ 나 tools/ 에 커밋하지 않은 변경이 있습니다. 릴리즈는 HEAD 를 담으므로 먼저 커밋하세요.\n${dirty}`)
+  cleanTree()
   const ahead = run('git', ['branch', '-r', '--contains', 'HEAD'], { allowFail: true }).out
   if (!ahead) say('  알림: 이 커밋은 아직 원격 브랜치에 없습니다. 태그와 함께 소스 이력도 올라가지만 브랜치에는 보이지 않습니다(브랜치는 따로 push).')
+}
+
+if (resume && opt.apk) { // 태그에는 APK 가 없다: 그 태그의 소스에서 새로 만든다
+  if (sourceOf(`refs/tags/${tag}`, root) !== head) die(`${tag} 의 소스가 HEAD 가 아니라 그 태그의 APK 를 만들 수 없습니다.\n  그 커밋을 체크아웃한 뒤 다시 실행하거나, APK 없이 --no-apk 로 릴리즈만 만드세요.`)
+  cleanTree()
 }
 
 // ---- 2. 빌드 ----
@@ -153,7 +178,14 @@ if (!resume) {
   const html = fs.readFileSync(built, 'utf8')
   if (!html.includes(VERSION_LINE)) die(`빌드 결과의 버전이 ${version} 이 아닙니다.`)
   if (!html.includes(`\nconst UPDATE_REPO = '${repo}'`)) die('빌드 결과에 UPDATE_REPO 줄이 없습니다.')
-} else step(2, '빌드: 건너뜀(태그의 파일을 쓴다)')
+} else step(2, opt.apk ? '빌드: offidia.html 은 태그의 파일을 쓴다' : '빌드: 건너뜀(태그의 파일을 쓴다)')
+if (opt.apk) {
+  say('  Android 앱(offidia.apk)')
+  try {
+    const a = buildApk({ out: apkFile, version, pre: apkPre, log: say })
+    say(`  offidia.apk: ${a.version} (versionCode ${a.code}), ${(a.size / 1048576).toFixed(1)} MB`)
+  } catch (e) { die(`Android 앱(offidia.apk)을 만들지 못했습니다: ${e.message}\n  APK 없이 올리려면 --no-apk(Publish 는 OFFIDIA_PUBLISH_NO_APK=1).`) }
+}
 
 // ---- 3. 릴리즈 커밋 ----
 let commit = ''
@@ -182,7 +214,7 @@ fs.writeFileSync(notesFile, notes)
 
 if (opt.dryRun) {
   say('\n--- 처음 릴리즈 노트(올린 뒤 Actions 가 OpenAI 로 영어 노트를 다시 쓴다) ---\n' + notes + '-------------------')
-  say(`\n연습 끝: 태그(${tag}) · 푸시(${remote}) · 릴리즈(gh release create)는 하지 않았습니다.`)
+  say(`\n연습 끝: 태그(${tag}) · 푸시(${remote}) · 릴리즈(gh release create)는 하지 않았습니다.${opt.apk ? ' APK 는 만들어 확인만 했습니다.' : ''}`)
   if (commit) say(`  만든 릴리즈 커밋 ${commit.slice(0, 7)} 은 어디에도 이어지지 않아 git 이 나중에 치웁니다.`)
   process.exit(0)
 }
@@ -199,10 +231,11 @@ else {
 // ---- 5. 릴리즈 ----
 step(5, 'GitHub 릴리즈')
 const prerelease = version.includes('-')
-const create = run(GH, ['release', 'create', tag, built, '--repo', repo, '--verify-tag', '--title', `offidia ${version}`, '--notes-file', notesFile,
+const create = run(GH, ['release', 'create', tag, built, ...(opt.apk ? [apkFile] : []), '--repo', repo, '--verify-tag', '--title', `offidia ${version}`, '--notes-file', notesFile,
   ...(prerelease ? ['--prerelease'] : [])], { allowFail: true })
 if (!create.ok) die(`릴리즈를 만들지 못했습니다: ${create.err}\n  태그는 올라가 있으니 다시 실행하면 릴리즈만 만듭니다.`)
 say(`  ${create.out}`)
 say(`\n완료: offidia ${version} 을(를) 올렸습니다.`)
 say(`  앱이 받을 파일: https://raw.githubusercontent.com/${repo}/${tag}/offidia.html`)
+if (opt.apk) say(`  Android 앱: https://github.com/${repo}/releases/download/${tag}/offidia.apk`)
 say(`  릴리즈 노트: GitHub Actions(Release notes)가 곧 OpenAI 로 쓴 영어 노트로 바꿉니다 → https://github.com/${repo}/actions`)
