@@ -210,7 +210,7 @@ function stDocFontRow(fam, off, repaint) {
     ctl: [name, stBtn(tt('빼기'), () => { removeDocFont(fam); repaint() }, { disabled: off })] }
 }
 function stAbout(repaint) {
-  const i = updAvailable(), last = UPD.info
+  const i = updAvailable(), last = updPlay() ? UPD.play : UPD.info // Play 에서 설치한 Android 앱은 Play 확인이 기준(app-update.js)
   const verDesc = i ? tt('새 버전 {version}이 있습니다.', { version: i.version })
     : last && last.at ? (last.none ? tt('아직 올라온 릴리즈가 없습니다.') : tt('최신 버전을 쓰고 있습니다.')) + ' ' + tt('마지막 확인 {time}', { time: new Date(last.at).toLocaleString(UI_DATE_LOCALE) })
       : tt('아직 확인하지 않았습니다.')
@@ -219,7 +219,8 @@ function stAbout(repaint) {
       { key: 'version', name: tt('버전 {version}', { version: APP_VERSION }), desc: verDesc, kw: 'version update',
         ctl: i ? stBtn(tt('업데이트…'), async () => { await openUpdateDialog(); repaint() }, { primary: true })
           : stBtn(tt('업데이트 확인'), async () => { await updManualCheck(); repaint() }) },
-      { key: 'auto', name: tt('시작할 때 새 버전 확인'), desc: tt('12시간에 한 번 GitHub에서 새 릴리즈를 확인합니다. 문서 내용은 보내지 않습니다.'), kw: 'update',
+      { key: 'auto', name: tt('시작할 때 새 버전 확인'), desc: updPlay() ? tt('Google Play와 GitHub에서 새 버전을 확인합니다. 문서 내용은 보내지 않습니다.')
+        : tt('12시간에 한 번 GitHub에서 새 릴리즈를 확인합니다. 문서 내용은 보내지 않습니다.'), kw: 'update',
         ctl: stSwitch(updAutoOn(), (on) => { lsSet(UPDATE_AUTO_KEY, on); updSchedule() }, { label: tt('시작할 때 새 버전 확인') }) },
       { key: 'releases', name: tt('릴리즈 노트'), desc: tt('버전마다 바뀐 점'), kw: 'release notes changelog', ctl: stLink(tt('GitHub에서 보기'), UPDATE_PAGE) },
     ] },

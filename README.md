@@ -12,7 +12,8 @@ Your notes, the viewer and the editor travel together. Open the file in a browse
 no server, no install, no account, no subscription.
 
 <a href="https://cr545l.github.io/offidia/"><img src="docs/media/try-in-browser.svg" height="56" alt="Try it in your browser"></a>&nbsp;&nbsp;
-<a href="https://github.com/cr545l/offidia/releases/latest/download/offidia.html"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/download-dark.svg"><img src="docs/media/download.svg" height="56" alt="Download offidia.html (latest release)"></picture></a>
+<a href="https://github.com/cr545l/offidia/releases/latest/download/offidia.html"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/download-dark.svg"><img src="docs/media/download.svg" height="56" alt="Download offidia.html (latest release)"></picture></a>&nbsp;&nbsp;
+<a href="https://play.google.com/store/apps/details?id=tc.wo.limdh.offidia"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/android-dark.svg"><img src="docs/media/android.svg" height="56" alt="Get the Android app on Google Play"></picture></a>
 
 [![Latest release](https://img.shields.io/github/v/release/cr545l/offidia?label=release&color=2383e2)](https://github.com/cr545l/offidia/releases/latest)
 ![One file](https://img.shields.io/badge/app-one%20HTML%20file-555)
@@ -294,6 +295,12 @@ Each file carries its own document.
 > [Drive HTML Viewer](https://chromewebstore.google.com/detail/drive-html-viewer/ekibjoidfdomfnaifepmdnjloapjmknl)
 > for Chrome and `offidia.html` opens rendered right in Drive, so you can use your notes without downloading the file first.
 
+### On Android
+
+Install offidia from [Google Play](https://play.google.com/store/apps/details?id=tc.wo.limdh.offidia). The app bundles the editor and keeps your documents on the device;
+it can also open an offidia file or connect one on a WebDAV server. For a device without Google Play, each release also
+carries the app as `offidia.apk` ([download the latest](https://github.com/cr545l/offidia/releases/latest/download/offidia.apk)).
+
 ## Updating
 
 When a newer release is out, a **New version 1.5.0** badge appears in the top bar.
@@ -310,6 +317,11 @@ Click it to read the release notes, then press **Apply** to update the file in p
 - If the page was opened from a WebDAV server and is connected to it, the new version is written back to the same
   address on the server and the page reloads.
 - Otherwise Firefox and Safari, which cannot write files, offer only the new copy. Replace your old file with it.
+
+In the Android app, the badge leads to a new app instead, since the editor is part of the app and your documents stay on
+the device. If the app came from Google Play, **Update** runs Google Play's in-app update, and the badge appears only once
+Google Play has the new version. Otherwise **Download APK** opens the release's `offidia.apk` in the browser; open the
+download to install it. Android installs an APK over the app only when both are signed with the same key.
 
 offidia asks GitHub for the latest release a few seconds after it opens, at most once every 12 hours,
 and remembers the answer, so the badge also shows offline. You can turn this off in Settings ›
@@ -403,7 +415,8 @@ tools/
   icons.mjs     regenerates the bundled Lucide icons (the UI subset, and with tags.json the full page-icon set)
   twemoji.mjs   regenerates the bundled Twemoji images for the emoji the app uses
   i18n.mjs      checks the translation dictionaries for missing or unused strings (--sync rewrites them)
-  release.mjs   publishes a GitHub release (the Publish command)
+  release.mjs   publishes a GitHub release (the Publish command), with offidia.html and the Android app
+  android-apk.mjs  builds the signed Android release APK (offidia.apk) that release.mjs attaches
   release-notes.mjs  release notes: from commit subjects, or written by OpenAI in GitHub Actions
 docs/
   plugins.md    the plugin API

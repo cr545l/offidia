@@ -7,6 +7,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(OffidiaCredentials.class);
+        registerPlugin(OffidiaUpdate.class);
         super.onCreate(savedInstanceState);
     }
 }

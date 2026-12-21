@@ -4,12 +4,16 @@ import { assemble, appVersion, revisionCount } from '../tools/assemble.mjs'
 
 const src = fileURLToPath(new URL('../src/', import.meta.url))
 const output = new URL('./www/', import.meta.url)
-const { html } = assemble(src, undefined, { version: appVersion(src, revisionCount(src)) })
+const revision = revisionCount(src)
+const version = appVersion(src, revision)
+const { html } = assemble(src, undefined, { version })
 const entry = /\nboot\(\)\s*(?=\}\)\(\);)/
 if (!entry.test(html)) throw new Error('Could not find the Offidia boot entry')
 
 mkdirSync(output, { recursive: true })
 copyFileSync(new URL('viewer.js', import.meta.url), new URL('viewer.js', output))
+// The Android build reads this for versionName and versionCode (android/app/build.gradle)
+writeFileSync(new URL('version.json', output), JSON.stringify({ name: version, code: revision || 1 }) + '\n')
 writeFileSync(new URL('desktop.html', output), html)
 const viewer = html
   .replace('<div id="app"></div>', '<div id="app"></div>\n<script src="viewer.js"></script>')

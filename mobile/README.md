@@ -17,3 +17,20 @@ android run --apks=app/build/outputs/apk/debug/app-debug.apk --activity=tc.wo.li
 ```
 
 The debug build accepts unauthenticated HTTP on `127.0.0.1` for an emulator fixture forwarded with `adb reverse`. Use HTTPS for a real WebDAV connection.
+
+## Versions and updates
+
+`build.mjs` writes `www/version.json`, and `android/app/build.gradle` reads it: `versionName` is the bundled editor's version (`1.4.<revision count>`) and `versionCode` is the revision count, so each commit raises both.
+
+The editor is part of the app, so the update badge offers a new app rather than a new HTML file (`src/js/app-update.js`, native side `OffidiaUpdate.java`). An install from Google Play asks Google Play for updates and runs its immediate in-app update. If that cannot start, it opens the app's Play Store page. Google Play policy keeps a Play install from updating itself from elsewhere. Any other install, such as a release APK or a debug build, checks GitHub releases and opens the release's `offidia.apk` in the browser.
+
+The Publish command (`tools/release.mjs`) attaches a signed release APK to every GitHub release as `offidia.apk`. To build one yourself:
+
+```powershell
+$env:OFFIDIA_ANDROID_KEYSTORE = 'C:\path\to\upload.p12'
+$env:OFFIDIA_ANDROID_KEY_ALIAS = 'offidia-upload'
+$env:OFFIDIA_ANDROID_KEYSTORE_PASSWORD = '...'   # or OFFIDIA_ANDROID_KEYSTORE_PASSWORD_DPAPI = a ConvertFrom-SecureString file
+node tools/android-apk.mjs --out offidia.apk     # from the repository root
+```
+
+With the same variables set, `.\gradlew.bat :app:bundleRelease` signs the Play bundle with that key too. Without them, release builds stay unsigned as before. Android installs an APK over the app only when both have the same signature, so an APK signed with the upload key does not replace a Play install that Google Play re-signs.

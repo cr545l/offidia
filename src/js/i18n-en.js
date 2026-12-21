@@ -3021,6 +3021,15 @@ I18N.en = {
   '업데이트하지 못했습니다': 'Couldn’t update',
   '릴리즈 페이지에서 offidia.html을 내려받은 뒤 “새 버전 파일 직접 고르기…”로 그 파일을 고르면 같은 방법으로 업데이트합니다.': 'Download offidia.html from the releases page, then use “Choose a new-version file…” to pick it and update the same way.',
   '릴리즈 페이지 열기': 'Open the releases page',
+  'Google Play에 묻지 못했습니다: {error}': 'Couldn’t ask Google Play: {error}',
+  'Google Play에서 새 버전을 받아 앱을 바꿉니다. 기기에 저장된 문서는 그대로 남습니다.': 'Gets the new version from Google Play and updates the app. Documents saved on this device stay as they are.',
+  '새 버전 APK를 내려받습니다. 내려받은 파일을 열어 설치하면 앱이 바뀌고, 기기에 저장된 문서는 그대로 남습니다.': 'Downloads the new version’s APK. Open the downloaded file and install it to update the app; documents saved on this device stay as they are.',
+  '이 릴리즈에는 Android 앱(APK)이 없습니다. 릴리즈 페이지에서 확인하세요.': 'This release has no Android app (APK). Check the releases page.',
+  'GitHub에는 {version}이 올라왔지만 Google Play에는 아직 없습니다. Google Play에 올라오면 여기서 업데이트할 수 있습니다.': '{version} is out on GitHub but not on Google Play yet. Once it reaches Google Play, you can update here.',
+  'APK 내려받기': 'Download APK',
+  '새 버전': 'New version',
+  '업데이트하지 못했습니다. Google Play에서 다시 시도하세요.': 'Couldn’t update. Try again in Google Play.',
+  '업데이트하지 못했습니다: {error}': 'Couldn’t update: {error}',
 
   // ui-dialog.js
   '복사하지 못했습니다': "Couldn't copy.",
@@ -3142,6 +3151,7 @@ I18N.en = {
   '업데이트…': 'Update…',
   '업데이트 확인': 'Check for updates',
   '12시간에 한 번 GitHub에서 새 릴리즈를 확인합니다. 문서 내용은 보내지 않습니다.': 'Checks GitHub for a new release once every 12 hours. Your document is never sent.',
+  'Google Play와 GitHub에서 새 버전을 확인합니다. 문서 내용은 보내지 않습니다.': 'Checks Google Play and GitHub for a new version. Your document is never sent.',
   '릴리즈 노트': 'Release notes',
   '버전마다 바뀐 점': 'What changed in each version',
   'GitHub에서 보기': 'View on GitHub',

@@ -46,7 +46,11 @@ function boot(mobile, opened = null) {
   flushBlockJump()
   changeHooks.push(onDocChanged)
   initInputExtras()
-  if (mobile) { plgNoticeUntrusted(); return }
+  if (mobile) { // Android 앱(mobile/viewer.js): 저장 · 연결은 앱이 맡는다. 업데이트는 새 앱 설치라 문서를 쓰지 않는다(app-update.js "Android 앱")
+    plgNoticeUntrusted()
+    updInit()
+    return
+  }
   if (broken) {
     showBanner('broken', [h('span', null, svgIcon('triangle-alert')), h('span', { class: 'grow' },
       tt('이 파일의 문서 블록(#{id})을 읽을 수 없어 시작 문서를 보여 줍니다. 텍스트 편집기로 JSON을 확인하세요. 이 상태에서는 파일에 연결해도 덮어쓰지 않습니다.', { id: DOC_BLOCK_ID }))])
