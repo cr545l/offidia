@@ -20,8 +20,9 @@ async function setup({ kind = 'full', auto = true, picker = false } = {}) {
   if (!picker) await ctx.addInitScript(H.noPicker)
   if (auto != null) await ctx.addInitScript((v) => { if (localStorage.getItem('offidia:update-auto') == null) localStorage.setItem('offidia:update-auto', v) }, JSON.stringify(auto))
   const srv = { rel: { status: 200, json: release('v9.9.9') }, raw: { 'v9.9.9': withVersion('9.9.9') }, hits: { api: 0, raw: 0 } }
-  await ctx.route(API, (r) => {
+  await ctx.route(API, async (r) => {
     srv.hits.api++
+    if (srv.wait) await srv.wait // 응답을 붙잡아 둔다(확인하는 사이의 동작을 볼 때)
     const x = srv.rel
     return r.fulfill({ status: x.status, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(x.json || { message: 'Not Found' }) })
   })
@@ -162,6 +163,64 @@ const closeSettings = async (page) => { if (await page.$('.modal.st')) { await p
     eq('자동 확인 끄기는 이 브라우저에 남는다', await page.evaluate(() => localStorage.getItem('offidia:update-auto')), 'false')
     await page.keyboard.press('Escape')
     ok(!T.errs.length, '콘솔 오류 없음', T.errs)
+    await T.browser.close()
+  }
+
+  // ---- 대화상자를 열 때 저장된 확인이 오래됐으면 다시 묻는다 ----
+  // 저장된 결과는 12시간까지 묵는다. 그대로 쓰면 그 사이 나온 릴리즈를 건너뛰고 알던 버전으로만 올라갔다(한 단계씩 올라가는 것처럼 보임)
+  {
+    const T = await setup({ auto: false })
+    const { page, srv } = T
+    const KEY = 'offidia:update:cr545l/offidia'
+    const seed = async (ago) => {
+      await page.evaluate(([k, at]) => localStorage.setItem(k, JSON.stringify({ at, tag: 'v9.9.8', version: '9.9.8', name: 'offidia v9.9.8', notes: '- 옛 노트', url: 'https://github.com/cr545l/offidia/releases/tag/v9.9.8', published: '' })), [KEY, Date.now() - ago])
+      await page.reload(); await page.waitForFunction(() => !!window.offidia)
+    }
+    await seed(2 * 3600e3)
+    ok((await badge(page)).text.includes('9.9.8'), '오래된 확인: 배지는 알던 9.9.8')
+    await page.click('.topbar .upd-badge')
+    await page.waitForSelector('.modal h2:text-is("새 버전 9.9.9")')
+    eq('배지를 누르면 먼저 다시 묻는다', srv.hits.api, 1)
+    ok((await modalText(page)).includes(`지금 버전 ${CUR} → 새 버전 9.9.9`), '대화상자는 방금 확인한 최신 릴리즈', await modalText(page))
+    ok((await badge(page)).text.includes('9.9.9'), '배지도 최신 릴리즈로')
+    await page.keyboard.press('Escape'); await page.waitForSelector('.modal', { state: 'detached' })
+    await page.click('.topbar .upd-badge'); await page.waitForSelector('.modal h2:text-is("새 버전 9.9.9")')
+    eq('방금 확인했으면 다시 묻지 않는다', srv.hits.api, 1)
+    await page.keyboard.press('Escape'); await page.waitForSelector('.modal', { state: 'detached' })
+
+    // 확인에 실패하면 알던 결과로 연다(오류 창을 띄우지 않는다)
+    await seed(2 * 3600e3)
+    srv.rel = { status: 500, json: { message: 'oops' } }
+    await page.click('.topbar .upd-badge')
+    await page.waitForSelector('.modal h2:text-is("새 버전 9.9.8")')
+    eq('실패: 물어는 봤다', srv.hits.api, 2)
+    ok((await modalText(page)).includes('옛 노트'), '실패하면 알던 릴리즈(9.9.8)로 연다')
+    await page.keyboard.press('Escape'); await page.waitForSelector('.modal', { state: 'detached' })
+
+    // 묻는 사이 배지를 또 눌러도 대화상자는 하나
+    await seed(2 * 3600e3)
+    srv.rel = { status: 200, json: release('v9.9.9') }
+    let open; srv.wait = new Promise((res) => { open = res })
+    await page.click('.topbar .upd-badge')
+    await page.waitForFunction(() => /새 버전을 확인하는 중/.test((document.querySelector('.toast') || {}).textContent || ''))
+    await page.click('.topbar .upd-badge')
+    srv.wait = null; open()
+    await page.waitForSelector('.modal h2:text-is("새 버전 9.9.9")')
+    await page.waitForTimeout(600)
+    eq('두 번 눌러도 대화상자 하나 · 확인 한 번', [await page.locator('.modal').count(), srv.hits.api], [1, 3])
+    ok(await page.evaluate(() => { const t = document.querySelector('.toast'); return !t || t.hidden }), '확인 알림은 닫힌다') // 숨겨도 글자는 남는다(hideToast)
+    await page.keyboard.press('Escape'); await page.waitForSelector('.modal', { state: 'detached' })
+
+    // 설정 창 › 업데이트… 도 같다
+    await seed(2 * 3600e3)
+    await openAbout(page)
+    await page.click('.st-row[data-key="version"] button:has-text("업데이트…")')
+    await page.waitForSelector('.modal h2:text-is("새 버전 9.9.9")')
+    eq('설정 창 › 업데이트…: 먼저 다시 묻는다', srv.hits.api, 4)
+    await page.keyboard.press('Escape')
+    await closeSettings(page)
+    const errs = T.errs.filter((e) => !/Failed to load resource: the server responded with a status of 500/.test(e)) // 일부러 돌려준 500
+    ok(!errs.length, '콘솔 오류 없음', errs)
     await T.browser.close()
   }
 
