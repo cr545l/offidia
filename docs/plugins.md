@@ -86,7 +86,7 @@ A **bundle** is the same in one JSON file: `{ "manifest": {…}, "main": "…", 
 | `api` | Plugin API version. `1` today; a file that needs a newer API is refused. |
 | `minAppVersion` | Oldest offidia that can run it. |
 | `author`, `url`, `description` | Shown in the review dialog and settings. |
-| `locales` | Translations of `name` and `description`, by app language: `en`, `ko`, `ja`, `zh`, `es`, `fr`. See [Languages](#languages). |
+| `locales` | Translations of `name` and `description`, by app language: `en`, `ko`, `ja`, `zh`, `es`, `fr`, `ar`, `he`. See [Languages](#languages). |
 | `permissions` | See below. Up to 20. |
 
 ### Permissions
@@ -398,7 +398,7 @@ What a plugin may add or change:
 
 ### Languages
 
-offidia's app is in English, Korean, Japanese, Simplified Chinese, Spanish and French. Changing the app language reloads the page, so a plugin always starts in the language it will show.
+offidia's app is in English, Korean, Japanese, Simplified Chinese, Spanish, French, Arabic and Hebrew. Changing the app language reloads the page, so a plugin always starts in the language it will show. Arabic (`ar`) and Hebrew (`he`) mirror the app from right to left; when `offidia.lang` is one of them, set `dir="rtl"` on what your frames draw.
 
 - **Name and description**: `manifest.locales` (and the same field in `catalog.json`) translates them. offidia shows the app language's text in Browse, the review dialog, settings, menus and fallbacks, and the default `name` / `description` where a language is missing. The translations are part of the plugin's code hash like the rest of the manifest.
 - **Everything the plugin shows** (command names, slash items, block, page, view and panel names, setting labels, toasts, what frames draw): translate it in `main.js`. `offidia.i18n` picks a table by `offidia.lang`, falls back to `en`, then to the first table, then to the key, and fills in `{name}` placeholders:

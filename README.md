@@ -28,7 +28,8 @@ no server, no install, no account, no subscription.
 </div>
 
 > [!NOTE]
-> The interface comes in English, Korean, Simplified Chinese, Japanese, Spanish and French. It follows your browser's language; to switch, open
+> The interface comes in English, Korean, Simplified Chinese, Japanese, Spanish, French, Arabic and Hebrew. Arabic and Hebrew mirror
+> the whole interface from right to left. It follows your browser's language; to switch, open
 > **Settings** (the gear at the bottom of the sidebar, or **Ctrl+,**) and choose **Language** under **Preferences**.
 
 ## Why offidia
@@ -56,6 +57,11 @@ a line: `#`, `-`, `1.`, `[]`, `>`, `>>` (toggle), ` ``` ` and `---`. Inside a li
 formatting toolbar: bold, italic, underline, strike, code, highlight, link, comment, math and colors.
 Callouts can hold other blocks, and page titles take formatting, inline math and mentions. A link opens with one
 click even while you edit; hover it to copy, change or remove it, or type a page name in the link box to link a page.
+
+Right-to-left text works in any interface language. Each block takes its direction from its first letter, so an Arabic
+or Hebrew paragraph lines up on the right, with its bullet, checkbox, toggle and indentation on the right too. To set a
+block's direction yourself, use **Text direction** in the block menu (⋮⋮); turn on **Always show direction controls** in
+**Settings** to see it on every block. Code blocks always run left to right.
 
 The top bar shows **● Saved · offidia.html**: the edit has already been written to the file.
 
@@ -130,6 +136,11 @@ Covers (colors, gradients, your own images) with adjustable position, emoji, lin
 text color) or image icons, serif or monospace fonts, small text, full width, page lock, and light or dark themes
 (**Ctrl+Shift+L**). **Settings** (**Ctrl+,**) also holds the language, the date format of your region and the first
 day of the week.
+
+Fonts come in two kinds. Under **Settings** › **General** › **Fonts**, add font files (woff2, woff, ttf or otf) to the
+document. They are stored inside the HTML file, so the text looks the same on every computer. Pick an added font for one
+page under **•••** › **Style**, or make it the document's default. Under **Settings** › **Preferences** › **Fonts**, set
+the interface, text and code fonts from fonts installed on your computer. These apply in this browser only.
 
 ![Adding a gradient cover to a page, then switching the theme to dark in Settings and opening the Launch Plan database](docs/media/look.gif)
 
