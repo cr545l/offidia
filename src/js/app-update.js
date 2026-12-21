@@ -22,6 +22,8 @@
 //   - 연결이 없고 이 페이지가 file:// 이며 파일에 쓸 수 있는 브라우저면 먼저 연결한다(기억한 핸들 → 파일 선택).
 //   - 그 밖(클라우드에 연결, 새 문서, 웹 주소로 연 페이지)은 선택 창에서 고른 파일에 쓴다(updPickTarget). 클라우드에 연결된 채면 연결은 그대로 두고,
 //     이 파일을 고르라고 알린다. 파일 선택 창이 없는 브라우저(Firefox · Safari)는 [적용]이 없다: 새 파일을 내려받아 지금 파일 대신 쓰라고 안내한다.
+//   - 클라우드에 연결돼 있으면 클라우드 파일의 앱도 함께 바꾼다. 저장은 저장 대상에 있던 앱 코드(F.shell)를 그대로 두므로, 바꾸지 않으면 클라우드 파일은
+//     처음 올린 버전에 머문다. 그때 못 바꿨거나 다른 길로 업데이트했으면, 새 앱으로 열어 클라우드 · WebDAV 주소에 이을 때 바꾼다(updRaiseRemote).
 //   - 받지 못하면 릴리즈 페이지에서 내려받은 offidia.html 을 골라(새 버전 파일 직접 고르기…) 같은 방법으로 바꾼다.
 //     새 버전이 있을 때는 이 길을 단추 줄이 아니라 아래 안내 줄의 링크로 둔다([적용]과 같은 일로 보이지 않게).
 const UPDATE_REPO = 'cr545l/offidia' // GitHub 저장소(소유자/이름). Publish 도 이 줄을 읽어 릴리즈할 곳을 정한다
@@ -157,7 +159,7 @@ const updSelfPick = () => !!(F.handle && F.handle.cloud) && !S.detached && locat
 function updModeNote(mode) {
   if (mode === 'file') return tt('{name}의 앱 부분을 새 버전으로 바꿉니다. 문서 내용은 그대로 둡니다.', { name: F.handle.name })
   if (mode === 'connect') return tt('이 파일에 쓰기 권한을 주면 앱 부분을 새 버전으로 바꿉니다. 문서 내용은 그대로 둡니다.')
-  if (hasFsa && updSelfPick()) return tt('“적용”을 누르고 지금 열려 있는 이 파일을 고르면 그 자리에서 새 버전으로 바꿉니다. 클라우드 연결은 그대로입니다.')
+  if (hasFsa && updSelfPick()) return tt('“적용”을 누르고 지금 열려 있는 이 파일을 고르면 그 자리에서 새 버전으로 바꿉니다. 클라우드에 있는 파일의 앱도 함께 바꿉니다.')
   return (S.detached ? tt('지금 문서(새 문서)를 담은 새 버전 파일을 내려받습니다. 지금 열려 있는 파일은 바뀌지 않습니다.')
     : tt('지금 문서를 담은 새 버전 파일을 내려받습니다. 지금 파일 대신 그 파일을 여세요.'))
     + (hasFsa ? ' ' + tt('“적용”은 고른 offidia 파일을 바로 새 버전으로 바꿉니다.') : '')
@@ -353,7 +355,14 @@ async function updInstall(html, version, target = updMode() === 'file' ? F.handl
     const handle = target, onProgress = (sent, total) => job.progress(sent, total) // 쓰는 비율(큰 문서 — 작으면 한 번에 써서 모른다)
     job.say(tt('새 버전 {version} 적용 중…', { version }))
     if (handle === F.handle) await updWrite(html, onProgress)
-    else await updWriteTo(handle, html, onProgress) // 클라우드에 연결된 채로 고른 로컬 파일
+    else {
+      await updWriteTo(handle, html, onProgress) // 클라우드에 연결된 채로 고른 로컬 파일
+      // 클라우드 파일의 앱도 바꾼다. 로컬은 이미 바꿨으니 실패해도(오프라인 …) 멈추지 않는다: 새 앱으로 다시 이을 때 바꾼다(updRaiseRemote)
+      if (F.handle && F.handle.cloud) {
+        job.count(0, 0) // 올리는 비율은 처음부터 다시 잰다
+        try { await updWrite(html, onProgress) } catch (err) { console.warn('[offidia] 클라우드 파일의 앱을 바꾸지 못함', err && err.message) }
+      }
+    }
     // 이 페이지 자신의 파일에 썼으면 다시 열어 새 앱을 띄운다(서버의 파일은 언제나 이 페이지의 주소다). 새 문서가 쓰는 파일은 이 페이지의 파일이 아니다
     if (!S.detached && !handle.davTarget && (handle.dav || (handle.name === FILE_NAME && location.protocol === 'file:'))) {
       job.count(0, 0)
@@ -374,20 +383,27 @@ async function updInstall(html, version, target = updMode() === 'file' ? F.handl
     if (!reloading) job.stop()
   }
 }
-/** 연결된 로컬 파일(또는 서버의 이 파일) 전체를 새 앱 + 지금 문서로 쓴다. 저장 엔진(sync-file.js)과 같은 줄(diskTask)에 서서 같은 규칙을 따른다.
- *  onProgress(쓴 바이트, 전체): 쓰는 진행(sync-progress.js — 서버는 올린 바이트, 로컬 파일은 큰 데이터를 나눠 쓰며 센다) */
-async function updWrite(html, onProgress) {
+/** 연결된 저장 대상(로컬 파일 · 서버 · 클라우드의 파일) 전체를 새 앱 + 지금 문서로 쓴다. 저장 엔진(sync-file.js)과 같은 줄(diskTask)에 서서 같은 규칙을 따른다.
+ *  onProgress(쓴 바이트, 전체): 쓰는 진행(sync-progress.js — 서버 · 클라우드는 올린 바이트, 로컬 파일은 큰 데이터를 나눠 쓰며 센다).
+ *  없으면(updRaiseRemote) 보통 저장처럼 상태 표시에 올리는 진행을 보인다(F.prog) */
+async function updWrite(html, onProgress = null) {
   endRun()
   if (dirty()) await flush()
   return diskTask(async () => {
     const handle = F.handle
-    if (!handle || handle.cloud) throw updError('NotConnected', tt('연결된 파일이 없습니다'))
+    if (!handle) throw updError('NotConnected', tt('연결된 파일이 없습니다'))
     if (F.conflict) throw updError('Conflict', tt('파일과의 충돌을 먼저 해결하세요'))
     const changed = () => updError('Changed', tt('파일이 다른 곳에서 바뀌었습니다. 바뀐 내용을 불러온 뒤 다시 시도하세요.'))
     const rev = S.rev, o = docOut(html, S.doc), out = await docOutData(o) // 큰 문서는 Blob(core-fileformat.js)
     let after
-    if (handle.save) { // 서버: "마지막으로 본 버전일 때만" 쓴다(sync-dav.js)
-      try { after = await handle.save(out, F.stamp, onProgress) } catch (err) { throw err && err.name === 'ConflictError' ? changed() : err }
+    if (handle.save) { // 클라우드 · 서버: "마지막으로 본 버전일 때만" 쓴다(cloud-core.js · sync-dav.js)
+      const prog = onProgress ? null : saveTracker(renderStatus)
+      if (prog) F.prog = prog
+      F.writing = true
+      try { after = await handle.save(out, F.stamp, onProgress || ((sent, total) => prog.progress(sent, total))) } catch (err) { throw err && err.name === 'ConflictError' ? changed() : err } finally {
+        F.writing = false
+        if (prog) { prog.stop(); if (F.prog === prog) F.prog = null }
+      }
     } else {
       if (!sameStamp(F.stamp, await handle.getFile())) throw changed()
       const w = await handle.createWritable()
@@ -405,7 +421,17 @@ async function updWrite(html, onProgress) {
     F.error = null
     F.savedAt = new Date()
     if (S.rev === rev) { S.savedRev = rev; F.firstPending = 0; clearDraft() }
+    if (mirrorRemote(handle)) mirrorCloudSaved() // 이 HTML 파일이 앞서 있던 것을 걷는다(cloud-mirror.js)
   }).finally(renderStatus)
+}
+/** 클라우드 · WebDAV 주소에 이은 뒤(adopt): 그 파일의 앱이 지금 앱보다 옛것이면 지금 앱으로 바꾼다. 낮추지는 않는다.
+ *  다른 저장소에서 릴리즈하는 앱(포크)은 버전을 견줄 수 없으니 건드리지 않는다 */
+async function updRaiseRemote(handle) {
+  if (!mirrorRemote(handle) || F.handle !== handle) return
+  const at = (name) => (new RegExp('\\nconst ' + name + " = '([^'\\n]+)'").exec(str(F.shell)) || [])[1] || ''
+  if (at('UPDATE_REPO') !== UPDATE_REPO || verCmp(APP_VERSION, at('APP_VERSION')) <= 0) return
+  F.shell = pristineShell() // 아래에서 바로 쓰지 못해도(오프라인 …) 다음 저장이 새 앱을 담는다
+  try { await updWrite(F.shell) } catch (err) { console.warn('[offidia] 연결된 파일의 앱을 바꾸지 못함', err && err.message) }
 }
 /** 연결되지 않은 파일(클라우드에 연결된 채 [적용]으로 고른 로컬 파일) 전체를 새 앱 + 지금 문서로 쓴다. 저장 대상은 바꾸지 않는다.
  *  밀린 변경은 먼저 클라우드에 올린다: 다시 열어 클라우드에 이을 때 클라우드 쪽이 이 파일보다 옛것이 되지 않게 */

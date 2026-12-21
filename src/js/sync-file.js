@@ -231,7 +231,8 @@ async function diskChanged(handle, file) {
     F.shell = r.shell
     F.stamp = stampOf(file)
     if (plgFromDisk(r.plugins)) { toast(tt('파일의 플러그인이 바뀌었습니다'), 4000); return } // 다른 프로그램(코딩 에이전트 등)이 플러그인을 넣거나 뺐다(plugins-core.js)
-    if (codeChanged) toast(tt('파일의 앱 코드가 바뀌었습니다. 새로고침하면 새 코드가 적용됩니다.'), 5000)
+    // 클라우드 · WebDAV 주소의 파일은 지금 연 페이지가 아니다(다른 기기가 업데이트했다): 새로고침해도 이 앱은 바뀌지 않으니 알리지 않는다
+    if (codeChanged && !mirrorRemote(handle)) toast(tt('파일의 앱 코드가 바뀌었습니다. 새로고침하면 새 코드가 적용됩니다.'), 5000)
     return
   }
   const incoming = r.body ? parseDocText(r.body, r.assets) : null
