@@ -104,10 +104,10 @@ function relay() {
       peers: [...document.querySelectorAll('.share-pop .sh-peer')].map((x) => x.className.replace('sh-peer ', '')) }
   })
   await clip(A)
-  eq('share button: not shared yet → a lock and "공유" on one line', await A.page.$eval('.share-btn', (b) => {
+  eq('share button: not shared yet → a globe and "공유" on one line', await A.page.$eval('.share-btn', (b) => {
     const [i, l] = [b.querySelector('svg').getBoundingClientRect(), b.querySelector('.sh-lbl').getBoundingClientRect()]
-    return [b.classList.contains('on'), b.textContent, Math.abs((i.top + i.bottom) - (l.top + l.bottom)) < 4 && i.right <= l.left]
-  }), [false, '공유', true])
+    return [b.classList.contains('on'), b.querySelector('svg').dataset.icon, b.textContent, Math.abs((i.top + i.bottom) - (l.top + l.bottom)) < 4 && i.right <= l.left]
+  }), [false, 'globe', '공유', true])
   await A.page.click('.share-btn')
   await A.page.waitForSelector('.share-pop')
   eq('share popover: this device only, a box for a received code, me in the list', await shareState(A), { acc: '이 기기만', join: true, code: null, peers: ['me'] })

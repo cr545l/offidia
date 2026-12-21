@@ -6,7 +6,7 @@
 // ===================================================================
 const SHARE = { draft: '', qr: false } // draft: 쓰던 방 코드(다시 그려도 남게) · qr: QR 코드를 펼쳤다
 
-/** 상단 바의 단추: 공유하지 않으면 자물쇠, 방에 들어가 있으면 사람들과 이어진 기기 수 */
+/** 상단 바의 단추: 언제나 지구본(사용자 지정). 방에 들어가 있으면 파랑, 기기와 이어지면 초록과 이어진 기기 수 */
 function shareBtnPaint() {
   const b = ui.shareBtn
   if (!b) return
@@ -14,7 +14,7 @@ function shareBtnPaint() {
   b.classList.toggle('on', on)
   b.classList.toggle('live', n > 0)
   b.title = !on ? tt('다른 기기와 이 문서를 실시간으로 함께 편집합니다') : n ? tt('기기 {n}대와 동기화 중', { n }) : tt('기기 간 동기화: 다른 기기를 기다리는 중')
-  b.replaceChildren(...[svgIcon(on ? 'users' : 'lock'), h('span', { class: 'sh-lbl' }, tt('공유')), n && h('span', { class: 'sh-n' }, String(n))].filter(Boolean))
+  b.replaceChildren(...[svgIcon('globe'), h('span', { class: 'sh-lbl' }, tt('공유')), n && h('span', { class: 'sh-n' }, String(n))].filter(Boolean))
 }
 function openShare(anchor = ui.shareBtn) {
   const opened = openPop(anchor, shareBuild, { cls: 'share-pop' })
