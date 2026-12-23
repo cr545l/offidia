@@ -2710,6 +2710,7 @@ I18N.es = {
   '서버에 연결 안 됨': 'No conectado al servidor',
   '파일에 연결 안 됨': 'No conectado a un archivo',
   '연결 안 됨': 'No conectado',
+  '저장 안 된 변경 · 임시 보관 실패 (Ctrl+S)': 'Cambios sin guardar · no se pudo conservar el borrador (Ctrl+S)',
   '저장 안 된 변경 (Ctrl+S)': 'Cambios sin guardar (Ctrl+S)',
   '암호를 넣어야 동기화됩니다': 'Escribe la contraseña para sincronizar',
   '클라우드 문서를 읽을 수 없음': 'No se puede leer el documento en la nube',
@@ -2878,6 +2879,7 @@ I18N.es = {
   // app-mode-save.js
   '위의 임시본을 복구하거나 버리면 클라우드에 다시 연결합니다': 'Restaura o descarta el borrador de arriba para volver a conectarte a la nube',
   '클라우드에 연결하지 못해 편집 내용은 이 브라우저에 임시로 보관됩니다. 상태 표시를 눌러 다시 연결하세요.': 'No se pudo conectar a la nube, así que los cambios se guardan por ahora en este navegador. Haz clic en el indicador de estado para volver a conectarte.',
+  'Brave는 파일에 직접 쓰는 기능을 기본으로 꺼 둡니다. brave://flags/#file-system-access-api 를 켜고 브라우저를 다시 시작하면 이 HTML 파일에 바로 저장됩니다. 그 전에는 Ctrl+S로 새 파일을 내려받으세요.': 'Brave desactiva de forma predeterminada la escritura en archivos. Activa brave://flags/#file-system-access-api y reinicia el navegador para guardar directamente en este archivo HTML. Mientras tanto, pulsa Ctrl+S para descargar un archivo nuevo.',
   '이 브라우저는 파일에 직접 쓸 수 없습니다. 문서 메뉴에서 클라우드에 연결하거나, 편집한 뒤 Ctrl+S로 새 파일을 내려받으세요.': 'Este navegador no puede escribir directamente en archivos. Conéctate a la nube desde el menú del documento, o pulsa Ctrl+S después de editar para descargar un archivo nuevo.',
   '저장되지 않은 변경이 있습니다. Ctrl+S로 저장하세요.': 'Tienes cambios sin guardar. Pulsa Ctrl+S para guardar.',
   '이어 온 문서 버리기': 'Descartar el documento traído',
@@ -2894,9 +2896,16 @@ I18N.es = {
   '{target}과(와) 이 HTML 파일에 저장했습니다.': 'Se guardó en {target} y en este archivo HTML.',
   '{target}에 저장했습니다. 클라우드에 연결된 동안은 이 HTML 파일에 저장되지 않습니다.': 'Se guardó en {target}. Mientras estés conectado a la nube, no se guarda nada en este archivo HTML.',
   '저장했습니다': 'Guardado',
+
+  // browser-draft.js
+  '문서가 커서 그림 · 파일은 이 브라우저에 임시로 보관하지 못했습니다. 창을 닫기 전에 Ctrl+S로 저장하세요.': 'El documento es demasiado grande para conservar sus imágenes y archivos en el borrador de este navegador. Pulsa Ctrl+S para guardar antes de cerrar la ventana.',
+  '저장하지 않은 변경을 이 브라우저에 임시로 보관하지 못했습니다. 창을 닫으면 사라지니 Ctrl+S로 저장하세요.': 'No se pudieron conservar los cambios sin guardar en este navegador. Se perderán al cerrar la ventana, así que pulsa Ctrl+S para guardar.',
+  '이 브라우저에 저장되지 않은 변경({time})이 있는데, 그 뒤 이 HTML 파일이 다른 곳에서 바뀌었습니다. 복구하면 파일에서 바뀐 내용은 화면에서 빠집니다.': 'Este navegador tiene cambios sin guardar ({time}), pero este archivo HTML se modificó después en otro lugar. Si los restauras, los cambios más recientes del archivo dejarán de mostrarse.',
+  '사본으로 내려받은 변경이 이 브라우저에 남아 있습니다 ({time}). 내려받은 파일을 잘 저장했다면 버려도 됩니다.': 'Los cambios que descargaste como copia siguen en este navegador ({time}). Si el archivo descargado se guardó bien, puedes descartarlos.',
   '저장되지 않은 변경이 이 브라우저에 남아 있습니다 ({time}).': 'Quedaron cambios sin guardar en este navegador ({time}).',
   '임시본을 복구했습니다. 연결된 곳에 저장합니다.': 'Borrador restaurado. Guardando en la ubicación conectada.',
   '임시본을 복구했습니다. 편집 모드에서 파일에 연결하거나 Ctrl+S로 저장하세요.': 'Borrador restaurado. Conéctate a un archivo en modo de edición o pulsa Ctrl+S para guardar.',
+  '임시본으로 복구': 'Restaurar borrador',
   '복구': 'Restaurar',
 
   // cloud-core.js

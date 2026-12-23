@@ -37,7 +37,8 @@ async function enterEdit() {
   }
   if (!hasFsa) {
     setMode('edit')
-    toast(tt('이 브라우저는 파일에 직접 쓸 수 없습니다. 문서 메뉴에서 클라우드에 연결하거나, 편집한 뒤 Ctrl+S로 새 파일을 내려받으세요.'), 6000)
+    toast(navigator.brave ? tt('Brave는 파일에 직접 쓰는 기능을 기본으로 꺼 둡니다. brave://flags/#file-system-access-api 를 켜고 브라우저를 다시 시작하면 이 HTML 파일에 바로 저장됩니다. 그 전에는 Ctrl+S로 새 파일을 내려받으세요.')
+      : tt('이 브라우저는 파일에 직접 쓸 수 없습니다. 문서 메뉴에서 클라우드에 연결하거나, 편집한 뒤 Ctrl+S로 새 파일을 내려받으세요.'), 6000)
     return
   }
   const re = await rememberedHandle()
@@ -67,6 +68,7 @@ async function discardCarried() {
   disconnect(false)
   if (cloud) cloudForget()
   clearDraft()
+  DRAFT.noBase = false
   closeMenu(); hideFmt()
   S.doc = bootDoc() || starterDoc('new-' + cyrb53(location.origin + location.pathname).toString(36))
   S.undo = []; S.redo = [] // 실행 취소로 버린 문서가 되살아나 이 파일에 저장되지 않게
@@ -98,7 +100,7 @@ async function startNewDocument() {
   if (!yes) return
   endRun()
   if (F.handle && dirty() && !F.conflict) { try { await flush() } catch { /* 못 쓴 변경은 아래 임시본으로 남긴다 */ } }
-  if (dirty()) { clearTimeout(draftTimer); draftPut() } // 이 파일을 다시 열면 복구 띠가 뜬다
+  if (dirty()) void draftPut() // 이 파일을 다시 열면 복구 띠가 뜬다
   const job = cloudResuming
   if (job) { job.ctl.abort(); job.stop() } // 클라우드에 다시 잇던 중이면 멈춘다(이 파일의 연결은 기억한 채)
   cloudWantEdit = false
@@ -109,6 +111,7 @@ async function startNewDocument() {
   S.doc = normalizeDoc({ format: FORMAT, version: 1, docId: uuid(), title: tt('새 문서'), home: home.id, modified: nowIso(), pages: [home] })
   cloudHome = S.doc.docId // 클라우드 연결도 새 문서의 것만 찾는다
   S.detached = true
+  DRAFT.state = ''
   S.carried = null
   S.undo = []; S.redo = [] // 실행 취소로 지금 문서가 되살아나 새 문서의 저장 대상에 쓰이지 않게
   S.rev++
@@ -160,46 +163,15 @@ function downloadHtml(data) {
   const a = h('a', { href: URL.createObjectURL(new Blob([data], { type: 'text/html' })), download: (!S.detached && FILE_NAME) || fileSafe(S.doc.title) + '.html' })
   document.body.append(a); a.click(); a.remove()
   setTimeout(() => URL.revokeObjectURL(a.href), 5000)
-  if (!F.handle && !window.offidiaMobile) { S.savedRev = S.rev; clearDraft(); renderStatus() }
+  if (!F.handle && !window.offidiaMobile) {
+    // 내려받기를 취소했거나 실패했는지는 알 수 없다: 임시본을 지우지 않고 "내려받음"으로 남긴다(내려받은 파일을 열면 저절로 지워진다).
+    // 새 문서는 이 HTML 파일에 없어 임시본을 남겨도 다시 물을 자리가 없다
+    if (S.detached) clearDraft()
+    else if (dirty()) void draftPut(true)
+    S.savedRev = S.rev; renderStatus()
+  }
 }
 
-// ---- 임시본: 파일에 쓸 수 없는 동안의 안전망 ------------------------------------------
-// 클라우드 · 서버(WebDAV)에 연결된 동안에도 남긴다: 오프라인 · 로그인 만료로 올리지 못한 채 창을 닫아도 잃지 않게(올리면 지운다).
-const draftWanted = () => !F.handle || !!F.handle.save
-const draftKey = () => 'offidia:draft:' + S.doc.docId
-let draftTimer = 0
-/** 임시본을 남긴다. 큰 문서(자산을 자산 블록에 담는 문서 — core-fileformat.js)는 자산을 빼고 글만: 이 브라우저의 저장소에 들어가지 않는다.
- *  그 임시본을 복구하면 자산은 파일에서 온다(저장하지 못한 새 그림 · 파일은 잃는다). 글도 저장소보다 크면 남지 않는다(lsSet이 조용히 실패) */
-function draftPut() {
-  const body = docText(S.doc, docAssetTotal(S.doc) > DOC_LIMIT.inline)
-  if (encOn()) encDraftPut(draftKey(), body) // 잠근 문서의 임시본은 같은 키로 잠가 둔다(doc-crypt.js) — 평문은 남기지 않는다
-  else { encDraftCancel(); lsSet(draftKey(), { at: Date.now(), body }) }
-}
-function scheduleDraft() {
-  clearTimeout(draftTimer)
-  draftTimer = setTimeout(() => { if (draftWanted() && dirty()) draftPut() }, 800)
-}
-function clearDraft() { clearTimeout(draftTimer); encDraftCancel(); lsSet(draftKey(), null) }
-/** 남은 임시본이 있으면 복구할지 묻는 띠를 띄운다. 띄웠으면 true */
-function checkDraft() {
-  const d = lsGet(draftKey(), null), body = d ? encDraftBody(d) : null
-  if (typeof body !== 'string') return false // 없다 · 이 탭이 풀 수 없게 잠긴 임시본(지우지 않고 둔다)
-  const doc = parseDocText(body)
-  if (!doc || docText(doc, true) === docText(S.doc, true)) { clearDraft(); return false } // 자산의 키는 글에 있다: 자산을 빼고 견준다
-  showBanner('draft', [h('span', null, svgIcon('save')),
-    h('span', { class: 'grow' }, tt('저장되지 않은 변경이 이 브라우저에 남아 있습니다 ({time}).', { time: new Date(d.at).toLocaleString(UI_DATE_LOCALE) })),
-    h('button', { onclick: () => { clearDraft(); hideBanner(); cloudAfterDraft(false) } }, tt('버리기')),
-    h('button', { class: 'primary', onclick: () => {
-      hideBanner(); endRun(); checkpoint()
-      doc.assets = { ...S.doc.assets, ...doc.assets }
-      S.doc = doc
-      touched(); renderAll()
-      if (F.handle) toast(tt('임시본을 복구했습니다. 연결된 곳에 저장합니다.'), 4000)
-      else toast(tt('임시본을 복구했습니다. 편집 모드에서 파일에 연결하거나 Ctrl+S로 저장하세요.'), 5000)
-      cloudAfterDraft(true)
-    } }, tt('복구'))])
-  return true
-}
 function onDocChanged() {
   if (window.offidiaMobile && !F.handle) { window.offidiaMobile.changed(); return }
   if (F.handle) scheduleWrite()

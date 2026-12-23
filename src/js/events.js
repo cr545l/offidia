@@ -68,8 +68,10 @@ function bindEvents() {
     if (dbKeydown(e)) return
     if (e.key === 'Escape') hideFmt()
   })
+  document.addEventListener('visibilitychange', () => { if (document.hidden) draftFlush() }, true) // 먼저(capture): 숨길 때 저절로 쌓이는 버전 기록(version-history.js)만으로 임시본을 남기지 않게
   window.addEventListener('beforeunload', (e) => {
     if (MIRROR.handle && mirrorPending()) mirrorFlush() // 이 HTML 파일에도 함께 저장 중: 남은 변경을 마저 쓴다(cloud-mirror.js)
+    draftFlush()
     if (!dirty() || S.reloading) return // S.reloading: 언어 바꾸기가 변경을 남긴 뒤 다시 여는 중
     if (F.handle) flush()
     e.preventDefault()

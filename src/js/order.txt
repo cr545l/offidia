@@ -145,6 +145,7 @@ sync-progress.js
 sync-connect.js
 sync-dav.js
 app-mode-save.js
+browser-draft.js
 cloud-core.js
 cloud-dropbox.js
 cloud-gdrive.js

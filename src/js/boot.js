@@ -56,8 +56,9 @@ function boot(mobile, opened = null) {
       tt('이 파일의 문서 블록(#{id})을 읽을 수 없어 시작 문서를 보여 줍니다. 텍스트 편집기로 JSON을 확인하세요. 이 상태에서는 파일에 연결해도 덮어쓰지 않습니다.', { id: DOC_BLOCK_ID }))])
     return
   }
-  const drafted = checkDraft()
-  void resumeConnection(lsGet(modeKey(), null) === 'edit', drafted)
+  const drafted = checkDraft(), wantEdit = lsGet(modeKey(), null) === 'edit'
+  if (drafted instanceof Promise) void drafted.then((d) => resumeConnection(wantEdit, d)) // 큰 임시본은 IndexedDB에서 읽는다
+  else void resumeConnection(wantEdit, drafted)
   updInit() // 새 버전 확인과 배지(문서를 읽지 못한 상태에서는 하지 않는다: 업데이트가 시작 문서를 써 넣으면 안 된다)
   plgNoticeUntrusted() // 이 브라우저가 아직 허용하지 않은 플러그인이 든 파일이면 알린다(plugins-core.js)
   void plgOpenFromLink() // 주소의 ?plugin=<주소>(plugins-core.js)

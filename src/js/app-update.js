@@ -398,7 +398,7 @@ async function updInstall(html, version, target = updMode() === 'file' ? F.handl
       job.count(0, 0)
       job.say(tt('새 버전({version})으로 다시 엽니다…', { version }))
       reloading = true
-      if (dirty()) draftPut() // 쓰는 사이 들어온 변경 · 연결 없이 편집한 변경(updWriteTo): 다시 열면 복구를 묻는다
+      if (dirty()) await draftPut() // 쓰는 사이 들어온 변경 · 연결 없이 편집한 변경(updWriteTo): 다시 열면 복구를 묻는다
       cloudReopenMark() // 클라우드에 이어져 있었으면 다시 연 뒤 묻지 않고 잇는다
       S.reloading = true // 떠나기 확인(beforeunload)을 건너뛴다
       location.reload()
@@ -478,10 +478,11 @@ async function updWriteTo(handle, html, onProgress) {
       if (d && d.docId === S.doc.docId) doc = d // 다른 문서가 든 파일이면 지금 문서를 넣기로 했다(updPickTarget에서 물었다)
     } catch { /* 읽지 못하면 지금 문서를 쓴다 */ }
   }
-  const out = await docOutData(docOut(html, doc))
+  const o = docOut(html, doc), out = await docOutData(o)
   const w = await handle.createWritable()
   try { await writeChunked(w, out, onProgress) } catch (err) { try { await w.abort() } catch { /* 무시 */ } throw err }
   await w.close()
+  if (location.protocol === 'file:' && handle.name === FILE_NAME) ownBody = o.body // 이 파일은 우리가 다시 썼다: 임시본을 견줄 때 "다른 곳에서 바뀜"으로 보지 않게
 }
 async function updFailed(err) {
   console.warn('[offidia] 업데이트 실패', err)

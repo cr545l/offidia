@@ -20,7 +20,7 @@ const ENC_TITLE = 'offidia'
 const ENC = { key: null, kid: '', salt: null, iter: ENC_ITER, check: null }
 const ENC_KEYS = new Map() // kid → CryptoKey: 이 탭에서 한 번 푼 파일은 다시 묻지 않는다
 const ENC_ASSETS = new Map() // 자산 키 → { v, kid, b(암호문 Blob) }
-const ENC_DRAFTS = new Map() // docId → 잠금을 풀 때 함께 푼 임시본 글(checkDraft)
+const ENC_DRAFTS = new Map() // 임시본의 자리 → 잠금을 풀 때 함께 푼 임시본 글(checkDraft)
 let encBootPlain = null // 잠금을 푼 문서 블록의 평문: 이 페이지 자신의 파일인지 견줄 때(sync-connect.js의 isOwnBlock)
 const encOn = () => !!ENC.key
 const encAvailable = () => !!(window.crypto && crypto.subtle)
@@ -268,8 +268,10 @@ function encBootGate(opened) {
       for (const k of Object.keys(BOOT_ASSETS)) delete BOOT_ASSETS[k] // 암호문은 더 쓰지 않는다
       await encUse(key, salt, env.iter)
       encBootPlain = text
-      const d = lsGet('offidia:draft:' + doc.docId, null) // 임시본(app-mode-save.js)도 같은 키로 잠겨 있다
-      if (d && typeof d.enc === 'string') { const de = encEnvelope(d.enc); if (de && encKid(de.salt, de.iter) === ENC.kid) { try { ENC_DRAFTS.set(doc.docId, await encOpenDoc(de, key)) } catch { /* 다른 키: 못 쓴다 */ } } }
+      for (const d of draftList(doc.docId)) { // 임시본(browser-draft.js)도 같은 키로 잠겨 있다. IndexedDB의 것은 물을 때 푼다
+        const de = typeof d.v.enc === 'string' ? encEnvelope(d.v.enc) : null
+        if (de && encKid(de.salt, de.iter) === ENC.kid) { try { ENC_DRAFTS.set(d.key, await encOpenDoc(de, key)) } catch { /* 다른 키: 못 쓴다 */ } }
+      }
       pass.value = ''
       screen.remove()
       opened(doc)
@@ -290,16 +292,9 @@ function encBootGate(opened) {
   return true
 }
 
-// ---- 임시본(app-mode-save.js) ----
-let encDraftSeq = 0
-/** 잠긴 문서의 임시본: 봉투로 남긴다(비동기 — 늦게 끝난 앞의 것이 뒤의 것을 덮지 않게 차례를 센다) */
-function encDraftPut(key, body) {
-  const seq = ++encDraftSeq, enc = { ...ENC }
-  void encSealDoc(body, S.doc.docId, enc).then((env) => { if (seq === encDraftSeq && enc.kid === ENC.kid) lsSet(key, { at: Date.now(), enc: env }) }, (err) => console.warn('[offidia] 임시본 암호화 실패', err))
-}
-/** 임시본 → 문서 JSON 글. 잠긴 임시본은 잠금을 풀 때 함께 푼 것(없으면 null — 지우지 않고 둔다) */
-const encDraftBody = (d) => (typeof d.body === 'string' ? d.body : typeof d.enc === 'string' ? ENC_DRAFTS.get(S.doc.docId) ?? null : null)
-const encDraftCancel = () => { encDraftSeq++ }
+// ---- 임시본(browser-draft.js) ----
+/** 임시본 { key, v } → 문서 JSON 글. 잠긴 임시본은 잠금을 풀 때 함께 푼 것(없으면 null — 지우지 않고 둔다) */
+const encDraftBody = ({ key, v }) => (typeof v.body === 'string' ? v.body : typeof v.enc === 'string' ? ENC_DRAFTS.get(key) ?? null : null)
 
 // ---- 설정 › 암호 ----
 /** 암호를 정한다(켜기) · 바꾼다. 지금 암호가 있으면 먼저 확인한다 */
@@ -312,7 +307,9 @@ async function encSetFlow(after) {
     note: tt('암호를 잊으면 문서를 되살릴 방법이 없습니다. 암호는 어디에도 저장되지 않습니다.') })
   if (!pass) return
   const salt = crypto.getRandomValues(new Uint8Array(16))
+  const drafts = await draftReadOthers()
   await encUse(await encDerive(pass, salt, ENC_ITER), salt, ENC_ITER)
+  void draftRewrite(drafts)
   encChanged(had ? tt('암호를 바꿨습니다. 다음 저장부터 새 암호로 암호화합니다.') : tt('암호로 잠갔습니다. 다음 저장부터 암호화합니다.'))
   if (after) after()
 }
@@ -321,13 +318,15 @@ async function encOffFlow(after) {
   const ok = await encPassDialog({ title: tt('암호 풀기'), desc: tt('이 문서를 암호화하지 않고 저장합니다. 지금 암호를 넣으세요.'), ok: tt('풀기'),
     check: async (p) => ((await encCheckPass(p)) ? null : tt('암호가 맞지 않습니다')) })
   if (!ok) return
+  const drafts = await draftReadOthers()
   encDrop()
+  void draftRewrite(drafts)
   encChanged(tt('암호를 풀었습니다. 다음 저장부터 암호화하지 않습니다.'))
   if (after) after()
 }
 /** 암호화가 바뀌었다: 내용은 그대로지만 파일을 다시 써야 한다(저장 안 된 변경으로 표시 → 이어진 곳에 저장) */
 function encChanged(msg) {
-  encDraftCancel()
+  draftCancel()
   touched(null)
   renderStatus()
   toast(msg + (F.handle || MIRROR.handle ? '' : ' ' + tt('파일에 연결되어 있지 않으니 Ctrl+S로 저장하세요.')), 6000)
@@ -341,8 +340,7 @@ async function encLockNow() {
     const go = await modal({ title: tt('지금 잠그기'), body: tt('저장하지 않은 변경이 있습니다. 잠그면 이 변경은 이 브라우저의 (암호화된) 임시본으로만 남습니다.'),
       actions: [{ label: tt('취소'), value: false }, { label: tt('잠그기'), value: true, primary: true }] })
     if (!go) return
-    clearTimeout(draftTimer); draftPut()
-    await new Promise((r) => setTimeout(r, 300)) // 임시본 암호화를 마칠 틈
+    await draftPut() // 임시본 암호화까지 마친다
   }
   S.savedRev = S.rev // 다시 열 때 "저장하지 않은 변경" 경고를 띄우지 않게
   encDrop(); ENC_KEYS.clear()
