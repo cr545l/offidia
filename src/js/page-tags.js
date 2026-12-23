@@ -81,6 +81,63 @@ function tagRank(list, q) {
     .sort((a, b) => a[0] - b[0] || depth(a[1]) - depth(b[1]) || b[1].count - a[1].count || cmpText(a[1].name, b[1].name)).map(([, e]) => e)
 }
 
+/** 태그 나무(오른쪽 사이드바의 태그 탭): 마디마다 { key, name(마디), path(전체 이름), count(그 태그나 아래 태그가 붙은 페이지 수), kids }.
+ *  'a/b'만 쓰여도 'a' 마디가 선다. 이름순. docTags처럼 행 템플릿 · 고치는 중인 템플릿은 세지 않는다. */
+function docTagTree() {
+  const root = { kids: new Map() }, skip = tplEditIds()
+  for (const p of S.doc.pages) {
+    if (p.tpl || skip.has(p.id)) continue
+    for (const t of pageTags(p)) {
+      let at = root, path = '', key = ''
+      for (const part of t.split('/')) {
+        path += (path ? '/' : '') + part
+        key = path.toLowerCase()
+        if (!at.kids.has(key)) at.kids.set(key, { key, name: part, path, pages: new Set(), kids: new Map() })
+        at = at.kids.get(key)
+        path = at.path // 처음 본 모양으로
+        at.pages.add(p.id)
+      }
+    }
+  }
+  const list = (n) => [...n.kids.values()].sort((a, b) => cmpText(a.name, b.name)).map((x) => ({ key: x.key, name: x.name, path: x.path, count: x.pages.size, kids: list(x) }))
+  return list(root)
+}
+/** 태그 from(과 그 아래 태그)을 to로 바꾸면 어떻게 되는지: { map(이름 → 새 이름), pages(붙은 페이지), locked(그중 잠긴 것), merge(이미 있는 태그와 합쳐짐), long(60자를 넘는 이름) }.
+ *  to가 비면 떼는 것이라 map의 값이 ''이다. 행 템플릿 · 페이지 템플릿의 태그도 함께 바꿔야 새로 만든 페이지에 옛 태그가 돌아오지 않는다. */
+function tagMovePlan(from, to) {
+  const depth = tagKey(from).split('/').length, known = docTags(), map = new Map(), target = tagClean(to)
+  const out = { map, pages: [], locked: 0, merge: false, long: '' }
+  const see = (p) => {
+    let hit = false
+    for (const t of pageTags(p)) {
+      if (!tagWithin(t, from)) continue
+      hit = true
+      if (map.has(t)) continue
+      const next = target ? [target, ...t.split('/').slice(depth)].join('/') : ''
+      if ([...next].length > TAG_MAX) out.long = next
+      const other = next && !tagWithin(next, from) ? known.get(next.toLowerCase()) : null
+      if (other) out.merge = true
+      map.set(t, other ? other.name : next)
+    }
+    return hit
+  }
+  const skip = tplEditIds()
+  for (const p of S.doc.pages) if (see(p) && !p.tpl && !skip.has(p.id)) { out.pages.push(p); if (pageLocked(p)) out.locked++ }
+  for (const t of templatesOf()) t.pages.forEach(see)
+  return out
+}
+/** tagMovePlan대로 바꾼다(실행 취소 한 번). 페이지의 수정 시각은 움직이지 않는다: 내용은 그대로인데 최근 순서가 뒤집히지 않게 */
+function tagMove(plan) {
+  const next = (p) => pageTags(p).map((t) => (plan.map.has(t) ? plan.map.get(t) : t))
+  const hit = (p) => pageTags(p).some((t) => plan.map.has(t))
+  commit(() => {
+    for (const p of S.doc.pages) if (hit(p)) setPageTags(p, next(p))
+    if (templatesOf().some((t) => t.pages.some(hit))) { // 템플릿은 고치지 않고 새로 만들어 끼운다(실행 취소가 참조로 들고 있다)
+      setExtra('templates', templatesOf().map((t) => (!t.pages.some(hit) ? t : { ...t, pages: t.pages.map((p) => { if (!hit(p)) return p; const c = { ...p }; setPageTags(c, next(p)); return c }) })))
+    }
+  }, { page: null })
+}
+
 // ---- 화면: 제목 아래 태그 줄 ----
 function tagPill(name, extra = null) { return h('span', { class: 'pill ptag', dataset: { c: tagColor(name) } }, name, extra) }
 /** renderPageBody가 제목 다음에 단다. 태그가 없으면(그리고 막 연 줄이 아니면) null */

@@ -1,0 +1,16 @@
+/* 하단 상태 표시줄(status-bar.js) · 플러그인 상태 항목 */
+.plg-status{display:inline-flex;align-items:center;gap:2px;flex:0 50 auto;min-width:0;overflow:hidden;color:var(--muted);font-size:13px;white-space:nowrap}
+.plg-status[hidden]{display:none}
+.plg-st{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:220px;padding:2px 7px;border:0;border-radius:5px;background:none;color:inherit;font:inherit}
+.plg-st>span{overflow:hidden;text-overflow:ellipsis}
+.plg-st .icn{width:14px;height:14px;flex:none}
+button.plg-st{cursor:pointer}
+button.plg-st:hover,.bb-words:hover{background:var(--hover);color:var(--fg)}
+.botbar{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:4px;height:28px;padding:0 8px;border-top:1px solid var(--line);background:var(--bg);color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden}
+.botbar .status,.botbar .plg-status{font-size:12.5px}
+.bb-words{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;border:0;border-radius:5px;padding:2px 7px;background:none;color:inherit;font:inherit;cursor:pointer;font-variant-numeric:tabular-nums}
+.dbpop.bb-stats .pl-stats{border-top:0;margin-top:0}
+/* 화면 오른쪽 아래에 떠 있는 것은 줄 위로 */
+body.botbar-on .ai-fab{bottom:40px}
+body.botbar-on .ai-panel.ai-float{bottom:36px;max-height:calc(100vh - 52px)}
+body.botbar-on .toast:not(.toast-at){bottom:44px}

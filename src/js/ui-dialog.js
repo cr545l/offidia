@@ -42,7 +42,8 @@ function toastPlace(anchor) {
   toastEl.style.right = '8px'
   const w = toastEl.offsetWidth
   toastEl.style.right = Math.round(Math.max(8, Math.min(vw - w - 8, vw - (r.left + r.width / 2) - w / 2))) + 'px'
-  toastEl.style.top = Math.round(r.bottom + 8) + 'px'
+  const th = toastEl.offsetHeight, over = r.bottom + 8 + th > innerHeight // 하단 표시줄의 항목처럼 아래에 자리가 없으면 위에
+  toastEl.style.top = Math.round(over ? r.top - 8 - th : r.bottom + 8) + 'px'
 }
 function hideToast() { clearTimeout(toastTimer); if (toastEl && !toastEl.hidden) moHide(toastEl) }
 function copyText(text, msg) {

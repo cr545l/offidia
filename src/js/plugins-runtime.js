@@ -8,12 +8,12 @@
 //   알린다(ready, 그 뒤로 바뀌면 reg). 명령 · 수식 · AI 도구는 이 틀에서 돈다.
 // · block — 플러그인 블록마다(blocks.define · pages.define의 render). 높이는 내용을 따른다.
 // · view — 데이터베이스의 플러그인 보기마다(views.define). 그 데이터베이스의 행을 받는다.
-// · panel — 사이드바에서 연 패널(panels.add). 오른쪽 칸에 뜬다(plugins-ui.js).
+// · panel — 오른쪽 사이드바에서 연 패널(panels.add). 그 탭이 보이는 동안만 산다(plugins-ui.js · right-side.js).
 // 블록 · 보기 틀은 목록을 다시 그려도 살아남는다(block-media.js의 keepNode — moveBefore로 옮긴다). 요청(call)은 plugins-api.js가 권한을 보고 처리한다.
 // 플러그인 블록(문서 JSON): { type: 'plugin', plugin: 플러그인 id, kind: 블록 종류, data: JSON, snap?: { text, html }, full?: true(페이지 종류) }
 //   snap은 플러그인이 ctx.update(data, snap)로 남긴 마지막 모습이다. 플러그인이 없거나 멈춘 곳(다른 브라우저 · 내보내기)은 이것을 보인다.
 const PLR = {
-  hosts: new Map(), // 플러그인 id → 주 틀 { rec, frame, port, ready, subs, cmds, slash, blocks, views, panels, formulas, tools, settings, waits }
+  hosts: new Map(), // 플러그인 id → 주 틀 { rec, frame, port, ready, subs, cmds, slash, blocks, views, panels, status, formulas, tools, settings, waits }
   views: new Set(), // 보이는 틀 { key, type: 'block'|'view'|'panel', rec, frame, port, sig, subs, … }
   byKey: new Map(), // keepNode 열쇠 → 보이는 틀
   pending: new Map(), // keepNode 열쇠 → 마지막으로 그릴 때의 값(블록 id · 보기 데이터)
@@ -99,7 +99,7 @@ function plgSync() {
   }
 }
 function plgStartHost(rec) {
-  const host = { rec, frame: null, port: null, ready: false, subs: new Set(), cmds: [], slash: [], blocks: {}, views: {}, panels: [], formulas: [], tools: [], settings: [], waits: new Map() }
+  const host = { rec, frame: null, port: null, ready: false, subs: new Set(), cmds: [], slash: [], blocks: {}, views: {}, panels: [], status: [], formulas: [], tools: [], settings: [], waits: new Map() }
   host.frame = plgFrame(rec, 'main', (m, port) => { host.port = port; plgOnMain(host, m, port) }, (why) => plgStop(rec.id, why))
   PLR.hosts.set(rec.id, host)
   plgBox().append(host.frame)
@@ -199,6 +199,9 @@ function plgSettingsOf(list) {
     return o
   })
 }
+/** 상태 표시줄 항목(statusBar.add): 글만 받는다. command는 누르면 실행할 이 플러그인의 명령 */
+const plgStatusOf = (list) => plgArr(list, 5).filter((s) => plgIdOk(s.id)).map((s) => ({ id: s.id, text: str(s.text).replace(/\s+/g, ' ').trim().slice(0, 60),
+  icon: str(s.icon).slice(0, 64), title: str(s.title).slice(0, 200), command: plgIdOk(s.command) ? s.command : '' })).filter((s) => s.text || s.icon)
 function plgReg(host, m) {
   const first = !host.ready
   host.ready = true
@@ -211,6 +214,7 @@ function plgReg(host, m) {
   host.views = {}
   if (isObj(m.views)) for (const [k, d] of Object.entries(m.views).slice(0, 20)) if (plgIdOk(k) && isObj(d)) host.views[k] = { name: str(d.name).slice(0, 80) || k, icon: str(d.icon).slice(0, 64) }
   host.panels = plgArr(m.panels, 10).filter((p) => plgIdOk(p.id)).map((p) => ({ id: p.id, name: str(p.name).slice(0, 80) || p.id, icon: str(p.icon).slice(0, 64) }))
+  host.status = plgStatusOf(m.status)
   const fx = plgArr(m.formulas, 50).filter((f) => /^[A-Za-z_][A-Za-z0-9_]{0,39}$/.test(str(f.name))).map((f) => ({ name: f.name, args: str(f.args).slice(0, 120),
     description: str(f.description).slice(0, 300), example: str(f.example).slice(0, 120) }))
   const fxChanged = JSON.stringify(fx) !== JSON.stringify(host.formulas)
@@ -227,6 +231,7 @@ const plgEmitTo = (f, name, detail) => { if (f.port && f.subs.has(name)) plgPost
 // ---- 주 틀의 메시지 ----
 function plgOnMain(host, m, port) {
   if (m.t === 'ready' || m.t === 'reg') { plgReg(host, m); return }
+  if (m.t === 'status') { host.status = plgStatusOf(m.items); plgStatusSync(); return } // 글이 자주 바뀌므로(타이머 등) 등록 전체를 다시 맞추지 않는다
   if (m.t === 'ran') { const run = PLR.runs.get(m.rid); if (run && run.id === host.rec.id) plgRunDone(m.rid, m); return }
   if (m.t === 'reply') { // 수식 · AI 도구의 답
     const w = host.waits.get(m.id)
@@ -522,9 +527,9 @@ function plgSdk() {
   'use strict'
   const B = window.__plg, MAIN = window.__plgMain
   delete window.__plg; delete window.__plgMain
-  let port = null, seq = 0, cur = null, drawn = '', regTimer = 0, booted = false
+  let port = null, seq = 0, cur = null, drawn = '', regTimer = 0, stTimer = 0, booted = false
   const waits = new Map(), outbox = [], loads = [], unloads = [], listeners = new Map()
-  const regs = { cmds: new Map(), slash: new Map(), blocks: new Map(), views: new Map(), panels: new Map(), formulas: new Map(), tools: new Map(), settings: [] }
+  const regs = { cmds: new Map(), slash: new Map(), blocks: new Map(), views: new Map(), panels: new Map(), status: new Map(), formulas: new Map(), tools: new Map(), settings: [] }
   const send = (m) => { if (port) port.postMessage(m); else outbox.push(m) }
   const fail = (e) => send({ t: 'error', message: String((e && e.stack) || e).slice(0, 2000) })
   const json = (v) => JSON.parse(JSON.stringify(v === undefined ? null : v))
@@ -549,12 +554,14 @@ function plgSdk() {
     for (const k of Object.keys(t.vars)) st.setProperty(k, t.vars[k])
   }
   const root = document.getElementById('root')
+  const statusOut = () => [...regs.status].map(([id, s]) => ({ id, ...s }))
   const payload = () => ({
     subs: [...listeners.keys()].filter((k) => listeners.get(k).length),
     cmds: [...regs.cmds].map(([id, c]) => ({ id, name: c.name, hotkey: c.hotkey, toolbar: c.toolbar })),
     slash: [...regs.slash].map(([id, s]) => ({ id, label: s.label, hint: s.hint, icon: s.icon, keywords: s.keywords, block: s.block, data: s.data })),
     blocks: Object.fromEntries([...regs.blocks].map(([k, d]) => [k, { name: d.name, icon: d.icon, data: d.data, page: d.page }])),
     views: Object.fromEntries([...regs.views].map(([k, d]) => [k, { name: d.name, icon: d.icon }])),
+    status: statusOut(),
     panels: [...regs.panels].map(([id, p]) => ({ id, name: p.name, icon: p.icon })),
     formulas: [...regs.formulas].map(([name, f]) => ({ name, args: f.args, description: f.description, example: f.example })),
     tools: [...regs.tools].map(([name, t]) => ({ name, description: t.description, parameters: t.parameters })),
@@ -563,6 +570,7 @@ function plgSdk() {
   // 처음 연결된 뒤에 등록 · 해제한 것도 앱에 알린다(조금 모았다가 한 번에)
   const changed = () => { if (!booted) return; clearTimeout(regTimer); regTimer = setTimeout(() => send({ t: 'reg', ...payload() }), 20) }
   const reg = (map, key, val) => { map.set(key, val); changed(); return () => { if (map.get(key) === val) { map.delete(key); changed() } } }
+  const statusChanged = () => { if (!booted) return; clearTimeout(stTimer); stTimer = setTimeout(() => send({ t: 'status', items: statusOut() }), 20) }
   const ctxOf = () => {
     if (cur.ctx === 'view') return { kind: cur.kind, dbId: cur.dbId, viewId: cur.viewId, title: cur.title, edit: cur.edit, properties: cur.properties, rows: cur.rows, theme,
       openRow: (id) => call('view.openRow', id), updateRow: (id, values) => call('doc.updateRow', id, values), addRow: (o) => call('doc.addRow', cur.dbId, o || {}) }
@@ -637,6 +645,15 @@ function plgSdk() {
       add(p) {
         const id = idOk(p && p.id, 'panels.add id')
         return reg(regs.panels, id, { name: text(p.name || id, 80), icon: text(p.icon, 64), render: fn(p.render, 'panels.add render'), update: typeof p.update === 'function' ? p.update : null })
+      },
+    }),
+    statusBar: Object.freeze({
+      add(s) { // 같은 id로 다시 부르면 그 항목의 글이 바뀐다
+        const id = idOk(s && s.id, 'statusBar.add id')
+        const val = { text: text(s.text, 60), icon: text(s.icon, 64), title: text(s.title, 200), command: s.command ? idOk(s.command, 'statusBar.add command') : '' }
+        regs.status.set(id, val)
+        statusChanged()
+        return () => { if (regs.status.get(id) === val) { regs.status.delete(id); statusChanged() } }
       },
     }),
     formulas: Object.freeze({

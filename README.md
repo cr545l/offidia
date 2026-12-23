@@ -129,6 +129,11 @@ search and sorting, and brings hidden sections back. **Tasks** gathers the to-do
 check them off, edit them or add new ones in one place. Database views unfold under their database in the page tree.
 With the sidebar folded, move the mouse to the left edge to peek at it, which also works while you drag a block or page.
 
+The **right sidebar** (the button at the end of the top bar, or Ctrl+Alt+B) keeps the page's table of contents, its
+backlinks and the tree of all tags beside the page. Rename, merge or remove a tag everywhere from its ⋯ menu. Plugin
+panels open there too. In **Settings › Preferences › Status position** you can move the save status to a bar at the
+bottom of the window, which also counts words.
+
 ![Tagging Weekly Sync team/meetings, clicking the tag to search it and widening the search to #team, which also finds Launch Plan, then checking off a to-do in Tasks and seeing it under Completed](docs/media/tags.gif)
 
 ### Make it yours
@@ -229,7 +234,7 @@ If both sides changed, it asks which version to keep.
 ### Extend it with plugins
 
 A plugin can add commands with shortcuts and toolbar buttons, slash items, custom blocks and whole page types,
-database views, sidebar panels, formula functions, tools for the AI chat, settings and styles. Install one from
+database views, right sidebar panels, status bar items, formula functions, tools for the AI chat, settings and styles. Install one from
 Settings › **Plugins**: **Browse…** a plugin list, or **Install…** from a file or an address (a GitHub repository
 address works as it is). A link that ends in `?plugin=<address>` offers to install that plugin.
 
@@ -341,6 +346,7 @@ Press **Ctrl+Shift+/** in the app for the full list, or see Settings › **Keybo
 | Back / forward | Ctrl+[ / Ctrl+] |
 | Go to the parent page | Ctrl+Shift+U |
 | Show or hide the sidebar | Ctrl+\ |
+| Show or hide the right sidebar | Ctrl+Alt+B |
 | Light / dark theme | Ctrl+Shift+L |
 | Save now | Ctrl+S |
 | Settings | Ctrl+, |

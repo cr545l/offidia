@@ -166,6 +166,8 @@ plugins-runtime.js
 plugins-api.js
 plugins-ui.js
 plugins-settings.js
+status-bar.js
+right-side.js
 zip.js
 export.js
 import-run.js

@@ -66,6 +66,7 @@ function aiMount() {
   const wasDocked = AC.el.isConnected && AC.el.classList.contains('ai-side')
   if (wasDocked && AC.mode === 'float') moDrawerSpace(AC.el, ui.main, false)
   const side = AC.mode === 'side'
+  if (side) rsClose() // 오른쪽 자리는 하나다(right-side.js)
   AC.el.classList.toggle('ai-side', side)
   AC.el.classList.toggle('ai-float', !side)
   AC.el.style.setProperty('--ai-w', AC.w + 'px')
