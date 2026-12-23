@@ -68,6 +68,8 @@ function stPrefs(repaint) {
     { name: tt('모양', null, 'settings'), rows: [
       { key: 'theme', name: tt('테마'), desc: tt('이 브라우저에서 쓸 색 테마입니다. Ctrl+Shift+L로 라이트와 다크를 오갑니다.'), kw: 'theme dark light',
         ctl: stSelect(getTheme(), [['system', THEME_LABEL.system, 'monitor'], ['light', THEME_LABEL.light, 'sun'], ['dark', THEME_LABEL.dark, 'moon']], (v) => setTheme(v), { label: tt('테마') }) },
+      { key: 'status-bar', name: tt('상태 표시 위치'), desc: tt('저장 상태와 플러그인이 보이는 상태를 둘 곳입니다. 화면 아래에 두면 지금 페이지의 단어 수도 함께 보입니다.'), kw: 'status bar top bottom word count',
+        ctl: stSelect(statusBarBottom() ? 'bottom' : 'top', [['top', tt('상단 바')], ['bottom', tt('화면 아래')]], (v) => setStatusBar(v), { label: tt('상태 표시 위치') }) },
     ] },
     { name: tt('언어와 시간'), rows: [
       { key: 'lang', name: tt('언어') + (UI_LANG === 'en' ? '' : ' · Language'), desc: tt('화면에 쓰는 언어입니다. 바꾸면 저장을 마친 뒤 창을 다시 엽니다.'), kw: 'language',

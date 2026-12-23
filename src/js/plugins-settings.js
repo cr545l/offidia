@@ -44,7 +44,7 @@ function plgProvides(host) {
   if (!host || !host.ready) return ''
   const kinds = Object.values(host.blocks)
   const n = [[host.cmds.length, tt('명령')], [kinds.filter((d) => !d.page).length, tt('블록')], [kinds.filter((d) => d.page).length, tt('페이지 종류')],
-    [Object.keys(host.views).length, tt('데이터베이스 보기')], [host.panels.length, tt('패널')], [host.formulas.length, tt('수식 함수')], [host.tools.length, tt('AI 도구')]]
+    [Object.keys(host.views).length, tt('데이터베이스 보기')], [host.panels.length, tt('패널')], [host.status.length, tt('상태 표시줄 항목')], [host.formulas.length, tt('수식 함수')], [host.tools.length, tt('AI 도구')]]
   return n.filter(([k]) => k).map(([k, what]) => what + ' ' + k).join(' · ')
 }
 function stPluginRow(rec, repaint, canChange) {

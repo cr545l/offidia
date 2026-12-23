@@ -49,13 +49,8 @@
 .plg-tb .icn{width:16px;height:16px}
 .plg-side[hidden]{display:none}
 .plg-side-btn.on{background:var(--hover);color:var(--fg)}
-.plg-dock{position:relative;flex:none;display:flex;flex-direction:column;width:340px;max-width:calc(100% - 240px);height:100%;border-inline-start:1px solid var(--line);background:var(--bg)}
-.plg-dock-head{display:flex;align-items:center;gap:8px;padding-block:8px 8px;padding-inline:14px 8px;border-bottom:1px solid var(--line);font-size:14px}
-.plg-dock-head .icn{width:16px;height:16px;flex:none}
-.plg-dock-head b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.plg-dock-by{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.plg-dock{display:flex;flex-direction:column;flex:1;min-height:0}
 .plg-dock .plg-frame{flex:1;height:auto}
-@media (max-width:1000px){.plg-dock{position:fixed;top:0;inset-inline-end:0;bottom:0;z-index:44;max-width:calc(100vw - 40px);box-shadow:var(--glass-shadow-lg)}}
 /* 페이지 종류(전체 페이지 블록) · 데이터베이스 보기 */
 .plg-full .plg-frame{min-height:calc(100vh - 260px)}
 .db-plg{min-height:60px}

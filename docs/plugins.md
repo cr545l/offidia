@@ -5,7 +5,8 @@ A plugin can add to an offidia document:
 - slash items
 - custom blocks and whole page types
 - database views
-- sidebar panels
+- panels in the right sidebar
+- items in the status bar
 - formula functions
 - AI calls and tools for the AI chat
 - settings
@@ -134,7 +135,7 @@ Older offidia versions keep these blocks untouched. A block offidia cannot read 
 | `"main"` | One hidden frame per plugin | `onload`, commands, slash items with `run`, formula functions, AI tools |
 | `"block"` | One per plugin block on screen (and per page of a plugin page type) | `blocks.define` / `pages.define` `render` and `update` |
 | `"view"` | One per plugin database view on screen | `views.define` `render` and `update` |
-| `"panel"` | The open sidebar panel | `panels.add` `render` |
+| `"panel"` | The open panel in the right sidebar | `panels.add` `render` |
 
 So **register everything at the top level** of `main.js`: each frame needs the definitions it draws. You may also register or remove things later (after a `fetch`, or when a setting changes): every `add` / `define` returns a function that removes it, and offidia picks up changes within a moment. A frame whose block or view leaves the screen (another page opens, the block is deleted) is thrown away. Block and view frames survive re-renders of the page, so local state (a running timer, a chosen option) stays while the block is on screen.
 
@@ -178,7 +179,7 @@ offidia.commands.add({
 **While a command runs**, offidia shows it, so a click never looks like nothing happened. This also covers slash items that have `run`:
 
 - The command's toolbar button, if it has one, spins until `run()` settles, however the command was started. Clicking it again meanwhile does nothing.
-- After about half a second, the status at the top right of the window shows "*Plugin name*: *command name*…" with a spinner until the end, the same place where offidia shows its own progress (saving, syncing, updating). It shows in view mode too. Call `offidia.ui.progress(text)` to say what is going on instead, for example "Summarizing…".
+- After about half a second, the status at the top right of the window (or at the bottom, if the user moved it there) shows "*Plugin name*: *command name*…" with a spinner until the end, the same place where offidia shows its own progress (saving, syncing, updating). It shows in view mode too. Call `offidia.ui.progress(text)` to say what is going on instead, for example "Summarizing…".
 - Whatever `run()` throws is shown to the user, so no `try`/`catch` is needed just to report an error.
 - Errors and any `ui.toast` sent while the command runs appear where it was started: under its toolbar button if it has one, otherwise under the ⋯ button when it was run from that menu. Only a shortcut with no toolbar button shows them at the bottom of the window. Toasts are for results, not progress. End with a short toast when the result is not in view (for example "Added a callout at the top of the page").
 
@@ -274,16 +275,34 @@ The view is listed by its `name` and `icon` in a database's **+** (add view) men
 
 A view reads the rows of its own database without `doc:read`.
 
-### Sidebar panels
+### Status bar items
+
+```js
+offidia.statusBar.add({
+  id: 'goal',
+  text: '320 / 500',             // plain text, up to 60 characters
+  icon: 'target',                // optional
+  title: 'Daily writing goal',   // optional tooltip
+  command: 'count',              // optional: id of one of this plugin's commands, run on click
+})
+```
+
+- Items appear next to the save status: in the top bar, or at the bottom of the window if the user chose that in Settings › Preferences › Status position.
+- To change an item, call `add` again with the same `id`. `add` returns a function that removes the item.
+- Up to 5 items per plugin. Add them from the main context (at the top level of `main.js` or from commands and events there), not from a block, view or panel.
+- For progress of a running command use `offidia.ui.progress`, not a status item.
+- Older versions of offidia have no `offidia.statusBar`. Check for it first if the plugin should still load there.
+
+### Right sidebar panels
 
 ```js
 offidia.panels.add({ id: 'timer', name: 'Focus timer', icon: 'timer', render(el, ctx) { … } })
 offidia.ui.openPanel('timer')     // open it from a command
 ```
 
-- Each panel gets a button in the sidebar; the panel opens on the right.
+- Each panel is a tab of the right sidebar, next to the table of contents, backlinks and tags. It also gets a button in the left sidebar.
 - `ctx` is `{ id, pageId, mode, theme, close() }`.
-- The panel frame lives while the panel is open. Follow along with the `page` and `mode` events.
+- The panel frame lives while its tab is showing; switching tabs or closing the sidebar removes it. Follow along with the `page` and `mode` events.
 
 ### Formula functions
 
@@ -369,8 +388,8 @@ await offidia.doc.query(dbId)                    // doc:read — { id, title, pr
 
 await offidia.doc.appendBlocks(pageId, blocks, { after: blockId } | { before: blockId })   // doc:write — new block ids; at the end without a position
 await offidia.doc.appendMarkdown(pageId, markdown, { after } | { before })                // doc:write — new block ids
-await offidia.doc.createPage({ title, icon, parent, blocks | markdown })                  // doc:write — the page id
-await offidia.doc.updatePage(id, { title, icon })                                         // doc:write
+await offidia.doc.createPage({ title, icon, tags, parent, blocks | markdown })            // doc:write — the page id
+await offidia.doc.updatePage(id, { title, icon, tags })                                   // doc:write — tags: ['work', 'area/sub'] replaces the page's tags, [] clears them
 await offidia.doc.deletePage(id)                                                          // doc:write — moves it to the trash
 await offidia.doc.updateBlock(pageId, blockId, { html: '…', checked: true, … })           // doc:write — merges the fields
 await offidia.doc.deleteBlocks(pageId, [blockId, …])                                      // doc:write — with their nested blocks; returns how many

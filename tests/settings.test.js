@@ -22,7 +22,7 @@ const H = require('./lib/harness'), { ok, eq } = H
   eq('분류 목록', await navItems(), ['#이 브라우저', '환경설정', 'AI', 'MCP', '단축키', '#이 문서', '일반', '암호', '기기 간 동기화', '플러그인', '#offidia', '정보 · 업데이트'])
   eq('처음은 환경설정', await title(), '환경설정')
   ok(await ev(() => document.activeElement === document.querySelector('.st-search')), '찾기 칸에 초점')
-  eq('환경설정 줄(한국어는 날짜 형식이 하나뿐이라 없다)', await rows(), ['theme', 'lang', 'week', 'dir', 'font-ui', 'font-text', 'font-mono', 'me', 'mermaid']) // me: 이 문서에서 나는 누구(people-me.js)
+  eq('환경설정 줄(한국어는 날짜 형식이 하나뿐이라 없다)', await rows(), ['theme', 'status-bar', 'lang', 'week', 'dir', 'font-ui', 'font-text', 'font-mono', 'me', 'mermaid']) // me: 이 문서에서 나는 누구(people-me.js)
 
   // ---- 테마: 고르기 칸 → 앱 메뉴 → 다크 ----
   await page.click('.st-row[data-key="theme"] select'); await page.waitForSelector('.menu.menu-sel')

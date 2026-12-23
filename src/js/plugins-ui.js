@@ -1,11 +1,11 @@
-// ---- 플러그인이 앱 화면에 다는 것: 단축키 · 상단 단추 · 사이드바 패널 · 데이터베이스 보기 · 수식 함수 · AI 도구 · 설정 창 · 사건 -------------
+// ---- 플러그인이 앱 화면에 다는 것: 단축키 · 상단 단추 · 상태 표시줄 항목 · 오른쪽 사이드바 패널 · 데이터베이스 보기 · 수식 함수 · AI 도구 · 설정 창 · 사건 -------------
 // 모두 돌고 있는 플러그인의 주 틀이 등록한 것(plugins-runtime.js plgReg)을 따른다. 플러그인이 멈추면 함께 사라진다.
 /** 등록이 바뀌거나 플러그인이 뜨고 멈출 때: 화면에 단 것들을 다시 맞춘다 */
 function plgUiSync() {
   plgSlashSync()
   plgToolbarSync()
-  plgSideSync()
-  if (PLR.dock && !plgPanelDef(PLR.dock.pluginId, PLR.dock.panelId) && PLR.hosts.get(PLR.dock.pluginId)?.ready) plgClosePanel()
+  plgStatusSync()
+  rsSync() // 오른쪽 사이드바의 패널 탭(없어진 패널은 목차로) — plgSideSync도 부른다
   if (ST.cur && ST.cur.back.isConnected) ST.cur.paint() // 설정 창이 떠 있으면(플러그인 · 단축키 목록) 새로
 }
 
@@ -57,8 +57,39 @@ function plgToolbarSync() {
   }
 }
 
-// ---- 사이드바 패널(panels.add): 사이드바의 단추 → 오른쪽 칸 ----
+// ---- 상태 표시줄 항목(statusBar.add): 저장 상태 옆(상단 바 또는 하단 표시줄 — status-bar.js) ----
+/** 있던 항목은 그 자리에서 글만 바꾼다(1초마다 바뀌는 항목이 초점 · 말풍선을 잃지 않게) */
+function plgStatusSync() {
+  if (!ui.plgStatus) return
+  const old = new Map([...ui.plgStatus.children].map((el) => [el.dataset.key, el])), els = []
+  for (const host of PLR.hosts.values()) for (const s of host.status) {
+    const key = host.rec.id + ':' + s.id, cmd = host.cmds.some((c) => c.id === s.command) ? s.command : '', sig = JSON.stringify([s, cmd])
+    let el = old.get(key)
+    if (el && (el.tagName === 'BUTTON') !== !!cmd) el = null
+    if (!el) el = h(cmd ? 'button' : 'span', { class: 'plg-st', type: cmd ? 'button' : null, dataset: { key }, onclick: cmd ? (e) => plgRunCommand(host.rec.id, el.dataset.cmd, e.currentTarget) : null })
+    if (el.dataset.sig !== sig) {
+      el.dataset.sig = sig; el.dataset.cmd = cmd
+      el.title = s.title || host.rec.manifest.name
+      if (s.text) el.removeAttribute('aria-label'); else el.setAttribute('aria-label', el.title)
+      el.replaceChildren(...[s.icon && uiIcon(plgIcon(s.icon)), s.text && h('span', null, s.text)].filter(Boolean))
+    }
+    els.push(el)
+  }
+  if (els.length !== ui.plgStatus.children.length || els.some((el, i) => ui.plgStatus.children[i] !== el)) ui.plgStatus.replaceChildren(...els)
+  ui.plgStatus.hidden = !els.length
+}
+
+// ---- 패널(panels.add): 오른쪽 사이드바의 탭(right-side.js). 왼쪽 사이드바의 단추로도 연다 ----
 const plgPanelDef = (id, panelId) => { const host = PLR.hosts.get(id); return (host && host.panels.find((p) => p.id === panelId)) || null }
+const plgPanelTab = (id, panelId) => 'plg:' + id + ':' + panelId
+/** 오른쪽 사이드바에 더할 탭 */
+function plgPanelTabs() {
+  const out = []
+  for (const host of PLR.hosts.values()) for (const p of host.panels) {
+    out.push({ id: plgPanelTab(host.rec.id, p.id), icon: plgIcon(p.icon), name: p.name, by: p.name === host.rec.manifest.name ? '' : host.rec.manifest.name, plugin: host.rec.id, panel: p.id })
+  }
+  return out
+}
 function plgSideSync() {
   if (!ui.plgSide) return
   ui.plgSide.textContent = ''
@@ -71,34 +102,31 @@ function plgSideSync() {
 }
 /** 패널 열기. toggle: 같은 패널이 열려 있으면 닫는다 */
 function plgOpenPanel(id, panelId, toggle = false) {
-  const host = PLR.hosts.get(id), def = plgPanelDef(id, panelId)
-  if (!host || !def) return false
-  if (PLR.dock && PLR.dock.pluginId === id && PLR.dock.panelId === panelId) { if (toggle) plgClosePanel(); return true }
-  plgClosePanel()
-  const v = { key: 'panel:' + id + ':' + panelId, type: 'panel', rec: host.rec, frame: null, port: null, sig: '', subs: new Set(), panelId }
-  v.frame = plgFrame(host.rec, 'panel', (m, port) => plgOnView(v, m, port), (why) => plgStop(id, why))
-  const el = h('aside', { class: 'plg-dock', 'aria-label': def.name, dataset: { plugin: id, panel: panelId } },
-    h('div', { class: 'plg-dock-head' }, uiIcon(plgIcon(def.icon)), h('b', null, def.name), h('span', { class: 'plg-dock-by' }, def.name === host.rec.manifest.name ? '' : host.rec.manifest.name),
-      h('button', { type: 'button', class: 'tb-btn', title: tt('닫기'), 'aria-label': tt('닫기'), onclick: () => plgClosePanel() }, svgIcon('x'))),
-    v.frame)
-  PLR.dock = { pluginId: id, panelId, el, v }
-  PLR.views.add(v)
-  ;($('#app') || document.body).append(el) // AI 채팅을 오른쪽에 고정했을 때처럼 본문 옆 칸으로
-  document.body.classList.add('plg-docked')
-  plgSideSync()
+  if (!plgPanelDef(id, panelId)) return false
+  if (toggle && PLR.dock && PLR.dock.pluginId === id && PLR.dock.panelId === panelId) { rsClose(); return true }
+  rsOpen(plgPanelTab(id, panelId))
   return true
 }
-function plgClosePanel() {
+/** 그 플러그인의 패널이 보이면 오른쪽 사이드바를 닫는다(패널의 ctx.close) */
+function plgClosePanel(id) { if (PLR.dock && PLR.dock.pluginId === id) rsClose() }
+/** 그 탭의 틀을 만들어 el에 단다 */
+function plgPanelMount(el, id, panelId) {
+  plgPanelUnmount()
+  const host = PLR.hosts.get(id), def = plgPanelDef(id, panelId)
+  const v = { key: 'panel:' + id + ':' + panelId, type: 'panel', rec: host.rec, frame: null, port: null, sig: '', subs: new Set(), panelId }
+  v.frame = plgFrame(host.rec, 'panel', (m, port) => plgOnView(v, m, port), (why) => plgStop(id, why))
+  const box = h('div', { class: 'plg-dock', 'aria-label': def.name, dataset: { plugin: id, panel: panelId } }, v.frame)
+  PLR.dock = { pluginId: id, panelId, el: box, v }
+  PLR.views.add(v)
+  el.append(box)
+}
+function plgPanelUnmount() {
   const d = PLR.dock
   if (!d) return
-  PLR.dock = null
-  plgDropView(d.v)
-  d.el.remove()
-  document.body.classList.remove('plg-docked')
-  plgSideSync()
+  plgDropView(d.v) // plgPanelGone을 부른다
 }
-/** 패널 틀이 거두어졌을 때(플러그인이 멈춤) */
-function plgPanelGone(v) { if (PLR.dock && PLR.dock.v === v) { const d = PLR.dock; PLR.dock = null; d.el.remove(); document.body.classList.remove('plg-docked'); plgSideSync() } }
+/** 패널 틀이 거두어졌다(다른 탭 · 사이드바를 닫음 · 플러그인이 멈춤) */
+function plgPanelGone(v) { if (PLR.dock && PLR.dock.v === v) { const d = PLR.dock; PLR.dock = null; d.el.remove() } }
 
 // ---- 사건: page · mode(그릴 때마다 비교) · change(문서가 바뀜, 문서 읽기 권한) · selection(고른 것, 문서 읽기 권한) ----
 const PLG_EV = { page: null, mode: null, changeTimer: 0, selTimer: 0, sel: '' }

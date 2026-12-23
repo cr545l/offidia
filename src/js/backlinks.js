@@ -49,11 +49,11 @@ function renderBacklinks(p) {
       h('span', { class: 'bl-i' }, pageIcon(q)), h('span', { class: 'bl-t' }, q.title || tt('제목 없음')),
       pathHint(q) ? h('small', null, pathHint(q)) : null), blSpots(q, p.id, i)])))
 }
-/** 그 페이지에서 이 페이지를 가리키는 블록의 글(옵시디언 백링크처럼 어디서 가리키는지) — 두 줄까지, 누르면 그 블록으로 */
-function blSpots(q, id, i) {
+/** 그 페이지에서 이 페이지를 가리키는 블록의 글(옵시디언 백링크처럼 어디서 가리키는지) — max줄까지, 누르면 그 블록으로 */
+function blSpots(q, id, i, max = 2) {
   const spots = refBacklinkSpots(q, id)
   if (!spots.length) return null
-  return h('div', { class: 'bl-ctx', style: `--i:${Math.min(i, 12)}` }, spots.slice(0, 2).map((b) => h('a', { href: '#p/' + q.id + '/b/' + b.id, title: tt('그 블록으로 이동') },
+  return h('div', { class: 'bl-ctx', style: `--i:${Math.min(i, 12)}` }, spots.slice(0, max).map((b) => h('a', { href: '#p/' + q.id + '/b/' + b.id, title: tt('그 블록으로 이동') },
     b.type === REF_TYPE ? h('span', { class: 'bl-k' }, tt('끼워 넣음')) : null, blockLabel(b))),
-  spots.length > 2 ? h('small', null, tt('외 {n}곳', { n: spots.length - 2 })) : null)
+  spots.length > max ? h('small', null, tt('외 {n}곳', { n: spots.length - max })) : null)
 }
