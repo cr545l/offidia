@@ -49,7 +49,7 @@ withDoc('demo-edited.html', DOC.replace('단순한 것이 오래 간다.', '단�
     let fxKo
     {
       const T = await open('demo.html', 'ko-KR')
-      eq('ko: 시작 문서는 한국어 그대로', await T.ev('[S.doc.title, S.doc.pages[0].title, docText(S.doc) === docText(normalizeDoc(JSON.parse(BOOT_BLOCK)))]'), ['offidia 데모', '시작하기', true])
+      eq('ko: 시작 문서는 한국어 그대로', await T.ev('[S.doc.title, S.doc.pages[0].title, docText(S.doc) === docText(normalizeDoc({ ...JSON.parse(BOOT_BLOCK), docId: S.doc.docId }))]'), ['offidia 데모', '시작하기', true])
       fxKo = JSON.parse(await T.ev(FX))
       ok(fxKo.flat().length > 5 && fxKo.flat().every((v) => v != null), 'ko: 수식 값이 나온다', fxKo)
       eq('ko: 제목 서식 예시(페이지 · DB 행)가 서식째 보인다', await T.ev(RICH), [true, true, true, true, true])
@@ -230,7 +230,7 @@ withDoc('demo-edited.html', DOC.replace('단순한 것이 오래 간다.', '단�
         [[false, '-', 'offidia demo', false], [true, 'edit', 'offidia demo', false]])
       // 묻지 않고 이어 온 다른 곳의 문서(클라우드 자동 연결 등): 완료 옆에 [버리기] → 연결을 끊고 이 파일의 문서로 돌아간다
       const carried = await T.ev(`(async () => {
-        await adopt(window.__fake(window.__other), false); setMode('edit')
+        await adopt(window.__fake(window.__other.replace('"offidia-demo"', JSON.stringify(S.doc.docId))), false); setMode('edit')
         const before = [S.doc.title, S.carried && S.carried.from, ui.discardBtn.hidden, ui.modeBtn.textContent]
         const p = discardCarried()
         await new Promise((r) => setTimeout(r, 50))

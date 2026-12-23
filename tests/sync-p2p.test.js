@@ -1,64 +1,17 @@
 // 기기 간 동기화(이슈 #37의 4번, sync-p2p.js): 이 시험 안에 띄운 작은 Nostr 릴레이(웹소켓)로 신호를 주고받고, 브라우저 컨텍스트 둘(= 기기 둘)이
 // WebRTC로 이어져 문서를 맞춘다. 방 만들기 · 코드로 들어가기, 양쪽 편집 · 같은 페이지 동시 편집 · 페이지 지우기 · 그림, 끊긴 동안 고친 것을
 // 저장해 둔 기준으로 3방향 병합, 다른 문서가 열린 기기(바꿀지 묻기), 잠근 문서(상대 암호 묻기)를 본다. 병합 함수는 페이지 안에서 따로 본다.
-const http = require('http'), crypto = require('crypto')
-const H = require('./lib/harness'), { ok, eq } = H
+const fs = require('fs')
+const H = require('./lib/harness'), { ok, eq } = H, relay = require('./lib/nostr-relay')
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-
-// ---- 아주 작은 Nostr 릴레이: REQ(kinds · #x · since) · EVENT를 받아 맞는 구독에 보낸다(서명 확인은 하지 않는다) ----
-function relay() {
-  const subs = new Set(), events = []
-  const srv = http.createServer()
-  srv.on('upgrade', (req, sock) => {
-    const accept = crypto.createHash('sha1').update(req.headers['sec-websocket-key'] + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64')
-    sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n')
-    const client = { sock, subs: new Map() }
-    const send = (obj) => {
-      const p = Buffer.from(JSON.stringify(obj)), n = p.length
-      const head = n < 126 ? Buffer.from([0x81, n]) : n < 65536 ? Buffer.from([0x81, 126, n >> 8, n & 255]) : Buffer.concat([Buffer.from([0x81, 127]), (() => { const b = Buffer.alloc(8); b.writeBigUInt64BE(BigInt(n)); return b })()])
-      try { sock.write(Buffer.concat([head, p])) } catch {}
-    }
-    client.send = send
-    subs.add(client)
-    let buf = Buffer.alloc(0)
-    sock.on('data', (d) => {
-      buf = Buffer.concat([buf, d])
-      for (;;) {
-        if (buf.length < 2) return
-        const op = buf[0] & 15, masked = buf[1] & 128
-        let len = buf[1] & 127, off = 2
-        if (len === 126) { if (buf.length < 4) return; len = buf.readUInt16BE(2); off = 4 } else if (len === 127) { if (buf.length < 10) return; len = Number(buf.readBigUInt64BE(2)); off = 10 }
-        const mk = masked ? buf.subarray(off, off + 4) : null
-        if (masked) off += 4
-        if (buf.length < off + len) return
-        const pay = Buffer.from(buf.subarray(off, off + len)); buf = buf.subarray(off + len)
-        if (mk) for (let i = 0; i < pay.length; i++) pay[i] ^= mk[i & 3]
-        if (op === 8) { subs.delete(client); sock.end(); return }
-        if (op !== 1) continue
-        let m; try { m = JSON.parse(pay.toString()) } catch { continue }
-        if (m[0] === 'REQ') client.subs.set(m[1], m[2])
-        else if (m[0] === 'EVENT') {
-          const ev = m[1]
-          events.push(ev)
-          send(['OK', ev.id, true, ''])
-          for (const c of subs) for (const [id, f] of c.subs) {
-            if (f.kinds && !f.kinds.includes(ev.kind)) continue
-            if (f['#x'] && !ev.tags.some((t) => t[0] === 'x' && f['#x'].includes(t[1]))) continue
-            c.send(['EVENT', id, ev])
-          }
-        }
-      }
-    })
-    sock.on('close', () => subs.delete(client)); sock.on('error', () => subs.delete(client))
-  })
-  return new Promise((r) => srv.listen(0, '127.0.0.1', () => r({ srv, port: srv.address().port, events })))
-}
 
 ;(async () => {
   const R = await relay()
   const RELAYS = JSON.stringify(['ws://127.0.0.1:' + R.port])
   const browser = await H.chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] })
   const file = H.copy('p2p.html', 'full+hook')
+  // 같은 문서의 사본을 연 기기들: 저장한 적이 있는 문서처럼 docId를 바꾼다(손대지 않은 시작 문서는 기기마다 다른 문서다 — sync-p2p-stale)
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('"docId": "offidia-demo"', '"docId": "p2p-test-doc"'))
   const errs = []
   // fsa: 파일 선택 창을 쓸 수 있는 브라우저(편집을 켜면 저장할 파일을 묻는다) — 보기 모드로 연다
   // hash: 주소 뒤에 붙일 것(공유 링크 #p2p=코드로 열기)
