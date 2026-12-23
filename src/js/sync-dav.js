@@ -220,6 +220,7 @@ async function davConnectAddress(address,user,password) {
     const initial = await davRead(target, 'blob')
     if (!initial.rev.startsWith('"')) throw new Error(tt('문서를 읽었지만 안전하게 저장하려면 서버가 강한 ETag를 제공하고 CORS에서 노출해야 합니다.'))
     const parsed = await readDocFile(initial.text, { assets: false })
+    if (parsed.needPass) throw new Error(tt('{name}은(는) 암호로 잠겨 있어 연결하지 않았습니다. 다시 연결하면서 암호를 넣으세요.', { name: target.name }))
     if (!parseDocText(parsed.body || '')) throw new Error(tt('주소에 올바른 Offidia HTML 문서가 없습니다.'))
     if (F.handle && dirty()) {
       await flush()

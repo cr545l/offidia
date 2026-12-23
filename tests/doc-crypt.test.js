@@ -150,6 +150,47 @@ const dataPart = (s) => { const a = s.indexOf('id="offidia-doc">'), e = s.lastIn
   ok(plain.includes(SECRET) && !dataPart(plain).includes('offidia/encrypted') && plain.includes('<title>극비 노트</title>'), 'off: the file is plain again', dataPart(plain).slice(0, 200))
   ok(!(await page.$('.status .st-lock')), 'off: no lock in the status')
 
+  // ---- 6. 다른 기기가 암호를 걸어 올린 파일: 암호를 넣지 않은 것은 깨진 JSON이 아니다 ----
+  // 다른 기기의 저장을 흉내 낸다: 이 탭이 모르는 키로 잠근 같은 문서(제목만 바꿈)를 파일에 둔다
+  await ev(`(window.__remote = async (pass, title) => {
+    const salt = crypto.getRandomValues(new Uint8Array(16)), d = { ...cloneJson(S.doc), assets: S.doc.assets, title }
+    const data = await docOutData(docOut(pristineShell(), d, PLG.list, { key: await encDerive(pass, salt, 1000), salt, iter: 1000, kid: encKid(salt, 1000) }))
+    __st.data = new Blob([data]); __st.mod += 5000; __st.writes = 0; pollDisk()
+  }, 1)`)
+  await ev(`void __remote('remote password', '다른 기기 제목'), 1`)
+  await page.waitForSelector('.enc-modal')
+  await page.locator('.enc-modal .acts button').first().click()
+  await page.waitForFunction(() => window.__ev('!!F.conflict'))
+  const banner = await page.textContent('[data-kind="conflict"]')
+  eq('cancelled passphrase → "locked", not broken JSON', [await ev('F.conflict.kind'), banner.includes('암호로 잠겨 있어'), banner.includes('JSON'), banner.includes('덮어쓰기')], ['locked', true, false, false])
+  ok((await page.textContent('.status')).includes('암호를 넣어야 동기화됩니다'), 'status says a passphrase is needed')
+  await ev(`(() => { pageById(S.doc.home).blocks.push(newBlock('p', { html: 'local edit' })); touched() })()`)
+  await sleep(800)
+  eq('saving stays paused: the locked file is not overwritten', await ev('__st.writes'), 0)
+  await ev(`(() => { pageById(S.doc.home).blocks.pop(); S.savedRev = S.rev })()`)
+  // 띠의 [암호 넣기]로 다시 묻고 잇는다
+  await page.click('[data-kind="conflict"] button.primary')
+  await page.waitForSelector('.enc-modal')
+  await page.fill('.enc-modal .enc-in', 'remote password')
+  await page.click('.enc-modal button[type=submit]')
+  await page.waitForFunction(() => window.__ev('S.doc.title') === '다른 기기 제목', null, { timeout: 15000 })
+  await page.waitForFunction(() => !document.querySelector('[data-kind="conflict"]'))
+  eq('entering it later loads the change and keeps the document locked', await ev('[F.conflict, encOn(), !dirty()]'), [null, true, true])
+  // 암호를 풀었는데도 읽을 수 없는 봉투는 여전히 깨진 파일이다
+  await ev(`(async () => { const t = await __text(); __st.data = new Blob([t.replace(/"docId":"[^"]*","cipher"/, '"docId":"tampered","cipher"')]); __st.mod += 5000; pollDisk() })()`)
+  await page.waitForFunction(() => window.__ev('!!F.conflict'))
+  eq('a damaged envelope is still reported as unreadable', await ev('F.conflict.kind'), 'invalid')
+
+  // 저장하는 동안 암호가 바뀌어도 문서 블록과 자산은 같은 키로 잠긴다
+  eq('passphrase changed mid-save: envelope, salt and assets still match', await ev(`(async () => {
+    const mk = async (p) => { const salt = crypto.getRandomValues(new Uint8Array(16)); return [await encDerive(p, salt, 1000), salt, 1000] }
+    const a = await mk('first pass'), b = await mk('second pass')
+    await encUse(...a)
+    const saving = docOutData(docOut(pristineShell(), S.doc)); await encUse(...b)
+    const r = await readDocFile(new Blob([await saving]), { ask: false })
+    return [r.enc && r.enc.salt === encB64(a[1]), !!parseDocText(r.body, r.assets), Object.keys(r.assets).length]
+  })()`), [true, true, 2])
+
   ok(!T.errs.length, 'no console errors', T.errs.slice(0, 5))
   await T.browser.close(); process.exit(H.fails() ? 1 : 0)
 })().catch(async (e) => { console.log('FAIL exception: ' + (e && e.stack || e)); await H.closeAll(); process.exit(1) })

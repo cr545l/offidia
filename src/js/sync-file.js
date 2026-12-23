@@ -70,7 +70,7 @@ function renderStatus() {
     if (dirty()) { cls = 'warn'; text += ' · ' + tt('저장 안 된 변경 (Ctrl+S)') }
   } else if (F.conflict) {
     cls = 'bad'
-    text = F.conflict.kind === 'invalid' ? byKind(F.handle, tt('클라우드 문서를 읽을 수 없음'), tt('서버 문서를 읽을 수 없음'), tt('디스크 문서를 읽을 수 없음'))
+    text = F.conflict.kind === 'locked' ? tt('암호를 넣어야 동기화됩니다') : F.conflict.kind === 'invalid' ? byKind(F.handle, tt('클라우드 문서를 읽을 수 없음'), tt('서버 문서를 읽을 수 없음'), tt('디스크 문서를 읽을 수 없음'))
       : byKind(F.handle, tt('클라우드와 충돌'), tt('서버와 충돌'), tt('디스크와 충돌'))
   }
   else if (F.error) { cls = 'bad'; text = F.error.name === 'NetworkError' ? tt('연결 끊김 · 다시 시도 중') : docTooBigErr(F.error) ? tt('문서가 너무 커서 저장하지 못함 · 눌러서 나누기') : tt('저장 실패 · 다시 시도 중') }
@@ -236,7 +236,7 @@ async function diskChanged(handle, file) {
     return
   }
   const incoming = r.body ? parseDocText(r.body, r.assets) : null
-  if (!incoming) { F.conflict = { kind: 'invalid' }; showConflict(); renderStatus(); return }
+  if (!incoming) { F.conflict = { kind: r.needPass ? 'locked' : 'invalid' }; showConflict(); renderStatus(); return }
   if (!dirty()) { applyDisk(incoming, r, file); toast(byKind(handle, tt('클라우드에서 바뀐 내용을 불러왔습니다'), tt('서버에서 바뀐 내용을 불러왔습니다'), tt('파일에서 바뀐 내용을 불러왔습니다'))); return }
   F.conflict = { kind: 'both' }
   showConflict()
@@ -308,6 +308,12 @@ function showConflict() {
   const c = F.conflict
   if (!c || !F.handle) return hideBanner()
   const name = handleLabel(F.handle)
+  if (c.kind === 'locked') { // 다른 기기가 암호를 걸었거나 바꿨는데 아직 풀지 않았다: 깨진 파일이 아니다. 덮어쓰기는 권하지 않는다(잠근 문서가 평문이나 옛 암호로 돌아간다)
+    showBanner('conflict', [h('span', null, svgIcon('lock')),
+      h('span', { class: 'grow' }, tt('{name}은(는) 암호로 잠겨 있어 바뀐 내용을 불러오지 못했습니다. 암호를 넣으면 이어서 동기화하며, 그동안 저장은 멈춥니다.', { name })),
+      h('button', { class: 'primary', onclick: unlockConflict }, tt('암호 넣기'))])
+    return
+  }
   const msg = c.kind === 'invalid'
     ? tt('{name}의 문서 블록을 읽을 수 없습니다. 다른 프로그램이 고치는 중이거나 JSON이 깨졌습니다. 파일이 바로잡히면 자동으로 다시 불러오며, 그동안 저장은 멈춥니다.', { name })
     : tt('{name}이(가) 다른 곳에서 바뀌었는데, 여기에도 아직 저장되지 않은 변경이 있습니다.', { name })
@@ -329,6 +335,20 @@ function hideBanner() {
   if (was === 'cloud-busy') renderStatus()
 }
 const bannerKind = () => (ui.banner && !ui.banner.hidden && ui.banner.dataset.kind) || ''
+/** 잠긴 파일의 암호를 다시 묻는다: 풀면 외부 변경과 똑같이 처리한다(불러오기 · 양쪽 다 바뀌었으면 묻기) */
+function unlockConflict() {
+  return diskTask(async () => {
+    const handle = F.handle
+    if (!handle || !F.conflict || F.conflict.kind !== 'locked') return
+    const file = await handle.getFile()
+    if (F.handle !== handle) return
+    F.seen = stampOf(file)
+    F.conflict = null
+    await diskChanged(handle, file)
+    if (F.handle !== handle) return
+    if (!F.conflict) { hideBanner(); if (dirty()) scheduleWrite() }
+  }).catch((e) => { if (F.handle && !F.conflict) { F.conflict = { kind: 'locked' }; showConflict() } toast(tt('파일을 읽지 못했습니다: {error}', { error: cloudErrMsg(e) }), 5000) }).then(renderStatus)
+}
 function resolveConflict(which) {
   return diskTask(async () => {
     const handle = F.handle

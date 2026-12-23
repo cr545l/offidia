@@ -99,10 +99,11 @@ function encEnvelope(body) {
 }
 /** 문서 JSON 글 → 봉투 글 */
 async function encSealDoc(body, docId, enc = ENC) {
+  const { key, salt, iter } = enc // 기다리는 동안 암호가 바뀌어도(encUse가 ENC를 고친다) 키와 소금이 어긋나지 않게 먼저 잡아 둔다
   let u8 = encUtf8(body), zip = ''
   if (ENC_ZIP) { u8 = await encGzip(u8, true); zip = 'gzip' }
-  const { iv, ct } = await encSeal(enc.key, u8, 'offidia-doc:' + docId)
-  return JSON.stringify({ format: ENC_FORMAT, version: 1, docId, cipher: 'AES-256-GCM', kdf: 'PBKDF2-SHA256', iter: enc.iter, salt: encB64(enc.salt), iv: encB64(iv), ...(zip ? { zip } : {}), data: encB64(ct) })
+  const { iv, ct } = await encSeal(key, u8, 'offidia-doc:' + docId)
+  return JSON.stringify({ format: ENC_FORMAT, version: 1, docId, cipher: 'AES-256-GCM', kdf: 'PBKDF2-SHA256', iter, salt: encB64(salt), iv: encB64(iv), ...(zip ? { zip } : {}), data: encB64(ct) })
 }
 /** 봉투 → 문서 JSON 글. 키가 맞지 않으면 던진다 */
 async function encOpenDoc(env, key) {
@@ -149,7 +150,7 @@ async function encOutData(o) {
     parts.push('\n' + ASSET_TAG + ' data-key="e' + (++i) + '">', await encAssetBlob(k, o.assets[k], o.enc), SCRIPT_CLOSE)
     used.add(k)
   }
-  if (o.enc === ENC) for (const k of [...ENC_ASSETS.keys()]) if (!used.has(k)) ENC_ASSETS.delete(k)
+  if (o.enc.kid === ENC.kid) for (const k of [...ENC_ASSETS.keys()]) if (!used.has(k)) ENC_ASSETS.delete(k)
   parts.push(o.plugins + o.post)
   return o.keys.length ? new Blob(parts, { type: 'text/html' }) : parts.join('')
 }
@@ -157,6 +158,7 @@ async function encOutData(o) {
  * readDocFile이 읽은 것(r)의 문서 블록이 봉투면 푼다 → { ...r, body: 문서 JSON 글, assets: 자산 키 → 데이터 URL, enc: 봉투 }.
  * 이 탭에서 처음 보는 키면 암호를 묻는다(o.ask === false면 묻지 않는다). 풀지 못하면(취소 · 깨진 봉투) body는 봉투 그대로이고 locked가 붙는다:
  * 봉투는 문서로 읽히지 않으므로(parseDocText → null) 부르는 쪽이 "읽을 수 없는 문서"로 다룬다 — 덮어쓰지 않는다.
+ * needPass: 파일은 멀쩡한데 암호를 넣지 않았다(취소 · 이 브라우저에서 못 묻는다). 키가 있는데도 풀리지 않은 깨진 봉투와 달리 "암호를 넣으세요"로 알린다.
  * o.adopt: 이 문서의 저장 대상(이 파일 · 이은 파일 · 클라우드)에서 읽었다 — 풀었으면 그 키로 저장한다(잠긴 채 계속)
  */
 async function encOpenRead(r, o = {}) {
@@ -165,7 +167,7 @@ async function encOpenRead(r, o = {}) {
   const kid = encKid(env.salt, env.iter)
   let key = ENC_KEYS.get(kid)
   if (!key && o.ask !== false) key = await encAsk(env, o.name)
-  if (!key) return { ...r, locked: env }
+  if (!key) return { ...r, locked: env, needPass: true }
   try {
     const body = await encOpenDoc(env, key), assets = {}
     for (const v of Object.values(r.assets || {})) { const a = await encOpenAsset(v, key); if (a) assets[a.k] = a.v }
