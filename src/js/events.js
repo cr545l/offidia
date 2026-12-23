@@ -29,6 +29,7 @@ function bindEvents() {
   document.addEventListener('selectionchange', syncUiUpdate) // 캐럿이 든 동기화 블록에 테두리와 막대
   ui.scroller.addEventListener('mouseleave', () => hideGutter())
   ui.tree.addEventListener('pointerdown', onTreePointerDown)
+  bindTreeSel() // 페이지 여러 개 고르기(tree-select.js)
   bindSideEvents()
   window.addEventListener('dragover', (e) => { if (hasFiles(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; showDropCover() } })
   window.addEventListener('drop', onWindowDrop)
@@ -64,6 +65,7 @@ function bindEvents() {
     if (plgHotkey(e)) return // 남은 조합 키 중 플러그인 명령의 단축키(plugins-ui.js)
     if (menuKeydown(e)) return
     if (e.key === 'Escape' && pop) { e.preventDefault(); closePop(); return }
+    if (e.key === 'Escape' && treeSelClear()) { e.preventDefault(); return }
     if (sink && e.target === sink && (blockSelKeydown(e) || tselKeydown(e))) return
     if (dbKeydown(e)) return
     if (e.key === 'Escape') hideFmt()

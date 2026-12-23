@@ -420,6 +420,7 @@ I18N.en = {
   '{n}개 행': { one: '{n} row', other: '{n} rows' },
   '“{title}” 외 {n}개': '“{title}” and {n} more',
   '{what}을(를) 휴지통으로 옮겼습니다': 'Moved {what} to trash',
+  '페이지 {n}개': { one: '{n} page', other: '{n} pages' },
   '이미 복원했거나 영구 삭제한 항목입니다': 'This item was already restored or permanently deleted',
   '{n}개 항목': { one: '{n} item', other: '{n} items' },
   '{what}을(를) 복원했습니다. 원래 위치가 없어 최상위에 두었습니다.': 'Restored {what}. Its original location no longer exists, so it was placed at the top level.',
@@ -721,13 +722,18 @@ I18N.en = {
   '잠긴 페이지입니다. 블록을 옮기려면 잠금을 해제하세요': 'This page is locked. Unlock it to move blocks',
   '블록 {n}개를 “{title}” 페이지로 옮겼습니다': { one: 'Moved {n} block to “{title}”', other: 'Moved {n} blocks to “{title}”' },
 
+  // tree-select.js
+  '옮기기': 'Move to',
+  '다른 페이지 아래로': 'Under another page',
+  '선택 해제': 'Deselect',
+  '고른 페이지 가운데 {n}개가 잠겨 있습니다. 모두 휴지통으로 옮길까요? 휴지통에서 복원하면 잠긴 채로 돌아옵니다.': { one: '{n} of the selected pages is locked. Move all of them to trash? If restored from trash, it will still be locked.', other: '{n} of the selected pages are locked. Move all of them to trash? If restored from trash, they will still be locked.' },
+
   // ui-block-menu.js
   '복제': 'Duplicate',
   '댓글': 'Comment',
   '블록 링크 복사': 'Copy link to block',
   '끼워 넣기로 복사': 'Copy as transclusion',
   '붙여 넣은 곳에서 이 블록을 그대로 비춥니다': 'Shows this block as-is wherever you paste it',
-  '옮기기': 'Move to',
   '다른 페이지로': 'To another page',
   '페이지로 전환': 'Turn into page',
   '하위 블록은 그 페이지의 본문으로': "Nested blocks become the page's content",
@@ -788,6 +794,8 @@ I18N.en = {
   '오른쪽 사이드바 열기/닫기': 'Open/close right sidebar',
   '사이드바: 하위 페이지까지 모두 펼치기/접기': 'Sidebar: expand/collapse with all subpages',
   '화살표 · 구획 이름을 Alt+클릭': 'Alt+click an arrow or section name',
+  '사이드바: 페이지 여러 개 선택': 'Sidebar: select multiple pages',
+  'Ctrl+클릭 / Shift+클릭': 'Ctrl+click / Shift+click',
   '다크 모드 전환': 'Toggle dark mode',
   '모든 토글 펼치기/접기': 'Expand/collapse all toggles',
   '새 창에서 열기': 'Open in new window',
@@ -821,7 +829,6 @@ I18N.en = {
   '고른 칸 색': 'Color selected cells',
   '오른쪽 클릭': 'Right-click',
   '행 선택 / 범위 선택': 'Select row / Select range',
-  'Ctrl+클릭 / Shift+클릭': 'Ctrl+click / Shift+click',
   '여러 행 선택': 'Select multiple rows',
   '표 왼쪽 빈 곳에서 끌기': 'Drag from the empty space left of the table',
   '고른 행 삭제': 'Delete selected rows',
@@ -1293,7 +1300,6 @@ I18N.en = {
 
   // ui-page-menu.js
   '시작 페이지로 지정': 'Set as start page',
-  '다른 페이지 아래로': 'Under another page',
   '링크 복사': 'Copy link',
   '페이지 링크를 복사했습니다': 'Copied link to page.',
   '새 탭에서 열기': 'Open in new tab',
@@ -1302,9 +1308,12 @@ I18N.en = {
   '아이콘 제거': 'Remove icon',
   '옮길 곳 검색…': 'Search for a destination…',
   '옮길 페이지': 'Destination page',
+  '페이지 {n}개를 “{title}” 아래로 옮겼습니다': { one: 'Moved {n} page under “{title}”.', other: 'Moved {n} pages under “{title}”.' },
+  '페이지 {n}개를 최상위로 옮겼습니다': { one: 'Moved {n} page to the top level.', other: 'Moved {n} pages to the top level.' },
   '“{title}” 아래로 옮겼습니다': 'Moved under “{title}”.',
   '최상위로 옮겼습니다': 'Moved to the top level.',
   '최상위로': 'Move to top level',
+  '페이지 {n}개 옮기기': { one: 'Move {n} page', other: 'Move {n} pages' },
   '“{title}” 옮기기': 'Move “{title}”',
 
   // db-core.js
@@ -2494,7 +2503,6 @@ I18N.en = {
   '휴지통 보기 · {n}개': 'Viewed trash · {n}',
   '휴지통에서 복원': 'Restore from trash',
   '휴지통에서 {n}개 복원': { one: 'Restored {n} item from the trash', other: 'Restored {n} items from the trash' },
-  '페이지 {n}개': { one: '{n} page', other: '{n} pages' },
   '휴지통에서도 사라집니다(Ctrl+Z로만 되돌릴 수 있습니다)': "It's removed from the trash too (only Ctrl+Z can bring it back)",
   '페이지 복제': 'Duplicate page',
   '즐겨찾기 순서': 'Favorites order',
@@ -3293,7 +3301,7 @@ I18N.en = {
   '테마': 'Theme',
   '이 브라우저에서 쓸 색 테마입니다. Ctrl+Shift+L로 라이트와 다크를 오갑니다.': 'The color theme for this browser. Ctrl+Shift+L switches between light and dark.',
   '상태 표시 위치': 'Status position',
-  '저장 상태와 플러그인이 보이는 상태를 둘 곳입니다. 화면 아래에 두면 지금 페이지의 단어 수도 함께 보입니다.': 'Where the save status and plugin status items go. At the bottom of the window, the current page\'s word count is shown too.',
+  '저장 상태와 플러그인이 보이는 상태를 둘 곳입니다. 화면 아래에 두면 지금 페이지의 단어 수도 함께 보입니다.': "Where the save status and plugin status items go. At the bottom of the window, the current page's word count is shown too.",
   '상단 바': 'Top bar',
   '화면 아래': 'Bottom of the window',
   '언어와 시간': 'Language & time',

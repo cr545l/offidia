@@ -36,6 +36,25 @@ function frontMatterTags(yaml) {
   const y = yaml ? obsYaml(yaml) : null, v = isObj(y) ? (y.tags != null ? y.tags : y.tag) : null
   return tagList(Array.isArray(v) ? v : typeof v === 'string' ? v.split(/[,\s]+/) : typeof v === 'number' ? [v] : [])
 }
+/** 프런트매터의 커버: banner(옵시디언 Banners), 없으면 cover → { src, pos? }. 웹 주소 · 묶음 안의 그림([[그림]] · ![[그림]] · ![](주소) · 상대 경로)만
+ *  커버로 보고, 그 밖의 값(책 표지 종류 같은 글)은 넘긴다. banner_y(0~1)는 세로 위치. find(경로) → 묶음 안의 경로 */
+function frontMatterCover(yaml, find) {
+  const y = /^["']?(banner|cover)/im.test(yaml) ? obsYaml(yaml) : null
+  if (!isObj(y)) return null
+  const low = new Map(Object.entries(y).map(([k, v]) => [k.toLowerCase(), v]))
+  for (const key of ['banner', 'cover']) {
+    const v = [low.get(key)].flat(3)[0] // 목록이면 첫 값. 따옴표 없는 [[그림]]은 YAML에서 겹친 목록이다
+    if (typeof v !== 'string') continue
+    let u = v.trim(), m
+    if ((m = u.match(/^!?\[\[([^\]]+)\]\]$/))) u = obsTarget(m[1]).path
+    else if ((m = u.match(/^!?\[[^\]]*\]\(\s*(?:<([^>]+)>|(\S+?))(?:\s+["'].*)?\s*\)$/))) u = m[1] || m[2]
+    const src = /^(https?:\/\/|data:image\/)/i.test(u) ? u : isRelative(u) && IMG_EXT[extOf(u.replace(/[?#].*$/, ''))] ? IMPORT_IMG + encodeURIComponent(find(u)) : ''
+    if (!src) continue
+    const pos = low.get(key + '_y')
+    return { src, ...(typeof pos === 'number' && pos >= 0 && pos <= 1 ? { pos: Math.round(pos * 100) } : {}) }
+  }
+  return null
+}
 /** Markdown 파일 하나 → 노드의 제목·블록·태그. db: 부모가 데이터베이스(CSV)일 때 — 노션이 본문 앞에 적는 "속성: 값" 줄을 걷어낸다. */
 function importReadMd(nd, text, o, db) {
   const fm = frontMatter(text), md = nd.ext !== 'txt'
@@ -58,6 +77,7 @@ function importReadMd(nd, text, o, db) {
     if (k > j) lines.splice(0, k)
   }
   const find = (url) => (o.findFile && o.findFile(nd.dir, url)) || importPath(nd.dir, url)
+  if (md) nd.cover = frontMatterCover(fm.yaml, find)
   nd.blocks = mdToBlocks(lines.join('\n'), { join: md, breaks: md && !!o.obsidian,
     image: (url) => (/^(https?:|data:image\/)/i.test(url) ? url : isRelative(url) ? IMPORT_IMG + encodeURIComponent(find(url)) : ''),
     special: md ? (ls, k, op) => obsidianSpecial(ls, k, op, { nd, o }) : null })
@@ -262,6 +282,8 @@ async function importReadTree(entries, o, prog, R) {
   const isFileBlock = (b) => (b.type === 'image' || (MEDIA_TYPES.has(b.type) && !isLinkMedia(b.type))) && str(b.src).startsWith(IMPORT_IMG)
   const want = new Map()
   for (const nd of nodes.values()) for (const b of nd.blocks) if (isFileBlock(b)) want.set(decodeURIComponent(b.src.slice(IMPORT_IMG.length)), { image: b.type === 'image', src: '', size: 0 })
+  const coverPath = (nd) => (nd.cover && nd.cover.src.startsWith(IMPORT_IMG) ? decodeURIComponent(nd.cover.src.slice(IMPORT_IMG.length)) : '')
+  for (const nd of nodes.values()) { const c = coverPath(nd); if (c && !want.has(c)) want.set(c, { image: true, src: '', size: 0 }) }
   let k = 0
   for (const [path, w] of want) {
     importHalt(o)
@@ -287,10 +309,12 @@ async function importReadTree(entries, o, prog, R) {
       R.files++
     } catch { R.skipped.push(tt('{path} — 파일을 읽지 못했습니다', { path })) }
   }
+  const inlineImg = (src) => { const key = 'img-' + cyrb53(src).toString(36); S.doc.assets[key] = src; return 'asset:' + key }
   for (const nd of nodes.values()) {
+    if (nd.cover) nd.cover.src = coverPath(nd) ? want.get(coverPath(nd)).src : /^data:/i.test(nd.cover.src) ? inlineImg(nd.cover.src) : nd.cover.src
     for (const b of nd.blocks) {
       if (isFileBlock(b)) { const w = want.get(decodeURIComponent(b.src.slice(IMPORT_IMG.length))); b.src = w ? w.src : ''; if (w && w.size) b.size = w.size }
-      else if (b.type === 'image' && /^data:image\//i.test(b.src)) { const key = 'img-' + cyrb53(b.src).toString(36); S.doc.assets[key] = b.src; b.src = 'asset:' + key }
+      else if (b.type === 'image' && /^data:image\//i.test(b.src)) b.src = inlineImg(b.src)
     }
     nd.blocks = nd.blocks.filter((b) => !(b.type === 'image' || (MEDIA_TYPES.has(b.type) && !isLinkMedia(b.type))) || b.src)
   }
@@ -454,6 +478,8 @@ async function importApply(tree, docs, o, R) {
     const byId = new Map(nodes.map((nd) => [nd.id, nd]))
     for (const nd of nodes) {
       if (nd.icon && nd.isRow) nd.page.icon = nd.icon
+      const cv = nd.cover || (nd.src && nd.src.cover) // src: 베이스의 사본 행 → 원래 노트
+      if (cv && cv.src) { nd.page.cover = cv.src; if (cv.pos != null && cv.pos !== 50) nd.page.coverPos = cv.pos }
       if (nd.tags && nd.tags.length) setPageTags(nd.page, [...pageTags(nd.page), ...nd.tags])
       if (nd.kind === 'db' || nd.kind === 'obsdb') continue
       if (!nd.isRow) R.pages++

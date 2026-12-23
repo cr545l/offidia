@@ -418,6 +418,7 @@ I18N.fr = {
   '{n}개 행': { one: '{n} ligne', other: '{n} lignes' },
   '“{title}” 외 {n}개': '« {title} » et {n} de plus',
   '{what}을(를) 휴지통으로 옮겼습니다': '{what} déplacé dans la corbeille',
+  '페이지 {n}개': { one: '{n} page', other: '{n} pages' },
   '이미 복원했거나 영구 삭제한 항목입니다': 'Cet élément a déjà été restauré ou supprimé définitivement',
   '{n}개 항목': { one: '{n} élément', other: '{n} éléments' },
   '{what}을(를) 복원했습니다. 원래 위치가 없어 최상위에 두었습니다.': "{what} restauré. Son emplacement d'origine n'existe plus, il a donc été placé au niveau supérieur.",
@@ -719,13 +720,18 @@ I18N.fr = {
   '잠긴 페이지입니다. 블록을 옮기려면 잠금을 해제하세요': 'Cette page est verrouillée. Déverrouillez-la pour déplacer des blocs',
   '블록 {n}개를 “{title}” 페이지로 옮겼습니다': { one: '{n} bloc déplacé vers « {title} »', other: '{n} blocs déplacés vers « {title} »' },
 
+  // tree-select.js
+  '옮기기': 'Déplacer vers',
+  '다른 페이지 아래로': 'Sous une autre page',
+  '선택 해제': 'Désélectionner',
+  '고른 페이지 가운데 {n}개가 잠겨 있습니다. 모두 휴지통으로 옮길까요? 휴지통에서 복원하면 잠긴 채로 돌아옵니다.': { one: '{n} des pages sélectionnées est verrouillée. Tout déplacer dans la corbeille ? Si vous la restaurez depuis la corbeille, elle restera verrouillée.', other: '{n} des pages sélectionnées sont verrouillées. Tout déplacer dans la corbeille ? Si vous les restaurez depuis la corbeille, elles resteront verrouillées.' },
+
   // ui-block-menu.js
   '복제': 'Dupliquer',
   '댓글': 'Commenter',
   '블록 링크 복사': 'Copier le lien vers le bloc',
   '끼워 넣기로 복사': 'Copier comme transclusion',
   '붙여 넣은 곳에서 이 블록을 그대로 비춥니다': 'Affiche ce bloc tel quel là où vous le collez',
-  '옮기기': 'Déplacer vers',
   '다른 페이지로': 'Vers une autre page',
   '페이지로 전환': 'Transformer en page',
   '하위 블록은 그 페이지의 본문으로': 'Les blocs imbriqués deviennent le contenu de la page',
@@ -786,6 +792,8 @@ I18N.fr = {
   '오른쪽 사이드바 열기/닫기': 'Ouvrir/fermer la barre latérale droite',
   '사이드바: 하위 페이지까지 모두 펼치기/접기': 'Barre latérale : développer/réduire avec toutes les sous-pages',
   '화살표 · 구획 이름을 Alt+클릭': 'Alt+clic sur une flèche ou un nom de section',
+  '사이드바: 페이지 여러 개 선택': 'Barre latérale : sélectionner plusieurs pages',
+  'Ctrl+클릭 / Shift+클릭': 'Ctrl+clic / Shift+clic',
   '다크 모드 전환': 'Basculer le mode sombre',
   '모든 토글 펼치기/접기': 'Développer/réduire toutes les bascules',
   '새 창에서 열기': 'Ouvrir dans une nouvelle fenêtre',
@@ -819,7 +827,6 @@ I18N.fr = {
   '고른 칸 색': 'Colorer les cellules sélectionnées',
   '오른쪽 클릭': 'Clic droit',
   '행 선택 / 범위 선택': 'Sélectionner une ligne / une plage',
-  'Ctrl+클릭 / Shift+클릭': 'Ctrl+clic / Shift+clic',
   '여러 행 선택': 'Sélectionner plusieurs lignes',
   '표 왼쪽 빈 곳에서 끌기': "Glisser depuis l'espace vide à gauche du tableau",
   '고른 행 삭제': 'Supprimer les lignes sélectionnées',
@@ -1291,7 +1298,6 @@ I18N.fr = {
 
   // ui-page-menu.js
   '시작 페이지로 지정': "Définir comme page d'accueil",
-  '다른 페이지 아래로': 'Sous une autre page',
   '링크 복사': 'Copier le lien',
   '페이지 링크를 복사했습니다': 'Lien vers la page copié.',
   '새 탭에서 열기': 'Ouvrir dans un nouvel onglet',
@@ -1300,9 +1306,12 @@ I18N.fr = {
   '아이콘 제거': "Retirer l'icône",
   '옮길 곳 검색…': 'Rechercher une destination…',
   '옮길 페이지': 'Page de destination',
+  '페이지 {n}개를 “{title}” 아래로 옮겼습니다': { one: '{n} page déplacée sous « {title} ».', other: '{n} pages déplacées sous « {title} ».' },
+  '페이지 {n}개를 최상위로 옮겼습니다': { one: '{n} page déplacée au niveau supérieur.', other: '{n} pages déplacées au niveau supérieur.' },
   '“{title}” 아래로 옮겼습니다': 'Déplacée sous « {title} ».',
   '최상위로 옮겼습니다': 'Déplacée au niveau supérieur.',
   '최상위로': 'Déplacer au niveau supérieur',
+  '페이지 {n}개 옮기기': { one: 'Déplacer {n} page', other: 'Déplacer {n} pages' },
   '“{title}” 옮기기': 'Déplacer « {title} »',
 
   // db-core.js
@@ -2492,7 +2501,6 @@ I18N.fr = {
   '휴지통 보기 · {n}개': 'Corbeille consultée · {n}',
   '휴지통에서 복원': 'Restaurer depuis la corbeille',
   '휴지통에서 {n}개 복원': { one: '{n} élément restauré depuis la corbeille', other: '{n} éléments restaurés depuis la corbeille' },
-  '페이지 {n}개': { one: '{n} page', other: '{n} pages' },
   '휴지통에서도 사라집니다(Ctrl+Z로만 되돌릴 수 있습니다)': 'Il est aussi retiré de la corbeille (seul Ctrl+Z peut le récupérer)',
   '페이지 복제': 'Dupliquer la page',
   '즐겨찾기 순서': 'Ordre des favoris',

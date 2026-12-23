@@ -56,7 +56,7 @@ const SHORTCUTS = [
   [tt('이동 · 보기'), [
     [tt('편집 모드 켜기/끄기'), 'Ctrl+Alt+E'],
     [tt('페이지 검색'), tt('Ctrl+P · Ctrl+K(고른 글자가 없을 때)')], [tt('명령 실행'), tt('Ctrl+P 뒤 >')], [tt('뒤로 / 앞으로'), 'Ctrl+[ / Ctrl+]'], [tt('상위 페이지로'), 'Ctrl+Shift+U'],
-    [tt('사이드바 열기/닫기'), 'Ctrl+\\'], [tt('오른쪽 사이드바 열기/닫기'), 'Ctrl+Alt+B'], [tt('사이드바: 하위 페이지까지 모두 펼치기/접기'), tt('화살표 · 구획 이름을 Alt+클릭')],
+    [tt('사이드바 열기/닫기'), 'Ctrl+\\'], [tt('오른쪽 사이드바 열기/닫기'), 'Ctrl+Alt+B'], [tt('사이드바: 하위 페이지까지 모두 펼치기/접기'), tt('화살표 · 구획 이름을 Alt+클릭')], [tt('사이드바: 페이지 여러 개 선택'), tt('Ctrl+클릭 / Shift+클릭')],
     [tt('다크 모드 전환'), 'Ctrl+Shift+L · Ctrl+Alt+L'], [tt('모든 토글 펼치기/접기'), 'Ctrl+Alt+T'],
     [tt('새 페이지'), 'Ctrl+Alt+N'], [tt('새 창에서 열기'), 'Ctrl+Alt+Shift+N'],
     [tt('바로 저장'), 'Ctrl+S'], [tt('설정'), 'Ctrl+,'], [tt('단축키 도움말'), 'Ctrl+Shift+/'],

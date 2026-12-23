@@ -81,28 +81,37 @@ function openRenamePop(id, anchor) {
   if (el) el.select()
 }
 /** 다른 부모 아래(끝)로, parentId가 null이면 최상위로 옮긴다. 자기 자신이나 하위 페이지 아래로는 안 된다. */
-function movePageUnder(id, parentId) {
-  const p = pageById(id), t = parentId ? pageById(parentId) : null
-  if (!p || (parentId && !t) || (p.parent || null) === (parentId || null)) return false
-  if (t && (t.id === id || pageDescendants(id).some((q) => q.id === t.id))) return false
+const movePageUnder = (id, parentId) => movePagesUnder([id], parentId) > 0
+/** 여러 페이지를 차례대로 옮긴다(실행 취소 한 번). 이미 그 자리이거나 갈 수 없는 것은 건너뛰고, 옮긴 개수를 돌려준다 */
+function movePagesUnder(ids, parentId) {
+  const t = parentId ? pageById(parentId) : null
+  if (parentId && !t) return 0
+  const up = new Set(t ? [t.id, ...ancestors(t).map((a) => a.id)] : [])
+  const list = ids.map(pageById).filter((p) => p && (p.parent || null) !== (parentId || null) && !up.has(p.id))
+  if (!list.length) return 0
   commit(() => {
-    const pages = S.doc.pages, from = p.parent
-    pages.splice(pages.indexOf(p), 1)
-    p.parent = t ? t.id : null
-    pages.push(p)
-    p.updated = nowIso()
-    const d = p.parent !== from && dbPageOf(p.parent)
-    if (d) afterRowInsert(d, p) // 데이터베이스 안으로 옮겨 행이 됐다: ID 번호를 매긴다
+    const pages = S.doc.pages
+    for (const p of list) {
+      pages.splice(pages.indexOf(p), 1)
+      p.parent = t ? t.id : null
+      pages.push(p)
+      p.updated = nowIso()
+      const d = dbPageOf(p.parent)
+      if (d) afterRowInsert(d, p) // 데이터베이스 안으로 옮겨 행이 됐다: ID 번호를 매긴다
+    }
     if (t) { S.expanded.add(t.id); lsSet(expandKey(), [...S.expanded]) }
   })
-  return true
+  return list.length
 }
-function openMovePop(id, anchor) {
+/** what: 페이지 id, 또는 사이드바에서 고른 페이지 id들 */
+function openMovePop(what, anchor) {
+  const ids = [].concat(what)
   let list = [], active = 0
   openPop(anchor, () => {
-    const p = pageById(id)
+    const ps = ids.map(pageById).filter(Boolean), p = ps[0]
     if (!p) return null
-    const banned = new Set([id, ...pageDescendants(id).map((d) => d.id)])
+    const banned = new Set(ps.flatMap((q) => [q.id, ...pageDescendants(q.id).map((d) => d.id)]))
+    const here = (id) => ps.every((q) => (q.parent || null) === id) // 모두 이미 그 아래에 있다
     const input = h('input', { type: 'text', class: 'pq', placeholder: tt('옮길 곳 검색…'), spellcheck: 'false', 'aria-label': tt('옮길 페이지') })
     const box = h('div', { class: 'mv-list' })
     const paint = () => [...box.children].forEach((el, i) => el.classList.toggle('active', i === active))
@@ -110,16 +119,19 @@ function openMovePop(id, anchor) {
       const it = list[i]
       if (!it) return
       closePop()
-      if (movePageUnder(id, it.id)) toast(it.id ? tt('“{title}” 아래로 옮겼습니다', { title: it.title }) : tt('최상위로 옮겼습니다'), 1800)
+      const n = movePagesUnder(ids, it.id)
+      if (!n) return
+      if (ids.length > 1) toast(it.id ? tt('페이지 {n}개를 “{title}” 아래로 옮겼습니다', { n, title: it.title }) : tt('페이지 {n}개를 최상위로 옮겼습니다', { n }), 1800)
+      else toast(it.id ? tt('“{title}” 아래로 옮겼습니다', { title: it.title }) : tt('최상위로 옮겼습니다'), 1800)
     }
     const fill = () => {
       const q = input.value.trim().toLowerCase()
       list = []
       const topWords = '최상위 top root top level' // i18n-ignore — 입력을 알아듣는 낱말
-      if (p.parent && (!q || topWords.includes(q))) list.push({ id: null, icon: '⤒', title: tt('최상위로'), path: '' })
+      if (!here(null) && (!q || topWords.includes(q))) list.push({ id: null, icon: '⤒', title: tt('최상위로'), path: '' })
       // 데이터베이스와 그 행은 사이드바 트리에 없으므로 옮길 곳에서 뺀다
       for (const t of S.doc.pages) {
-        if (banned.has(t.id) || t.id === p.parent || t.db || isRowPage(t)) continue
+        if (banned.has(t.id) || here(t.id) || t.db || isRowPage(t)) continue
         const title = t.title || tt('제목 없음')
         if (q && !title.toLowerCase().includes(q)) continue
         list.push({ id: t.id, icon: pageIcon(t), title, path: ancestors(t).map((a) => a.title || tt('제목 없음')).join(' / ') })
@@ -143,6 +155,6 @@ function openMovePop(id, anchor) {
       } else if (e.key === 'Enter') { e.preventDefault(); choose(active) }
     })
     fill()
-    return h('div', null, h('div', { class: 'sec' }, tt('“{title}” 옮기기', { title: p.title || tt('제목 없음') })), input, box)
+    return h('div', null, h('div', { class: 'sec' }, ps.length > 1 ? tt('페이지 {n}개 옮기기', { n: ps.length }) : tt('“{title}” 옮기기', { title: p.title || tt('제목 없음') })), input, box)
   }, { focus: '.pq' })
 }

@@ -233,4 +233,5 @@ function renderSideSecs() {
     ui.favBtn.classList.toggle('on', on)
     ui.favBtn.title = on ? tt('즐겨찾기에서 제거') : tt('즐겨찾기에 추가')
   }
+  treeSelSync() // 고른 페이지 줄(tree-select.js)
 }

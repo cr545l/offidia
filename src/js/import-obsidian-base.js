@@ -814,7 +814,7 @@ function obsViewOf(B, bv, D, ctxOf, lost, self) {
     if (g) v.group = g.id; else { v.type = type = 'table'; delete v.group; lost.push(tt('보드는 묶을 선택 속성이 없어 표로')) }
   }
   if (isObj(raw.columnSize)) for (const [k, w] of Object.entries(raw.columnSize)) { const p = P(k); if (p && Number.isFinite(Number(w))) v.widths[p.id] = Math.round(Number(w)) }
-  if (raw.image) lost.push(tt('카드 그림'))
+  if (raw.image && !/^(note\.)?(banner|cover)$/i.test(str(raw.image))) lost.push(tt('카드 그림'))
   // 필터: 베이스 필터 + 보기 필터. 이 데이터베이스의 모든 행에 참인 조건(시각에 기대지 않는 것)은 뺀다
   const all = obsConj(obsAnd([B.global, bv.filter])).filter((c) => {
     if (obsTimely(c)) return true

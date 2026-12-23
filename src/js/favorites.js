@@ -11,6 +11,14 @@ function toggleFav(id) {
   commit(() => { if (on) p.fav = favPages().reduce((m, q) => Math.max(m, q.fav), 0) + 1; else delete p.fav }, { focus: c ? [c.key, c.offset] : null })
   toast(on ? tt('즐겨찾기에 추가했습니다') : tt('즐겨찾기에서 제거했습니다'), 1600)
 }
+/** 여러 페이지를 즐겨찾기에 더하거나(차례대로 끝에) 뺀다. 실행 취소 한 번 */
+function setFavs(ids, on) {
+  commit(() => {
+    let n = favPages().reduce((m, q) => Math.max(m, q.fav), 0)
+    for (const p of ids.map(pageById)) { if (!p || isFav(p) === on) continue; if (on) p.fav = ++n; else delete p.fav }
+  })
+  toast(on ? tt('즐겨찾기에 추가했습니다') : tt('즐겨찾기에서 제거했습니다'), 1600)
+}
 /** 즐겨찾기 id를 목록의 k번째 자리(끌기 전 기준) 앞으로 옮긴다. */
 function reorderFav(id, k) {
   const ids = favPages().map((p) => p.id), from = ids.indexOf(id)
@@ -67,7 +75,7 @@ function onSideContext(e) {
   if (!id || !pageById(id)) return
   e.preventDefault()
   const at = { getBoundingClientRect: () => ({ left: e.clientX, right: e.clientX, top: e.clientY, bottom: e.clientY, width: 0, height: 0 }) }
-  openPageMenu(id, at)
+  if (!treeSelMenu(node, at)) openPageMenu(id, at)
 }
 function bindSideEvents() {
   ui.sideScroll.addEventListener('pointerdown', onFavPointerDown)

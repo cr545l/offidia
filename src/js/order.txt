@@ -66,6 +66,7 @@ ui-gutter.js
 select-blocks.js
 drag-blocks.js
 drag-sidebar.js
+tree-select.js
 ui-block-menu.js
 comments.js
 ui-block-command.js

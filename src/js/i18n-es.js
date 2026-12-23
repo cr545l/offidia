@@ -421,6 +421,7 @@ I18N.es = {
   '{n}개 행': { one: '{n} fila', other: '{n} filas' },
   '“{title}” 외 {n}개': '“{title}” y {n} más',
   '{what}을(를) 휴지통으로 옮겼습니다': 'Se movió {what} a la papelera',
+  '페이지 {n}개': { one: '{n} página', other: '{n} páginas' },
   '이미 복원했거나 영구 삭제한 항목입니다': 'Este elemento ya se restauró o se eliminó permanentemente',
   '{n}개 항목': { one: '{n} elemento', other: '{n} elementos' },
   '{what}을(를) 복원했습니다. 원래 위치가 없어 최상위에 두었습니다.': 'Se restauró {what}. Su ubicación original ya no existe, así que se colocó en el nivel superior.',
@@ -722,13 +723,18 @@ I18N.es = {
   '잠긴 페이지입니다. 블록을 옮기려면 잠금을 해제하세요': 'Esta página está bloqueada. Desbloquéala para mover bloques',
   '블록 {n}개를 “{title}” 페이지로 옮겼습니다': { one: 'Se movió {n} bloque a “{title}”', other: 'Se movieron {n} bloques a “{title}”' },
 
+  // tree-select.js
+  '옮기기': 'Mover a',
+  '다른 페이지 아래로': 'Dentro de otra página',
+  '선택 해제': 'Deseleccionar',
+  '고른 페이지 가운데 {n}개가 잠겨 있습니다. 모두 휴지통으로 옮길까요? 휴지통에서 복원하면 잠긴 채로 돌아옵니다.': { one: '{n} de las páginas seleccionadas está bloqueada. ¿Moverlas todas a la papelera? Si la restauras desde la papelera, seguirá bloqueada.', other: '{n} de las páginas seleccionadas están bloqueadas. ¿Moverlas todas a la papelera? Si las restauras desde la papelera, seguirán bloqueadas.' },
+
   // ui-block-menu.js
   '복제': 'Duplicar',
   '댓글': 'Comentar',
   '블록 링크 복사': 'Copiar enlace al bloque',
   '끼워 넣기로 복사': 'Copiar como transclusión',
   '붙여 넣은 곳에서 이 블록을 그대로 비춥니다': 'Muestra este bloque tal cual donde lo pegues',
-  '옮기기': 'Mover a',
   '다른 페이지로': 'A otra página',
   '페이지로 전환': 'Convertir en página',
   '하위 블록은 그 페이지의 본문으로': 'Los bloques anidados pasan a ser el contenido de la página',
@@ -789,6 +795,8 @@ I18N.es = {
   '오른쪽 사이드바 열기/닫기': 'Abrir/cerrar la barra lateral derecha',
   '사이드바: 하위 페이지까지 모두 펼치기/접기': 'Barra lateral: expandir/contraer con todas las subpáginas',
   '화살표 · 구획 이름을 Alt+클릭': 'Alt+clic en una flecha o en el nombre de una sección',
+  '사이드바: 페이지 여러 개 선택': 'Barra lateral: seleccionar varias páginas',
+  'Ctrl+클릭 / Shift+클릭': 'Ctrl+clic / Shift+clic',
   '다크 모드 전환': 'Activar/desactivar el modo oscuro',
   '모든 토글 펼치기/접기': 'Expandir/contraer todos los desplegables',
   '새 창에서 열기': 'Abrir en una ventana nueva',
@@ -822,7 +830,6 @@ I18N.es = {
   '고른 칸 색': 'Colorear las celdas seleccionadas',
   '오른쪽 클릭': 'Clic derecho',
   '행 선택 / 범위 선택': 'Seleccionar fila / Seleccionar rango',
-  'Ctrl+클릭 / Shift+클릭': 'Ctrl+clic / Shift+clic',
   '여러 행 선택': 'Seleccionar varias filas',
   '표 왼쪽 빈 곳에서 끌기': 'Arrastrar desde el espacio vacío a la izquierda de la tabla',
   '고른 행 삭제': 'Eliminar las filas seleccionadas',
@@ -1294,7 +1301,6 @@ I18N.es = {
 
   // ui-page-menu.js
   '시작 페이지로 지정': 'Establecer como página de inicio',
-  '다른 페이지 아래로': 'Dentro de otra página',
   '링크 복사': 'Copiar enlace',
   '페이지 링크를 복사했습니다': 'Se copió el enlace a la página.',
   '새 탭에서 열기': 'Abrir en una pestaña nueva',
@@ -1303,9 +1309,12 @@ I18N.es = {
   '아이콘 제거': 'Quitar icono',
   '옮길 곳 검색…': 'Busca un destino…',
   '옮길 페이지': 'Página de destino',
+  '페이지 {n}개를 “{title}” 아래로 옮겼습니다': { one: 'Se movió {n} página dentro de “{title}”.', other: 'Se movieron {n} páginas dentro de “{title}”.' },
+  '페이지 {n}개를 최상위로 옮겼습니다': { one: 'Se movió {n} página al nivel superior.', other: 'Se movieron {n} páginas al nivel superior.' },
   '“{title}” 아래로 옮겼습니다': 'Se movió dentro de “{title}”.',
   '최상위로 옮겼습니다': 'Se movió al nivel superior.',
   '최상위로': 'Mover al nivel superior',
+  '페이지 {n}개 옮기기': { one: 'Mover {n} página', other: 'Mover {n} páginas' },
   '“{title}” 옮기기': 'Mover “{title}”',
 
   // db-core.js
@@ -2495,7 +2504,6 @@ I18N.es = {
   '휴지통 보기 · {n}개': 'Se vio la papelera · {n}',
   '휴지통에서 복원': 'Restaurar desde la papelera',
   '휴지통에서 {n}개 복원': { one: 'Se restauró {n} elemento desde la papelera', other: 'Se restauraron {n} elementos desde la papelera' },
-  '페이지 {n}개': { one: '{n} página', other: '{n} páginas' },
   '휴지통에서도 사라집니다(Ctrl+Z로만 되돌릴 수 있습니다)': 'También se quita de la papelera (solo Ctrl+Z puede recuperarlo)',
   '페이지 복제': 'Duplicar página',
   '즐겨찾기 순서': 'Orden de favoritos',

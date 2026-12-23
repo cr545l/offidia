@@ -23,11 +23,11 @@ function trashPages(id) {
   for (const q of doomed) { clearTimeout(H.dirty.get(q.id)); H.dirty.delete(q.id) }
   return entry
 }
-function trashToast(entries) {
+function trashToast(entries, many = (n) => tt('{n}개 행', { n })) {
   entries = entries.filter(Boolean)
   if (!entries.length) return
   const first = entries[0].pages[0], n = entries.length === 1 ? entries[0].pages.length - 1 : 0
-  const what = entries.length > 1 ? tt('{n}개 행', { n: entries.length }) : n ? tt('“{title}” 외 {n}개', { title: titleOf(first), n }) : `“${titleOf(first)}”`
+  const what = entries.length > 1 ? many(entries.length) : n ? tt('“{title}” 외 {n}개', { title: titleOf(first), n }) : `“${titleOf(first)}”`
   toastAction(tt('{what}을(를) 휴지통으로 옮겼습니다', { what }), tt('되돌리기'), () => restoreTrash(entries.map((e) => e.id)))
 }
 /** 페이지 하나를 휴지통으로(묻지 않는다 — 되돌릴 수 있으므로). 보고 있던 페이지면 부모(없으면 시작 페이지)로 간다. */
@@ -40,6 +40,17 @@ function trashPage(id) {
   go(doomed.has(S.pageId) ? (p.parent && pageById(p.parent) ? p.parent : S.doc.home) : S.pageId, { replace: true })
   trashToast([entry])
   return entry
+}
+/** 사이드바에서 고른 페이지 여러 개를 휴지통으로(페이지마다 항목 하나). commit은 한 번. ids에 서로의 하위 페이지가 없어야 한다(treeSelRoots).
+ *  보고 있던 페이지도 들어갔으면 남아 있는 부모(없으면 시작 페이지)로 간다. */
+function trashPageList(ids) {
+  const cur = curPage(), chain = cur ? [cur, ...ancestors(cur).reverse()] : []
+  const entries = []
+  commit(() => { for (const id of ids) { const e = trashPages(id); if (e) entries.push(e) } }, { render: false })
+  const left = chain.find((p) => pageById(p.id))
+  go(left ? left.id : S.doc.home, { replace: true })
+  trashToast(entries, (n) => tt('페이지 {n}개', { n }))
+  return entries
 }
 /** DB 행 여러 개를 휴지통으로(행마다 항목 하나 — 따로 복원할 수 있게). commit은 한 번. */
 function trashRows(ids) {
