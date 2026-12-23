@@ -6,8 +6,10 @@ const PH = { p: tt("'/'를 입력해 명령어 사용"), h1: tt('제목 1'), h2:
   todo: tt('할 일'), toggle: tt('토글'), quote: tt('인용'), callout: tt('내용을 입력하세요') }
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }
 const lsSet = (k, v) => {
-  try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)) } catch { /* 용량 초과 등 */ }
+  let ok = true
+  try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)) } catch { ok = false /* 용량 초과 등 */ }
   window.offidiaMobile?.rememberSetting(k, v)
+  return ok
 }
 
 function buildShell() {

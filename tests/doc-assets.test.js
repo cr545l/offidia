@@ -137,12 +137,12 @@ window.__putImages = (imgs, svg) => {
   eq('conflict: taking the file loads its asset', await ev(`[!!F.conflict, S.doc.assets['img-green'] === ${JSON.stringify(teal)}]`), [false, true])
   await ev('DOC_READ.whole = 64e6; DOC_READ.chunk = 16 << 20')
 
-  // ---- 7. 임시본: 큰 문서는 글만 남기고, 복구하면 자산은 파일에서 ----
+  // ---- 7. 임시본: 큰 문서는 IndexedDB에 글과 자산을 따로 ----
   await ev('disconnect(false)')
   await ev(`commit(() => { pageById(S.doc.home).title = 'DRAFT-TITLE' })`)
   await ev('draftPut()')
-  const draft = await page.evaluate(() => JSON.parse(localStorage.getItem(window.__ev('draftKey()'))))
-  ok(draft && /DRAFT-TITLE/.test(draft.body) && !/"assets"/.test(draft.body), 'draft: a big document keeps only the text')
+  const draft = await ev('draftIdbGet(draftKey())')
+  ok(/DRAFT-TITLE/.test(draft.body) && !/"assets"/.test(draft.body) && keys.every((k) => !!draft.assets[k]), 'draft: a big document keeps its assets apart, in IndexedDB')
   await ev(`commit(() => { pageById(S.doc.home).title = 'OTHER' })`)
   ok(await ev('checkDraft()'), 'draft: the restore banner shows')
   await page.click('.banner button.primary')

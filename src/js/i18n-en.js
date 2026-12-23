@@ -2719,6 +2719,7 @@ I18N.en = {
   '저장됨': 'Saved',
   '함께 편집 중': 'Editing together',
   '다른 기기를 기다리는 중…': 'Waiting for other devices…',
+  '저장 안 된 변경 · 임시 보관 실패 (Ctrl+S)': 'Unsaved changes · draft not kept (Ctrl+S)',
   '저장 안 된 변경 (Ctrl+S)': 'Unsaved changes (Ctrl+S)',
   '서버에 연결 안 됨': 'Not connected to the server',
   '파일에 연결 안 됨': 'Not connected to a file',
@@ -2891,6 +2892,7 @@ I18N.en = {
   // app-mode-save.js
   '위의 임시본을 복구하거나 버리면 클라우드에 다시 연결합니다': 'Restore or discard the draft above to reconnect to the cloud',
   '클라우드에 연결하지 못해 편집 내용은 이 브라우저에 임시로 보관됩니다. 상태 표시를 눌러 다시 연결하세요.': "Couldn't connect to the cloud, so edits are kept in this browser for now. Click the status indicator to reconnect.",
+  'Brave는 파일에 직접 쓰는 기능을 기본으로 꺼 둡니다. brave://flags/#file-system-access-api 를 켜고 브라우저를 다시 시작하면 이 HTML 파일에 바로 저장됩니다. 그 전에는 Ctrl+S로 새 파일을 내려받으세요.': 'Brave turns off writing to files by default. Enable brave://flags/#file-system-access-api and restart the browser to save straight into this HTML file. Until then, press Ctrl+S to download a new file.',
   '이 브라우저는 파일에 직접 쓸 수 없습니다. 문서 메뉴에서 클라우드에 연결하거나, 편집한 뒤 Ctrl+S로 새 파일을 내려받으세요.': "This browser can't write to files directly. Connect to cloud from the document menu, or press Ctrl+S after editing to download a new file.",
   '저장되지 않은 변경이 있습니다. Ctrl+S로 저장하세요.': 'You have unsaved changes. Press Ctrl+S to save.',
   '이어 온 문서 버리기': 'Discard carried-over document',
@@ -2907,9 +2909,16 @@ I18N.en = {
   '{target}과(와) 이 HTML 파일에 저장했습니다.': 'Saved to {target} and this HTML file.',
   '{target}에 저장했습니다. 클라우드에 연결된 동안은 이 HTML 파일에 저장되지 않습니다.': 'Saved to {target}. While connected to the cloud, nothing is saved to this HTML file.',
   '저장했습니다': 'Saved',
+
+  // browser-draft.js
+  '문서가 커서 그림 · 파일은 이 브라우저에 임시로 보관하지 못했습니다. 창을 닫기 전에 Ctrl+S로 저장하세요.': "This document is too large to keep its images and files in this browser's draft. Press Ctrl+S to save before closing the window.",
+  '저장하지 않은 변경을 이 브라우저에 임시로 보관하지 못했습니다. 창을 닫으면 사라지니 Ctrl+S로 저장하세요.': "Couldn't keep your unsaved changes in this browser. They will be lost when you close the window, so press Ctrl+S to save.",
+  '이 브라우저에 저장되지 않은 변경({time})이 있는데, 그 뒤 이 HTML 파일이 다른 곳에서 바뀌었습니다. 복구하면 파일에서 바뀐 내용은 화면에서 빠집니다.': 'This browser has unsaved changes ({time}), but this HTML file was changed elsewhere after that. If you restore them, the newer changes in the file will no longer be shown.',
+  '사본으로 내려받은 변경이 이 브라우저에 남아 있습니다 ({time}). 내려받은 파일을 잘 저장했다면 버려도 됩니다.': 'Changes you downloaded as a copy are still kept in this browser ({time}). If the downloaded file was saved properly, you can discard them.',
   '저장되지 않은 변경이 이 브라우저에 남아 있습니다 ({time}).': 'Unsaved changes were left in this browser ({time}).',
   '임시본을 복구했습니다. 연결된 곳에 저장합니다.': 'Draft restored. Saving to the connected location.',
   '임시본을 복구했습니다. 편집 모드에서 파일에 연결하거나 Ctrl+S로 저장하세요.': 'Draft restored. Connect to a file in edit mode, or press Ctrl+S to save.',
+  '임시본으로 복구': 'Restore draft',
   '복구': 'Restore',
 
   // cloud-core.js

@@ -18,7 +18,7 @@
 //     PUT 응답에 ETag가 없으면 HEAD로 새 버전을 읽는다. 크기가 우리가 쓴 것과 다르면(다른 곳에서 곧바로 또 저장했다)
 //     버전을 "모름"(?…)으로 둔다. 다음 감시 · 쓰기가 서버의 내용을 다시 견준다.
 //     ETag도 Last-Modified도 주지 않는 서버에서는 다른 곳의 변경을 알아채지 못한다(마지막에 쓴 쪽이 남는다).
-// · 서버에 올리지 못한 변경은 클라우드처럼 이 브라우저의 임시본에도 남긴다(app-mode-save.js의 draftWanted).
+// · 서버에 올리지 못한 변경은 클라우드처럼 이 브라우저의 임시본에도 남긴다(browser-draft.js의 draftWanted).
 // · 상태 표시 메뉴에서 연결을 끊으면 이 주소에는 다음에 열 때도 저절로 잇지 않는다(localStorage offidia:dav-off:<경로>).
 //   연결 안내에서 다시 이으면 지운다.
 const DAV_PAGE = /^https?:$/.test(location.protocol)

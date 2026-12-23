@@ -56,6 +56,7 @@ function syncingNow() {
 function renderStatus() {
   if (!ui.status) return
   let cls = '', text
+  const unsaved = () => { cls = DRAFT.state ? 'bad' : 'warn'; text += ' · ' + (DRAFT.state ? tt('저장 안 된 변경 · 임시 보관 실패 (Ctrl+S)') : tt('저장 안 된 변경 (Ctrl+S)')) } // DRAFT: browser-draft.js
   // 진행은 모두 여기(상단 바) 한 곳에 보인다: 동기화 → 오래 걸리는 일(busyJob — 앱 업데이트 · 담기 · 로그인 · 플러그인) → 저장 · 내려받기 순
   const sync = syncingNow(), job = sync ? null : busyNow()
   if (sync) { cls = 'busy'; const b = sync.prog ? sync.prog.brief() : ''; text = tt('동기화 중…') + (b ? ' ' + b : '') }
@@ -69,10 +70,10 @@ function renderStatus() {
     const n = p2pReadyPeers().length
     text = n ? tt('함께 편집 중') : tt('다른 기기를 기다리는 중…')
     if (n) cls = 'ok'
-    else if (dirty()) { cls = 'warn'; text += ' · ' + tt('저장 안 된 변경 (Ctrl+S)') }
+    else if (dirty()) unsaved()
   } else if (!F.handle) {
     text = DAV.state === 'yes' ? tt('서버에 연결 안 됨') : hasFsa ? tt('파일에 연결 안 됨') : tt('연결 안 됨')
-    if (dirty()) { cls = 'warn'; text += ' · ' + tt('저장 안 된 변경 (Ctrl+S)') }
+    if (dirty()) unsaved()
   } else if (F.conflict) {
     cls = 'bad'
     text = F.conflict.kind === 'locked' ? tt('암호를 넣어야 동기화됩니다') : F.conflict.kind === 'invalid' ? byKind(F.handle, tt('클라우드 문서를 읽을 수 없음'), tt('서버 문서를 읽을 수 없음'), tt('디스크 문서를 읽을 수 없음'))

@@ -245,8 +245,9 @@ async function p2pBoot(linkCode, drafted = false) {
     }
   }
   // 저장하지 못한 임시본이 남아 있다: 지금 이으면 맞춘 내용이 임시본을 덮는다. 복구하거나 버린 뒤에 잇는다(p2pAfterDraft)
-  if (drafted) { P2P.held = true; return }
-  await p2pRejoin()
+  // 큰 임시본은 IndexedDB에서 읽는 중이다(약속 — browser-draft.js): 물을 것이 있는지 알 때까지 기다린다
+  if (await drafted) { P2P.held = true; return }
+  if (!P2P.code) await p2pRejoin() // 기다리는 사이 사용자가 방을 열었거나 들어갔으면 그대로
 }
 function p2pAfterDraft() { if (P2P.held) { P2P.held = false; setTimeout(() => { if (!P2P.code) void p2pRejoin() }, 0) } } // 복구한 문서를 화면에 놓은 다음에
 /** 이 문서에 기억한 방에 다시 들어간다 */
@@ -492,6 +493,7 @@ async function p2pOnAll(p, m) {
   else encDrop()
   p.encNext = null
   S.doc = doc
+  DRAFT.noBase = true // 이 HTML 파일에서 온 문서가 아니다: 임시본을 파일과 견주지 않는다(browser-draft.js)
   if (!pageById(S.pageId)) S.pageId = S.doc.home
   P2P.joined = false
   P2P.docId = doc.docId

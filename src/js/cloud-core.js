@@ -318,8 +318,8 @@ function cloudStop(announce = true) {
   if (job.auto) cloudSetAuto(false)
   if (announce) toast(job.auto ? tt('클라우드 연결을 중단했습니다. 다음에 열 때는 연결할지 먼저 묻습니다.') : tt('클라우드 연결을 중단했습니다'), job.auto ? 5000 : 3500)
 }
-/** 임시본 복구 띠가 떠 있다(아직 고르지 않았다) */
-const cloudDraftPending = () => bannerKind() === 'draft'
+/** 임시본 복구 띠가 떠 있다(아직 고르지 않았다) · 띄우려고 읽는 중이다 */
+const cloudDraftPending = () => bannerKind() === 'draft' || !!DRAFT.loading
 /** 임시본 안내(checkDraft)에서 고른 뒤: 열 때처럼 묻는다(자동 연결이면 잇는다). 복구했으면 저장 안 된 변경이 있으니 물어 가며 잇는다 */
 function cloudAfterDraft(restored) {
   p2pAfterDraft() // 기억한 기기 간 동기화 방에도 이제 잇는다(sync-p2p.js)
