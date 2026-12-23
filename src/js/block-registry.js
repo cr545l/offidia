@@ -147,7 +147,9 @@ function parseDocText(text, assets) {
   try {
     const raw = JSON.parse(text)
     if (assets && isObj(raw) && Object.keys(assets).length) raw.assets = { ...assets, ...(isObj(raw.assets) ? raw.assets : null) }
-    return normalizeDoc(demoLocalize(text, raw))
+    const doc = normalizeDoc(demoLocalize(text, raw))
+    if (doc && doc.docId === DEMO_DOC_ID && demoPristine(text)) { doc.docId = demoDocId(); markStarter(doc) } // 배포본마다 같은 docId를 쓰지 않게(i18n.js)
+    return doc
   } catch { return null }
 }
 /** 이 HTML 파일이 열릴 때 담고 있던 문서(문서 블록 + 자산 블록). 블록이 비었거나 읽을 수 없으면 null */
@@ -155,7 +157,8 @@ const bootDoc = () => (BOOT_BLOCK ? parseDocText(BOOT_BLOCK, BOOT_ASSETS) : null
 
 /** docId를 주지 않으면 새로 만든다. 빈 셸은 파일 위치에서 얻은 id를 줘서, 저장 전 새로고침해도
  *  같은 문서로 인식되게 한다(임시본, 기억한 파일 핸들이 docId로 찾아지므로). */
-function starterDoc(docId = uuid()) {
+const starterDoc = (docId = uuid()) => markStarter(starterMake(docId))
+function starterMake(docId) {
   const home = 'p-start', demo = 'p-demo'
   const B = (type, html, extra) => Object.assign(newBlock(type), type === 'code' ? { text: html } : type === 'page' ? { page: html } : { html }, extra)
   return normalizeDoc({

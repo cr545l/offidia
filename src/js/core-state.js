@@ -39,7 +39,15 @@ function ancestors(page) {
 // ---- 변경 알림과 실행 취소 ----------------------------------------------------
 const changeHooks = []
 /** p: 수정 시각을 움직일 페이지(기본은 지금 페이지. 할 일 모음처럼 다른 페이지를 고치는 곳은 그 페이지를 준다) */
+// 문서를 처음 고치기 전(불러온 그대로)의 수정 시각. 기기 간 동기화가 "이 문서는 남겨 둔 기준보다 옛 상태인가"를 가린다(sync-p2p.js p2pBaseLoad)
+const DOC_BORN = new WeakMap()
+const docBorn = (doc) => (DOC_BORN.has(doc) ? DOC_BORN.get(doc) : str(doc.modified))
+// 아직 아무도 고치지 않은 시작 문서(배포본의 데모 · 빈 셸의 시작 문서): 사용자의 내용이 없다
+const DOC_STARTER = new WeakSet()
+function markStarter(doc) { DOC_STARTER.add(doc); DOC_BORN.set(doc, ''); return doc }
 function touched(p = curPage()) {
+  if (!DOC_BORN.has(S.doc)) DOC_BORN.set(S.doc, str(S.doc.modified))
+  DOC_STARTER.delete(S.doc)
   S.rev++
   const t = nowIso()
   S.doc.modified = t

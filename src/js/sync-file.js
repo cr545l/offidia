@@ -273,6 +273,7 @@ function applyDisk(incoming, r, file) {
   ui.scroller.scrollTop = scroll
   if (caret) focusEditable(caret.key, caret.offset)
   clearDraft()
+  p2pDocLoaded() // 기기 간 동기화 방에 들어 있으면 불러온 내용을 맞춘다(sync-p2p.js)
   mirrorSchedule() // 이 HTML 파일에도 함께 저장 중이면 불러온 내용을 쓴다(cloud-mirror.js)
 }
 function startPolling() { clearInterval(F.poll); F.poll = setInterval(pollDisk, pace().poll) }

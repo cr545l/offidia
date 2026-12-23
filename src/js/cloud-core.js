@@ -321,7 +321,10 @@ function cloudStop(announce = true) {
 /** 임시본 복구 띠가 떠 있다(아직 고르지 않았다) */
 const cloudDraftPending = () => bannerKind() === 'draft'
 /** 임시본 안내(checkDraft)에서 고른 뒤: 열 때처럼 묻는다(자동 연결이면 잇는다). 복구했으면 저장 안 된 변경이 있으니 물어 가며 잇는다 */
-function cloudAfterDraft(restored) { if (!F.handle && cloudLink()) cloudStartup(false, restored) }
+function cloudAfterDraft(restored) {
+  p2pAfterDraft() // 기억한 기기 간 동기화 방에도 이제 잇는다(sync-p2p.js)
+  if (!F.handle && cloudLink()) cloudStartup(false, restored)
+}
 // 오프라인이라 자동 연결을 하지 못했으면, 다시 온라인이 될 때 잇는다(자동 연결일 때만 · 이번에 거절했으면 잇지 않음)
 addEventListener('online', () => {
   const link = S.doc && ui.banner && !F.handle && !cloudDeclined && cloudLink()

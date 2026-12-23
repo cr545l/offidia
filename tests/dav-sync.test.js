@@ -114,7 +114,7 @@ async function session(D, { cookie = false, secure = false } = {}) {
     ok(D.content.startsWith('<!DOCTYPE html>') && docOf(D.content), 'edit: server holds a complete offidia HTML file')
     await page.waitForFunction(() => !window.offidia.status().dirty)
     ok(/저장됨/.test(await page.textContent('.status')), 'edit: status returns to 저장됨', await page.textContent('.status'))
-    eq('edit: no draft left once saved', await T.ls('offidia:draft:' + docOf(SHELL).docId), null)
+    eq('edit: no draft left once saved', await T.ls('offidia:draft:' + (await T.x('S.doc.docId'))), null)
 
     // 두 번째 편집은 앞 PUT 뒤의 새 ETag로(PUT 응답에 ETag가 없어 HEAD로 읽었다)
     const tag1 = D.raw()
@@ -273,7 +273,7 @@ async function session(D, { cookie = false, secure = false } = {}) {
     await T.addText('MARK-RO')
     await page.waitForFunction(() => !window.offidia.status().connected)
     ok(/서버에 저장할 권한이 없습니다/.test(await T.toastText()), 'read-only: toast explains', await T.toastText())
-    ok(await until(async () => JSON.stringify(await T.ls('offidia:draft:' + docOf(SHELL).docId) || '').includes('MARK-RO')), 'read-only: unsaved edit kept as a draft')
+    ok(await until(async () => JSON.stringify(await T.ls('offidia:draft:' + (await T.x('S.doc.docId'))) || '').includes('MARK-RO')), 'read-only: unsaved edit kept as a draft')
     ok(!D.content.includes('MARK-RO'), 'read-only: server file unchanged')
     ok(!T.errs.length, 'read-only: no console errors', T.errs.slice(0, 8))
     await T.ctx.close()

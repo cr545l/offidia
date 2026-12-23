@@ -256,7 +256,18 @@ async function main() {
 
     // 다시 열기: 먼저 묻고, 허락하면 Drive에서 내려받아 이어 붙는다
     const T2 = await openPage(), p2 = T2.page
-    await p2.waitForSelector('.banner[data-kind="cloud-ask"]')
+    await p2.waitForSelector('.banner[data-kind="cloud-ask"]').catch(async (e) => {
+      // 묻는 띠가 뜨지 않았다(CI에서 한 번 — 12-22, 로컬에서는 재현되지 않음): 그때 화면에 무엇이 있었는지 남긴다
+      const seen = await p2.evaluate(() => ({
+        banners: [...document.querySelectorAll('.banner')].map((b) => ({ kind: b.dataset.kind || '', hidden: b.hidden, text: b.textContent.slice(0, 160) })),
+        modal: ((document.querySelector('.modal') || {}).textContent || '').slice(0, 160),
+        toast: ((document.querySelector('.toast:not([hidden])') || {}).textContent || '').slice(0, 160),
+        status: window.offidia.status(),
+        draft: Object.keys(localStorage).filter((k) => k.startsWith('offidia:draft:')),
+        link: Object.keys(localStorage).filter((k) => k.startsWith('offidia:cloud-link:')).map((k) => localStorage.getItem(k)),
+      })).catch((x) => String(x))
+      throw new Error(String(e.message).split('\n')[0] + ' — ' + JSON.stringify(seen))
+    })
     await p2.click('.banner button.primary')
     ok(await until(() => p2.evaluate(() => window.offidia.status().cloud === 'gdrive'), 180000, 1000), P + '앱: 다시 열면 이어 붙는다', await p2.evaluate(() => window.offidia.status()))
     ok(await docHas(p2, 'MARK-LIVE-1'), P + '앱: 다시 열면 Drive의 내용을 내려받는다')

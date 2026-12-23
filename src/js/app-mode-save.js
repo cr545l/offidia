@@ -196,6 +196,7 @@ function checkDraft() {
       hideBanner(); endRun(); checkpoint()
       doc.assets = { ...S.doc.assets, ...doc.assets }
       S.doc = doc
+      p2pDocLoaded() // touched보다 먼저: 옛 임시본이면 방에 다시 들어가 합친다
       touched(); renderAll()
       if (F.handle) toast(tt('임시본을 복구했습니다. 연결된 곳에 저장합니다.'), 4000)
       else toast(tt('임시본을 복구했습니다. 편집 모드에서 파일에 연결하거나 Ctrl+S로 저장하세요.'), 5000)

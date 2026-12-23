@@ -138,6 +138,25 @@ const cmpText = (a, b) => (uiCollator ? uiCollator.compare(String(a), String(b))
 const DEMO_I18N = {}
 /** 문서 글의 지문: 길이와 cyrb53. tools/i18n.mjs 가 src/doc.json 으로 같은 값을 만든다. */
 const demoPrint = (text) => text.length + ':' + cyrb53(text).toString(36)
+/** 배포본의 시작 문서 그대로인가(어느 언어에서나 — 사전들은 같은 지문을 가진다) */
+function demoPristine(text) {
+  const L = Object.values(DEMO_I18N)[0]
+  text = str(text).trim()
+  return !!L && String(L.src).startsWith(text.length + ':') && demoPrint(text) === L.src
+}
+// 시작 문서의 docId는 모든 배포본에서 같다. 그대로 두면 서로 상관없는 두 사용 문서가 "같은 문서"로 보여 기기 간 동기화가 합쳐 버린다(이슈 #40).
+// 그래서 읽을 때 이 브라우저 · 이 파일 자리의 id를 준다. 저장 전에 다시 열어도 같은 문서로 알아보게(임시본 · 클라우드 연결을 docId로 찾는다) 기억해 둔다.
+// 이 브라우저에 예전 id로 남긴 임시본이나 연결이 있으면 잃지 않게 예전 id를 그대로 쓴다.
+const DEMO_DOC_ID = 'offidia-demo'
+let demoId = ''
+function demoDocId() {
+  if (demoId) return demoId
+  const key = 'offidia:demo-id:' + cyrb53(location.origin + location.pathname).toString(36), saved = lsGet(key, null)
+  if (typeof saved === 'string' && saved) return (demoId = saved)
+  demoId = ['draft', 'cloud-link', 'dav-link'].some((k) => lsGet('offidia:' + k + ':' + DEMO_DOC_ID, null)) ? DEMO_DOC_ID : uuid()
+  lsSet(key, demoId)
+  return demoId
+}
 /** 파싱한 문서(JSON 값)를 지금 언어의 데모로 바꾼다. text가 그 사전이 만들어진 시작 문서가 아니면 doc을 그대로 돌려준다. */
 function demoLocalize(text, doc) {
   const L = DEMO_I18N[UI_LANG]

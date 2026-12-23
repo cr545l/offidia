@@ -61,6 +61,6 @@ function boot(mobile, opened = null) {
   updInit() // 새 버전 확인과 배지(문서를 읽지 못한 상태에서는 하지 않는다: 업데이트가 시작 문서를 써 넣으면 안 된다)
   plgNoticeUntrusted() // 이 브라우저가 아직 허용하지 않은 플러그인이 든 파일이면 알린다(plugins-core.js)
   void plgOpenFromLink() // 주소의 ?plugin=<주소>(plugins-core.js)
-  void p2pBoot(p2pCode) // 기기 간 동기화: 기억한 방에 다시 잇기 · #p2p=코드 링크(sync-p2p.js)
+  void p2pBoot(p2pCode, drafted) // 기기 간 동기화: 기억한 방에 다시 잇기 · #p2p=코드 링크(sync-p2p.js)
 }
 

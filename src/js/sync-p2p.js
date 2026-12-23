@@ -14,6 +14,9 @@
 //   · 3방향 병합: 페이지 필드(속성은 속성마다) → 블록(id로: 한쪽만 고쳤으면 그쪽, 둘 다 고쳤으면 막 들어온 쪽, 지우기와 고치기가 겹치면 고친 것을 남긴다,
 //     새 블록은 앞 블록 뒤에) → 페이지 차례 · 문서 필드(휴지통 · 템플릿 · 버전 기록은 id로 합친다).
 //   · 처음 잇는 두 기기(기준이 없거나 서로 다르면): 페이지를 합집합으로, 둘 다 있는데 다르면 블록을 합집합으로(나중에 고친 페이지 쪽이 이긴다).
+//   · 저장하지 않고 닫았다가 옛 상태로 다시 연 문서는 남겨 둔 기준보다 옛것이다. 그대로 3방향으로 합치면 그 뒤에 생긴 페이지를 "지웠다"로 읽는다:
+//     기준을 버리고 처음 잇는 것처럼 합친다(p2pBaseLoad의 at · core-state.js docBorn). 손대지 않은 시작 문서는 합치지 않고 상대의 문서를 받는다(hello의 fresh).
+//   · 날짜 멘션의 글자는 기기의 언어로 쓴 것이라 견주지 않는다(p2pPlain). 그 밖에 기기마다 다르게 정리되는 내용은 서로 되돌려 보내지 않는다(p.echo).
 //   · 그림 · 파일은 상대에게 없는 것만 페이지보다 먼저 보낸다. 플러그인 블록은 맞추지 않는다.
 // 다른 문서가 열린 기기: 코드를 넣고 들어온 쪽에 "상대의 문서로 바꿀까요?"를 묻는다(바꾸면 지금 연결된 파일에도 그 문서가 저장된다).
 // 잠근 문서(doc-crypt.js): 한쪽이라도 잠겨 있으면 같은 암호여야 한다. 다르면 상대의 암호를 물어 그 키를 쓴다(그 문서도 같은 암호로 잠긴다).
@@ -30,6 +33,8 @@ const P2P = {
   code: '', sig: null, me: '', dev: '', joined: false, peers: new Map(), state: 'off', err: '', timer: 0, lastInput: 0, snap: null,
   skip: new Set(), // 이번에 잇지 않기로 한 세션(다른 문서 · 암호를 넣지 않음): 다시 알려 와도 무시한다(15초마다 다시 묻지 않게)
   views: new Set(), // 상태가 바뀌면 다시 그릴 것(설정 창의 줄 · 상태 표시)
+  at: '', // 마지막으로 맞춘 문서의 수정 시각 · held: 임시본을 어떻게 할지 고른 뒤에 기억한 방에 잇는다
+  held: false,
   noted: false, // 이 방에서 편집을 켤 때 함께 편집한다고 알렸다(p2pEditNote)
   viaLink: false, // 공유 링크(#p2p=)로 들어왔다: 상대 문서로 바꿀지 다시 묻지 않는다(p2pOnHello)
 }
@@ -198,7 +203,7 @@ async function p2pStart(code, joined = false, { link = false } = {}) {
   if (!p2pValidCode(code)) throw new Error(tt('방 코드가 올바르지 않습니다'))
   if (!p2pAvailable()) throw new Error(tt('이 브라우저(또는 http 주소)에서는 기기 간 동기화를 쓸 수 없습니다'))
   p2pStop(false)
-  Object.assign(P2P, { code, joined, me: uid('s'), dev: p2pDevice(), state: 'waiting', err: '', docId: S.doc.docId, skip: new Set(), noted: false, viaLink: link })
+  Object.assign(P2P, { code, joined, me: uid('s'), dev: p2pDevice(), state: 'waiting', err: '', docId: S.doc.docId, skip: new Set(), noted: false, viaLink: link, held: false, at: '' })
   lsSet(P2P_ROOM_KEY(), { code, on: true })
   const room = await p2pRoomKeys(code)
   if (P2P.code !== code) return
@@ -220,7 +225,7 @@ function p2pStop(forget = true) {
   p2pPaint()
 }
 /** 부팅 뒤: 이 문서에 기억한 방이 있으면 조용히 다시 잇는다. 주소에 #p2p=코드가 있으면 들어갈지 묻는다 */
-async function p2pBoot(linkCode) {
+async function p2pBoot(linkCode, drafted = false) {
   if (!P2P.booted) {
     P2P.booted = true
     changeHooks.push(p2pOnChange)
@@ -239,8 +244,23 @@ async function p2pBoot(linkCode) {
       return
     }
   }
+  // 저장하지 못한 임시본이 남아 있다: 지금 이으면 맞춘 내용이 임시본을 덮는다. 복구하거나 버린 뒤에 잇는다(p2pAfterDraft)
+  if (drafted) { P2P.held = true; return }
+  await p2pRejoin()
+}
+function p2pAfterDraft() { if (P2P.held) { P2P.held = false; setTimeout(() => { if (!P2P.code) void p2pRejoin() }, 0) } } // 복구한 문서를 화면에 놓은 다음에
+/** 이 문서에 기억한 방에 다시 들어간다 */
+async function p2pRejoin() {
   const r = lsGet(P2P_ROOM_KEY(), null)
   if (isObj(r) && r.on && typeof r.code === 'string' && p2pAvailable()) { try { await p2pStart(r.code, false) } catch { /* 다음에 */ } }
+}
+
+/** 방에 든 채 문서를 다른 곳(파일 · 클라우드 · 임시본)에서 불러왔다. 마지막으로 맞춘 것보다 옛 상태면 거기 없는 내용이 지운 것으로
+ *  전해지지 않게 방에 다시 들어가 처음처럼 합친다. 아니면 바뀐 것을 보낸다 */
+function p2pDocLoaded() {
+  if (!P2P.code || P2P.docId !== S.doc.docId) return
+  if (P2P.at && docBorn(S.doc) < P2P.at) void p2pStart(P2P.code, P2P.joined, { link: P2P.viaLink }).catch((err) => console.warn('[offidia] 방에 다시 들어가지 못함', err))
+  else p2pOnChange()
 }
 
 // ---- 기기 하나와의 연결(WebRTC) ----
@@ -270,7 +290,7 @@ function p2pOnSignal(msg) {
 function p2pPeer(id, dev) {
   const pc = new RTCPeerConnection({ iceServers: P2P_ICE })
   const p = { id, dev, name: '', pc, dc: null, state: 'connecting', parts: new Map(), sendQ: Promise.resolve(), inQ: Promise.resolve(),
-    hello: null, readyMe: false, readyThem: null, leader: false, base: null, baseHash: '', inflight: null, assets: new Set(), saveTimer: 0, timeout: 0 }
+    hello: null, readyMe: false, readyThem: null, leader: false, base: null, baseHash: '', inflight: null, echo: new Map(), noop: 0, at: '', assets: new Set(), saveTimer: 0, timeout: 0 }
   p.leader = p2pLess({ dev: P2P.dev, me: P2P.me }, { dev, me: id })
   pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' || pc.connectionState === 'closed') p2pDrop(p) }
   pc.ondatachannel = (e) => p2pChannel(p, e.channel)
@@ -352,7 +372,7 @@ function p2pSend(p, obj) {
 
 // ---- 인사 · 암호 · 문서 확인 ----
 function p2pHello() {
-  return { t: 'hello', v: 1, dev: P2P.dev, name: p2pDeviceName(), doc: S.doc.docId, title: S.doc.title, n: S.doc.pages.length, joined: P2P.joined, app: APP_VERSION,
+  return { t: 'hello', v: 1, dev: P2P.dev, name: p2pDeviceName(), doc: S.doc.docId, title: S.doc.title, n: S.doc.pages.length, joined: P2P.joined, app: APP_VERSION, fresh: DOC_STARTER.has(S.doc),
     enc: ENC.key ? { salt: encB64(ENC.salt), iter: ENC.iter, iv: encB64(ENC.check.iv), ct: encB64(ENC.check.ct) } : null }
 }
 async function p2pOnMessage(p, m) {
@@ -408,6 +428,15 @@ async function p2pOnHello(p, m) {
     if (first) { p.wantAll = true; p2pSend(p, { t: 'want-all' }) }
     return
   }
+  // 같은 문서인데 한쪽이 손대지 않은 시작 문서다: 합치면 지운 시작 페이지가 되살아난다. 그쪽이 상대의 문서를 통째로 받는다(둘 다면 정하는 쪽이)
+  const fresh = DOC_STARTER.has(S.doc)
+  if (fresh && (!m.fresh || iDecide)) {
+    if (p.wantAll) return
+    if (isObj(m.enc)) { p.encNext = await p2pAskKey(m.enc, who); if (!p.encNext || p.state === 'closed') { p2pSkip(p); return } }
+    p.wantAll = true; p2pSend(p, { t: 'want-all' })
+    return
+  }
+  if (m.fresh) return // 저쪽이 받아 간 뒤 다시 인사한다
   // 잠근 문서: 상대가 잠겨 있고 키가 다르면 상대의 암호를 묻는다. 둘 다 잠겨 있으면 정하는 쪽만
   if (locked && (!ENC.key || iDecide)) {
     const k = await p2pAskKey(m.enc, who)
@@ -467,6 +496,7 @@ async function p2pOnAll(p, m) {
   P2P.joined = false
   P2P.docId = doc.docId
   p.wantAll = false
+  if (p.hello) p.hello.fresh = false // 이제 같은 내용이다
   lsSet(P2P_ROOM_KEY(), { code: P2P.code, on: true }) // 바뀐 문서의 방으로 기억
   touched(null)
   renderAll()
@@ -479,10 +509,28 @@ async function p2pOnAll(p, m) {
 /** 지금 문서를 맞추기 단위로: 페이지마다 JSON 글, 차례, 문서 필드(modified는 빼고) */
 function p2pSnapNow() {
   const raw = JSON.parse(docText(S.doc, true))
+  p2pPlain(raw)
   const pages = new Map()
   for (const pg of raw.pages) pages.set(pg.id, JSON.stringify(pg))
   const { pages: _p, format: _f, version: _v, modified: _m, assets: _a, ...meta } = raw
   return { order: raw.pages.map((x) => x.id), pages, meta: JSON.stringify(meta) }
+}
+/** 날짜 멘션(<time data-date>)의 글자를 날짜 값으로: 글자는 기기마다 자기 언어로 다시 쓰므로(mention-date.js) 견주면 고치지 않아도 늘 다르다.
+ *  받은 쪽은 normalizeDoc이 그 기기의 언어로 되돌린다. HTML이 담기는 자리만 고친다(코드 블록 · 속성의 글은 사용자가 쓴 그대로) */
+function p2pPlain(v, html = false) {
+  if (!v || typeof v !== 'object') return v
+  for (const k of Object.keys(v)) {
+    const x = v[k], on = html || k === 'html' || k === 'caption' || k === 'rows'
+    if (typeof x === 'string') { if (on && x.includes('<time')) v[k] = x.replace(/(<time\b[^>]*\bdata-date="([^"]*)"[^>]*>)[^<]*(<\/time>)/g, '$1$2$3') } else if (x && typeof x === 'object') p2pPlain(x, on)
+  }
+  return v
+}
+/** 받은 JSON 글도 같은 모양으로(옛 버전의 기기는 글자를 그대로 보낸다) */
+const p2pPlainText = (s) => (typeof s === 'string' && s.includes('<time') ? JSON.stringify(p2pPlain(JSON.parse(s))) : s)
+const p2pPlainMsg = (m) => {
+  for (const k of ['pages', 'removed']) if (Array.isArray(m[k])) m[k] = m[k].map((x) => (Array.isArray(x) ? x.map((s, i) => (i ? p2pPlainText(s) : s)) : x))
+  m.meta = Array.isArray(m.meta) ? m.meta.map(p2pPlainText) : p2pPlainText(m.meta)
+  return m
 }
 const p2pSnapHash = (s) => (s ? cyrb53(s.order.join(',') + '\n' + s.meta + '\n' + s.order.map((id) => s.pages.get(id)).join('\n')).toString(36) : '')
 const p2pSnapClone = (s) => ({ order: s.order.slice(), pages: new Map(s.pages), meta: s.meta })
@@ -563,19 +611,21 @@ function p2pPush(p, first = false) {
   if (p.state !== 'ready' || p.leader || p.inflight) return
   const cur = P2P.snap || p2pSnapNow(), base = p.base
   const pages = [], removed = []
-  for (const [id, s] of cur.pages) { const b = base ? base.pages.get(id) : null; if (b !== s) pages.push([id, b ?? null, s]) }
+  for (const [id, s] of cur.pages) { const b = base ? base.pages.get(id) : null; if (b !== s && p.echo.get(id) !== s) pages.push([id, b ?? null, s]) }
   if (base) for (const [id, b] of base.pages) if (!cur.pages.has(id)) removed.push([id, b])
-  const meta = !base || base.meta !== cur.meta ? [base ? base.meta : null, cur.meta] : null
-  const order = !base || base.order.join() !== cur.order.join() ? [base ? base.order : null, cur.order] : null
+  const meta = !base || (base.meta !== cur.meta && p.echo.get('') !== cur.meta) ? [base ? base.meta : null, cur.meta] : null
+  const order = !base || (base.order.join() !== cur.order.join() && p.echo.get(' order') !== cur.order.join()) ? [base ? base.order : null, cur.order] : null
   if (!first && !pages.length && !removed.length && !meta && !order) return
   p2pSendAssets(p, [...pages.map((x) => x[2]), cur.meta])
   p.inflight = new Map(pages.map(([id, , s]) => [id, s]))
   p.inflightMeta = meta ? cur.meta : null
-  p2pSend(p, { t: 'push', first, pages, removed, meta, order })
+  p.inflightOrder = order ? cur.order.join() : null
+  p2pSend(p, { t: 'push', first, pages, removed, meta, order, at: S.doc.modified })
 }
 /** 리더: 따르는 쪽의 변경을 합쳐 적용하고, 합친 결과를 sync(ack)로 돌려준다 */
 async function p2pOnPush(p, m) {
   if (!p.leader || p.state !== 'ready') return
+  p2pPlainMsg(m)
   const cur = p2pSnapNow(), next = p2pSnapClone(cur)
   for (const [id, b, s] of Array.isArray(m.pages) ? m.pages : []) {
     if (typeof s !== 'string') continue
@@ -584,12 +634,16 @@ async function p2pOnPush(p, m) {
     if (mine == null) next.order.push(id)
   }
   for (const [id, b] of Array.isArray(m.removed) ? m.removed : []) if (next.pages.get(id) === b) next.pages.delete(id) // 리더가 그 사이 고쳤으면 남긴다
-  if (Array.isArray(m.meta) && typeof m.meta[1] === 'string') next.meta = p2pMergePage(m.meta[0], next.meta, m.meta[1], true)
+  if (Array.isArray(m.meta) && typeof m.meta[1] === 'string') next.meta = p2pMergePage(m.meta[0], next.meta, m.meta[1], m.meta[0] != null || str(m.at) > str(S.doc.modified)) // 기준이 없으면 나중에 고친 문서의 제목 · 설정
   const alive = new Set(next.pages.keys())
   if (Array.isArray(m.order) && Array.isArray(m.order[1])) next.order = p2pMergeOrder(m.order[0], next.order, m.order[1], true, alive)
   for (const id of alive) if (!next.order.includes(id)) next.order.push(id)
   next.order = next.order.filter((id) => alive.has(id))
-  if (p2pSnapHash(next) !== p2pSnapHash(cur)) p2pApply(next)
+  const applied = p2pSnapHash(next) !== p2pSnapHash(cur)
+  if (applied) p2pApply(next)
+  // 상대(옛 버전)가 바뀐 것 없는 내용을 쉬지 않고 되풀이해 보낸다: 답을 늦춰 두 기기가 헛돌지 않게
+  p.noop = !applied || p2pSnapHash(p2pSnapNow()) === p2pSnapHash(cur) ? p.noop + 1 : 0
+  if (p.noop > 3) { await new Promise((r) => setTimeout(r, Math.min(5000, 250 * 2 ** (p.noop - 3)))); if (p.state !== 'ready') return }
   p2pSync(p, true)
 }
 /** 리더: 기준과 다른 것을 보낸다. 보낸 것이 곧 새 기준이다 */
@@ -609,6 +663,7 @@ function p2pSync(p, ack = false) {
 /** 따르는 쪽: 리더의 문서를 받아 내 변경과 합친다. 기준은 리더가 보낸 것으로 */
 async function p2pOnSync(p, m) {
   if (p.leader || p.state !== 'ready') return
+  p2pPlainMsg(m)
   const cur = p2pSnapNow(), next = p2pSnapClone(cur), base = m.full || !p.base ? { order: [], pages: new Map(), meta: null } : p2pSnapClone(p.base)
   const fresh = !p.base || m.full
   const sent = m.ack ? p.inflight : null
@@ -640,11 +695,26 @@ async function p2pOnSync(p, m) {
   for (const id of alive) if (!next.order.includes(id)) next.order.push(id)
   next.order = next.order.filter((id) => alive.has(id))
   base.order = base.order.filter((id) => base.pages.has(id))
-  if (m.ack) { p.inflight = null; p.inflightMeta = null }
+  // 되돌려 보내지 않을 것(echo: 페이지 id → 내 글, '' 문서 필드, ' order' 차례). 내용은 같은데 이 기기와 리더가 다르게 정리하는 것(언어 · 앱 버전)을
+  // 변경으로 보고 주고받으면 저장이 끝나지 않는다(이슈 #40). 여기서 다시 고치면 글이 달라지므로 그때는 보낸다.
+  const got = new Set((Array.isArray(m.pages) ? m.pages : []).map((x) => x[0]))
+  if (m.ack) { // 보냈는데 리더의 것이 그대로다: 리더에게는 같은 내용이다
+    for (const [id, s] of sent || []) if (!got.has(id) && cur.pages.get(id) === s && base.pages.has(id) && base.pages.get(id) !== s) p.echo.set(id, s)
+    if (p.inflightMeta && m.meta == null && cur.meta === p.inflightMeta) p.echo.set('', cur.meta)
+    if (p.inflightOrder && !m.order && cur.order.join() === p.inflightOrder) p.echo.set(' order', p.inflightOrder)
+    p.inflight = null; p.inflightMeta = null; p.inflightOrder = null
+  }
   p.base = base
-  p2pBaseLater(p)
-  if (p2pSnapHash(next) !== p2pSnapHash(cur)) p2pApply(next)
-  else p2pPush(p) // 바뀐 것이 없어도 아직 보내지 못한 내 변경이 있으면
+  const apply = p2pSnapHash(next) !== p2pSnapHash(cur)
+  if (apply) {
+    p2pApply(next)
+    const now = p2pSnapNow() // 리더의 것을 그대로 받았는데 이 기기가 다르게 정리했다
+    for (const id of got) { const s = now.pages.get(id); if (s != null && next.pages.get(id) === base.pages.get(id) && s !== base.pages.get(id)) p.echo.set(id, s) }
+    if (next.meta === base.meta && now.meta !== base.meta) p.echo.set('', now.meta)
+  }
+  p2pBaseLater(p) // 받은 것을 화면에 놓은 다음에: 그때의 수정 시각을 기준과 함께 남긴다
+  if (apply) return
+  p2pPush(p) // 바뀐 것이 없어도 아직 보내지 못한 내 변경이 있으면
 }
 /** 합친 문서를 화면에: 실행 취소 한 번, 캐럿 · 스크롤은 그대로. 저장 대상(파일 · 클라우드)에도 저장된다 */
 function p2pApply(next) {
@@ -682,18 +752,24 @@ async function p2pIdle() {
 
 // ---- 기준을 이 브라우저에(IndexedDB — 잠근 문서면 암호화) ----
 const p2pBaseKey = (p) => 'p2p\u001f' + S.doc.docId + '\u001f' + p.dev
-function p2pBaseLater(p) { clearTimeout(p.saveTimer); p.saveTimer = setTimeout(() => { p.saveTimer = 0; void p2pBaseSave(p) }, 1500) }
+/** 지금 문서는 이 기준을 담고 있다. at: 그때의 수정 시각 — 다음에 연 문서가 이보다 옛것이면(저장하지 않고 닫았다) 기준을 쓰지 않는다 */
+function p2pBaseLater(p) {
+  p.at = P2P.at = str(S.doc.modified)
+  DOC_BORN.set(S.doc, p.at)
+  clearTimeout(p.saveTimer); p.saveTimer = setTimeout(() => { p.saveTimer = 0; void p2pBaseSave(p) }, 1500)
+}
 async function p2pBaseSave(p) {
   if (!p.base || p.dev === P2P.dev) return // 같은 브라우저의 다른 탭: 남기지 않는다
-  const s = p.base, hash = p2pSnapHash(s)
+  const s = p.base, at = p.at, hash = p2pSnapHash(s)
   const text = JSON.stringify({ order: s.order, meta: s.meta, pages: [...s.pages] })
-  try { await idb('put', p2pBaseKey(p), { hash, enc: !!ENC.key, data: ENC.key ? await encSealDoc(text, S.doc.docId) : text }) } catch (err) { console.warn('[offidia] 동기화 기준을 남기지 못함', err) }
+  try { await idb('put', p2pBaseKey(p), { hash, at, enc: !!ENC.key, data: ENC.key ? await encSealDoc(text, S.doc.docId) : text }) } catch (err) { console.warn('[offidia] 동기화 기준을 남기지 못함', err) }
 }
 async function p2pBaseLoad(p) {
   if (p.dev === P2P.dev) return null
   try {
     const r = await idb('get', p2pBaseKey(p))
     if (!isObj(r) || typeof r.data !== 'string') return null
+    if (typeof r.at !== 'string' || docBorn(S.doc) < r.at) return null // 기준을 남긴 뒤의 내용이 없는 문서다(at이 없는 옛 기록은 알 수 없다)
     let text = r.data
     if (r.enc) { const env = encEnvelope(text); if (!env || !ENC.key || encKid(env.salt, env.iter) !== ENC.kid) return null; text = await encOpenDoc(env, ENC.key) }
     const o = JSON.parse(text), snap = { order: o.order, meta: o.meta, pages: new Map(o.pages) }
