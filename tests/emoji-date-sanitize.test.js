@@ -5,6 +5,11 @@ const fs = require('fs'), path = require('path'), os = require('os')
 const pad = (n) => String(n).padStart(2, '0')
 const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 const now = new Date(), today = ymd(now), tomorrow = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)), yest = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))
+// 넉넉히 뒤의 날(두 달 뒤 25일): 고정한 날짜를 쓰면 그날이 가까워질 때 칩이 '내일 · 오늘 · 어제'로 바뀌고, 지나면 알림이 기한이 되어 깨진다
+const farAt = new Date(now.getFullYear(), now.getMonth() + 2, 25), far = ymd(farAt), farMD = `${farAt.getMonth() + 1}월 25일`, farYMD = `${farAt.getFullYear()}년 ${farMD}`
+const farNext = new Date(farAt.getFullYear(), farAt.getMonth() + 1, 1)
+// 해를 쓰지 않은 날짜는 올해로 읽는다: 올해 안에서 오늘과 먼 쪽 끝
+const [endM, endD] = now.getMonth() < 6 ? [12, 31] : [1, 2]
 const SVG = 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="300"><rect width="600" height="300" fill="#4a90d9"/></svg>').toString('base64')
 const V = (id, type, extra = {}) => ({ id, name: id, type, sorts: [], filters: [], hidden: [], widths: {}, ...extra })
 const DOC = { format: 'offidia/notes', version: 1, docId: 'test-w03b-2', title: 'T', home: 'pA', pages: [
@@ -17,7 +22,7 @@ const DOC = { format: 'offidia/notes', version: 1, docId: 'test-w03b-2', title: 
     { id: 'i2', type: 'image', src: SVG, caption: '', width: 5, align: 'bogus' },
     { id: 'bd', type: 'database', db: 'db1' },
   ] },
-  { id: 'pL', title: 'Locked', parent: null, locked: true, blocks: [{ id: 'l1', type: 'p', html: `locked <time data-date="2026-12-25">x</time>` }, { id: 'lc', type: 'code', text: 'zz', lang: '' }, { id: 'li', type: 'image', src: SVG, caption: '' }] },
+  { id: 'pL', title: 'Locked', parent: null, locked: true, blocks: [{ id: 'l1', type: 'p', html: `locked <time data-date="${far}">x</time>` }, { id: 'lc', type: 'code', text: 'zz', lang: '' }, { id: 'li', type: 'image', src: SVG, caption: '' }] },
   { id: 'db1', title: 'DB', parent: 'pA', blocks: [], db: { props: [{ id: 'title', name: '이름', type: 'title' }], views: [V('v1', 'table')] } },
   { id: 'r1', title: '가행', parent: 'db1', props: {}, blocks: [{ id: 'rb1', type: 'p', html: '' }, { id: 'rb2', type: 'image', src: SVG, caption: '' }, { id: 'rb3', type: 'code', text: 'peekcode', lang: '' }] },
 ] }
@@ -65,38 +70,38 @@ const DOC = { format: 'offidia/notes', version: 1, docId: 'test-w03b-2', title: 
   ok(await ev(() => { const t = document.querySelector('.blk[data-id=b1] time'); return t.textContent === '오늘' && t.contentEditable === 'false' }), 'chip shows 오늘')
   await page.keyboard.type('and @내일'); await w(120); await page.keyboard.press('Enter'); await w(120)
   await page.keyboard.type('@어제'); await w(120); await page.keyboard.press('Enter'); await w(120)
-  await page.keyboard.type('@2026-12-25'); await w(150)
-  r = await ev(() => document.querySelector('.menu') ? document.querySelector('.menu .item.active').textContent : null); ok(r && r.includes('2026년 12월 25일'), '@2026-12-25 item', r)
+  await page.keyboard.type('@' + far); await w(150)
+  r = await ev(() => document.querySelector('.menu') ? document.querySelector('.menu .item.active').textContent : null); ok(r && r.includes(farYMD), '@YYYY-MM-DD item', r)
   await page.keyboard.press('Enter'); await w(120)
-  await page.keyboard.type('@12월 31일 15:30'); await w(150); await page.keyboard.press('Enter'); await w(120)
+  await page.keyboard.type(`@${endM}월 ${endD}일 15:30`); await w(150); await page.keyboard.press('Enter'); await w(120)
   b = await blk('b1')
-  ok(b.html.includes(`data-date="${tomorrow}"`) && b.html.includes(`data-date="${yest}"`) && b.html.includes('data-date="2026-12-25"') && b.html.includes(`data-date="${now.getFullYear()}-12-31T15:30"`), 'more chips', b.html)
-  r = await ev(() => [...document.querySelectorAll('.blk[data-id=b1] time')].map((t) => t.textContent)); ok(r[1] === '내일' && r[2] === '어제' && /12월 25일/.test(r[3]) && /12월 31일 오후 3:30/.test(r[4]), 'labels', r)
+  ok(b.html.includes(`data-date="${tomorrow}"`) && b.html.includes(`data-date="${yest}"`) && b.html.includes(`data-date="${far}"`) && b.html.includes(`data-date="${now.getFullYear()}-${pad(endM)}-${pad(endD)}T15:30"`), 'more chips', b.html)
+  r = await ev(() => [...document.querySelectorAll('.blk[data-id=b1] time')].map((t) => t.textContent)); ok(r[1] === '내일' && r[2] === '어제' && r[3].endsWith(farMD) && r[4] === `${endM}월 ${endD}일 오후 3:30`, 'labels', r)
   // 이메일 같은 @는 그대로
   await typeIn('b2', 'mail a@b.com @zzzqqqxxx done'); 
   ok((await blk('b2')).html === 'mail a@b.com @zzzqqqxxx done', 'plain @ untouched', (await blk('b2')).html)
   // ---- 칩 팝오버
-  await page.click('.blk[data-id=b1] time[data-date="2026-12-25"]'); await w(150)
+  await page.click(`.blk[data-id=b1] time[data-date="${far}"]`); await w(150)
   ok(!!(await page.$('.datepop .dc-grid')), 'chip click opens calendar')
   ok(await ev(() => document.querySelector('.datepop .dc-day.on').textContent) === '25', 'selected day')
   await page.click('.datepop .dc-day:not(.out):text-is("24")'); await w(150)
-  ok((await blk('b1')).html.includes('data-date="2026-12-24"') && !!(await page.$('.datepop')), 'pick day changes date, pop stays')
+  ok((await blk('b1')).html.includes(`data-date="${far.slice(0, 8)}24"`) && !!(await page.$('.datepop')), 'pick day changes date, pop stays')
   await page.keyboard.press('Control+z'); await w(150)
-  ok((await blk('b1')).html.includes('data-date="2026-12-25"'), 'undo date change')
+  ok((await blk('b1')).html.includes(`data-date="${far}"`), 'undo date change')
   // 팝오버가 열린 채 칩을 다시 누르면 닫히기만 한다(다시 열리며 펼침 움직임을 되풀이하지 않는다) → 한 번 더 누르면 연다
-  await page.click('.blk[data-id=b1] time[data-date="2026-12-25"]'); await w(150)
+  await page.click(`.blk[data-id=b1] time[data-date="${far}"]`); await w(150)
   ok(!(await page.$('.datepop')), 'chip click on open pop closes it')
-  await page.click('.blk[data-id=b1] time[data-date="2026-12-25"]'); await w(150)
+  await page.click(`.blk[data-id=b1] time[data-date="${far}"]`); await w(150)
   ok(!!(await page.$('.datepop .dc-grid')), 'next chip click opens it again')
   await page.click('.datepop input[type=checkbox]'); await w(150)
-  ok((await blk('b1')).html.includes('data-date="2026-12-25T09:00"'), 'time on')
+  ok((await blk('b1')).html.includes(`data-date="${far}T09:00"`), 'time on')
   await page.fill('.datepop .dc-time', '14:05'); await page.dispatchEvent('.datepop .dc-time', 'change'); await w(150)
-  ok((await blk('b1')).html.includes('data-date="2026-12-25T14:05"'), 'time change', (await blk('b1')).html)
+  ok((await blk('b1')).html.includes(`data-date="${far}T14:05"`), 'time change', (await blk('b1')).html)
   await page.selectOption('.datepop select', '1d'); await w(150)
-  ok((await blk('b1')).html.includes('data-date="2026-12-25T14:05" data-remind="1d"'), 'remind set', (await blk('b1')).html)
+  ok((await blk('b1')).html.includes(`data-date="${far}T14:05" data-remind="1d"`), 'remind set', (await blk('b1')).html)
   ok(await ev(() => document.querySelector('.blk[data-id=b1] time[data-remind]').classList.contains('remind')), 'chip remind class')
   await page.click('.datepop .dc-head .pb:last-child'); await w(100)
-  ok(await ev(() => document.querySelector('.datepop .dc-head span').textContent) === '2027년 1월', 'month nav')
+  ok(await ev(() => document.querySelector('.datepop .dc-head span').textContent) === `${farNext.getFullYear()}년 ${farNext.getMonth() + 1}월`, 'month nav')
   await page.keyboard.press('Escape'); await w(100)
   ok(!(await page.$('.datepop')), 'Esc closes pop')
   // 오늘 칩에 당일 알림 → 9시가 지났으면 기한
@@ -117,9 +122,9 @@ const DOC = { format: 'offidia/notes', version: 1, docId: 'test-w03b-2', title: 
   r = await ev(() => { const d = document.createElement('div'); return 0 })
   // 내보내기
   r = await ev(async () => { const f = await offidia.exportFiles({ format: 'md', scope: 'page' }); return typeof f[0].data === 'string' ? f[0].data : new TextDecoder().decode(f[0].data) })
-  ok(r.includes('2026년 12월 25일 14:05') && !r.includes('<time') && r.includes('cc *x*'), 'md export: date text + code caption', r.slice(0, 500))
+  ok(r.includes(farYMD + ' 14:05') && !r.includes('<time') && r.includes('cc *x*'), 'md export: date text + code caption', r.slice(0, 500))
   r = await ev(async () => { const f = await offidia.exportFiles({ format: 'html', scope: 'page', images: true }); return typeof f[0].data === 'string' ? f[0].data : new TextDecoder().decode(f[0].data) })
-  ok(/<time data-date="2026-12-25T14:05"[^>]*>2026년 12월 25일 14:05<\/time>/.test(r), 'html export: date', (r.match(/<time[^>]*>[^<]*<\/time>/g) || []).slice(0, 3))
+  ok(new RegExp(`<time data-date="${far}T14:05"[^>]*>${farYMD} 14:05</time>`).test(r), 'html export: date', (r.match(/<time[^>]*>[^<]*<\/time>/g) || []).slice(0, 3))
   ok(/<figure style="text-align:center"><img src="data:[^"]+" alt="pic" width="240" data-align="center" style="display:block;width:240px;max-width:100%;height:auto;margin-left:auto;margin-right:auto;">/.test(r), 'html export: image width+align', (r.match(/<figure[^>]*><img (?:(?!src)[^>])*/g) || []).slice(0, 2).concat((r.match(/alt="pic"[^>]*>/) || [])))
   ok(r.includes('style="white-space:pre-wrap"') && r.includes('<p class="code-cap"><small>cc <i>x</i></small></p>'), 'html export: code wrap + caption')
   // HTML 가져오기: 너비·정렬 되읽기
@@ -127,8 +132,8 @@ const DOC = { format: 'offidia/notes', version: 1, docId: 'test-w03b-2', title: 
   ok(r.length === 2 && r[1][0] === 240 && r[1][1] === 'center', 'html import restores width+align', r)
   await page.keyboard.press('Control+z'); await w(200); await ev(() => { location.hash = '#p/pA' }); await w(200)
   // 검색: 날짜 글자와 코드 캡션
-  await page.keyboard.press('Control+p'); await page.keyboard.type('12월 25일'); await w(150)
-  r = await ev(() => [...document.querySelectorAll('.search .res')].map((e) => e.textContent)); ok(r.some((x) => x.includes('12월 25일')), 'search finds date text', r)
+  await page.keyboard.press('Control+p'); await page.keyboard.type(farMD); await w(150)
+  r = await ev(() => [...document.querySelectorAll('.search .res')].map((e) => e.textContent)); ok(r.some((x) => x.includes(farMD)), 'search finds date text', r)
   await page.keyboard.press('Escape'); await w(80)
   // 복제·전환
   await page.click('[data-edit="c1"]'); await page.keyboard.press('Control+d'); await w(150)

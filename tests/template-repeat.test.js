@@ -13,6 +13,11 @@ const DOC = { format: 'offidia/notes', version: 1, title: 'R', home: 'h', pages:
   const br = await chromium.launch()
   const ctx = await br.newContext({ locale: 'ko-KR', timezoneId: 'Asia/Seoul', viewport: { width: 1300, height: 900 } })
   await ctx.addInitScript(H.noPicker)
+  // 페이지의 오늘은 2026-12-22 정오(서울)에서 시작해 흐른다: 앱도 스스로 repeatTick()을 부르므로, 진짜 오늘이 아래 회차(2027-01-04 9시 …)를 지나면 시험보다 먼저 행을 만든다
+  await ctx.addInitScript((start) => {
+    const D = Date, off = start - D.now()
+    window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + off) } static now() { return D.now() + off } }
+  }, Date.parse('2026-12-22T12:00:00+09:00'))
   const page = await ctx.newPage(); page.setDefaultTimeout(6000)
   const errs = H.watchErrors(page)
   await page.goto(H.url('r.html'))

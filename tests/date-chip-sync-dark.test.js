@@ -5,10 +5,12 @@ const fs = require('fs'), path = require('path'), os = require('os')
 const pad = (n) => String(n).padStart(2, '0')
 const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 const now = new Date(), today = ymd(now), yest = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))
+// 넉넉히 뒤의 날(두 달 뒤 25일): 고정한 날짜를 쓰면 그날이 가까워질 때 칩이 '내일 · 오늘 · 어제'로 바뀌고, 지나면 알림이 기한이 되어 깨진다
+const farAt = new Date(now.getFullYear(), now.getMonth() + 2, 25), far = ymd(farAt), farMD = `${farAt.getMonth() + 1}월 ${farAt.getDate()}일`
 const SVG = 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="900" height="400"><rect width="900" height="400" fill="#4a90d9"/><circle cx="450" cy="200" r="120" fill="#fff"/></svg>').toString('base64')
 const DOC = { format: 'offidia/notes', version: 1, docId: 'test-w03b-3', title: 'T', home: 'pA', pages: [
   { id: 'pA', title: 'Alpha', icon: '', parent: null, blocks: [
-    { id: 'b1', type: 'p', html: `회의는 <time data-date="${today}T23:59" data-remind="0">x</time> 그리고 <time data-date="2026-12-25">x</time> 까지 <span data-tex="x^2">x^2</span>` },
+    { id: 'b1', type: 'p', html: `회의는 <time data-date="${today}T23:59" data-remind="0">x</time> 그리고 <time data-date="${far}">x</time> 까지 <span data-tex="x^2">x^2</span>` },
     { id: 'c1', type: 'code', lang: 'javascript', text: 'function hello() {\n  return "world" // ' + 'long '.repeat(60) + '\n}', wrap: true, caption: '코드 캡션입니다' },
     { id: 'c2', type: 'code', lang: 'mermaid', text: 'graph TD\nA-->B' },
     { id: 'i1', type: 'image', src: SVG, caption: '가운데 정렬 이미지', width: 360, align: 'center' },
@@ -54,13 +56,13 @@ const DOC = { format: 'offidia/notes', version: 1, docId: 'test-w03b-3', title: 
   await page.keyboard.press('Control+Shift+m'); await w(250)
   if (await page.$('.cm-input')) { await page.keyboard.type('note on chip'); await page.keyboard.press('Enter'); await w(300) }
   let b = await blk('b1')
-  ok(b.html.includes('data-comment') && b.html.includes(`<time data-date="${today}T23:59" data-remind="0">`) && b.html.includes('<time data-date="2026-12-25">'), 'inline comment mark keeps chips', b.html)
+  ok(b.html.includes('data-comment') && b.html.includes(`<time data-date="${today}T23:59" data-remind="0">`) && b.html.includes(`<time data-date="${far}">`), 'inline comment mark keeps chips', b.html)
   await page.keyboard.press('Escape'); await w(100)
-  await page.click('.blk[data-id=b1] time[data-date="2026-12-25"]'); await w(200)
+  await page.click(`.blk[data-id=b1] time[data-date="${far}"]`); await w(200)
   ok(!!(await page.$('.datepop')), 'chip inside comment mark still opens pop', await ev(() => document.querySelector('.dbpop') ? document.querySelector('.dbpop').className : 'none'))
   await page.keyboard.press('Escape'); await w(100)
   // 날이 바뀌면 갱신: 표기를 망가뜨려 두면 주기 확인이 고친다
-  await ev(() => { document.querySelector('.blk[data-id=b1] time[data-date="2026-12-25"]').textContent = '낡은 표기' })
+  await ev((d) => { document.querySelector(`.blk[data-id=b1] time[data-date="${d}"]`).textContent = '낡은 표기' }, far)
   // 다크 모드 + 라이트박스
   await page.keyboard.press('Control+Shift+l'); await w(200)
   await page.hover('.blk[data-id=c2] .body'); await w(250); await shot('shot-dark.png')
@@ -68,7 +70,7 @@ const DOC = { format: 'offidia/notes', version: 1, docId: 'test-w03b-3', title: 
   await page.click('.blk[data-id=i1] .img-tools button[title="전체 화면으로 보기"]'); await w(200); await page.click('.lb-stage img'); await w(150); await shot('shot-lightbox.png')
   r = await ev(() => { const s = document.querySelector('.lb-stage'); return [s.scrollWidth > s.clientWidth || s.scrollHeight > s.clientHeight, document.querySelector('.lb-pct').textContent] }); ok(r[1] === '200%', 'zoomed', r)
   await page.keyboard.press('Escape'); await w(21500)
-  ok(await ev(() => /12월 25일/.test(document.querySelector('.blk[data-id=b1] time[data-date="2026-12-25"]').textContent)), 'periodic refresh re-labels chips')
+  ok(await ev(([d, md]) => document.querySelector(`.blk[data-id=b1] time[data-date="${d}"]`).textContent.endsWith(md), [far, farMD]), 'periodic refresh re-labels chips')
   // 복사·붙여넣기 대신: 블록 나누기(Enter)에서 칩 유지
   await page.click('[data-edit="b9"]'); await w(100); await page.keyboard.press('Home'); await page.keyboard.type('@오늘'); await w(150); await page.keyboard.press('Enter'); await w(150); await page.keyboard.press('Enter'); await w(200)
   const bl = (await pg('pA')).blocks; const i9 = bl.findIndex((x) => x.id === 'b9')
