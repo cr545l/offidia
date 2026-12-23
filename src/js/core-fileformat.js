@@ -182,7 +182,7 @@ async function scanDocBlob(blob, want) {
  * plugins: 담을 플러그인(기본은 지금 문서의 것 — 업데이트 · 사본 · 내보내기 · 클라우드도 플러그인을 함께 옮긴다).
  * 글로 합치기는 docOutText, 저장할 데이터(작으면 글, 크면 Blob)는 docOutData.
  */
-function docOut(shell, doc, plugins = PLG.list, enc = encOn() ? ENC : null) {
+function docOut(shell, doc, plugins = PLG.list, enc = encOn() ? { ...ENC } : null) { // ENC는 사본으로: 저장하는 동안 암호가 바뀌어도 문서 블록과 자산이 같은 키로 잠기게
   const sh = retitle(splitDocHtml(shell).shell, enc ? ENC_TITLE : doc.title), l = locateDocBlock(sh)
   if (!l) throw new Error(tt('#{id} 블록을 찾을 수 없습니다', { id: DOC_BLOCK_ID }))
   const d = syncStripped(doc), keys = docAssetKeys(d)
