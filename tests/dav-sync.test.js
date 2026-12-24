@@ -24,6 +24,7 @@ const SHELL = H.targetHtml({ hook: true })
 // opt: gzipTag(GET · HEAD의 ETag 뒤에 -gzip, PUT은 원래 ETag로 맞춘다 — Apache mod_deflate) · weakTag(W/"…" — nginx gzip)
 //      brokenIfMatch(If-Match가 있으면 언제나 412) · noEtag(Last-Modified만) · putEtag(PUT 응답에 새 ETag) · readonly(PUT 403)
 //      noDav(OPTIONS 405 — DAV가 아닌 서버) · authAll(모든 요청에 로그인) · authWrite(GET · HEAD 밖의 요청에 로그인)
+//      gate(로그인 쿠키가 없는 모든 요청을 서버 앞에서 막는다 — Cloudflare Access: 403이면 403, 'login'이면 다른 출처의 로그인 페이지로 넘긴 것처럼 연결 실패)
 function fakeDav(html, opt = {}) {
   const D = { content: html, seq: 1, mtime: Date.parse('2026-12-01T00:00:00Z'), log: [], opt, beforePut: null, beforeHead: null, navContent: null }
   D.raw = () => `"t${D.seq}"`
@@ -44,6 +45,7 @@ function fakeDav(html, opt = {}) {
     const authed = /(^|;\s*)auth=1/.test(hdr.cookie || '')
     D.log.push({ m, path: url.pathname, authed, ifMatch: hdr['if-match'] || '', nav: req.isNavigationRequest(), at: Date.now() })
     if (url.pathname !== '/notes.html') return route.fulfill({ status: 404, body: 'not found' })
+    if (o.gate && !authed) return o.gate === 'login' ? route.abort('failed') : route.fulfill({ status: o.gate, body: 'blocked' })
     if ((o.authAll || (o.authWrite && m !== 'GET' && m !== 'HEAD')) && !authed) return route.fulfill({ status: 401, body: 'unauthorized' })
     if (m === 'OPTIONS') return o.noDav ? route.fulfill({ status: 405, body: '' }) : route.fulfill({ status: 200, headers: { dav: '1,2', allow: 'OPTIONS, GET, HEAD, PUT, DELETE, PROPFIND' }, body: '' })
     if (m === 'HEAD') return route.fulfill({ status: 200, headers: head(), body: '' })
@@ -312,6 +314,20 @@ async function session(D, { cookie = false, secure = false } = {}) {
     await T.addText('MARK-AUTH')
     ok(await until(() => D.content.includes('MARK-AUTH')), 'auth everywhere: saves')
     ok(!T.errs.length, 'auth everywhere: no console errors', T.errs.slice(0, 8))
+    await T.ctx.close()
+  }
+
+  // ==== 8-2. 쿠키로 막는 로그인(Cloudflare Access 등): 401이 아니라 403이나 로그인 페이지로 넘기기가 와도 잇는다(#46) ====
+  for (const gate of [403, 'login']) {
+    const D = fakeDav(SHELL, { gate })
+    const T = await session(D, { cookie: true })
+    await T.open()
+    ok(await until(async () => (await T.status()).dav), `cookie gate (${gate}): connects at boot with the browser's cookie`)
+    const o = D.log.filter((l) => l.m === 'OPTIONS' || l.m === 'HEAD').slice(0, 3).map((l) => l.m + (l.authed ? '+auth' : ''))
+    eq(`cookie gate (${gate}): credentials are sent only after the bare page request is blocked too`, o, ['OPTIONS', 'HEAD', 'OPTIONS+auth'])
+    await T.addText('MARK-GATE')
+    ok(await until(() => D.content.includes('MARK-GATE')), `cookie gate (${gate}): saves`)
+    ok(!T.errs.filter((e) => !/ERR_FAILED/.test(e)).length, `cookie gate (${gate}): no console errors`, T.errs.slice(0, 8))
     await T.ctx.close()
   }
 
