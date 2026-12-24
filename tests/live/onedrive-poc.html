@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<title>OneDrive PoC (이슈 #47)</title>
+<style>
+  :root { color-scheme: light dark; font: 15px/1.6 system-ui, sans-serif; }
+  body { max-width: 860px; margin: 32px auto; padding: 0 20px; }
+  label { display: block; margin: 8px 0; } input, select, textarea { font: inherit; width: 100%; box-sizing: border-box; }
+  button { font: inherit; padding: 6px 14px; margin: 6px 6px 6px 0; }
+  pre { white-space: pre-wrap; word-break: break-word; border: 1px solid #8886; padding: 12px; min-height: 8em; }
+</style>
+</head>
+<body>
+<!-- OneDrive를 실제 API로 시험한다. 꼭 더블클릭해 file:// 로 연다(Origin: null이 핵심이다).
+     토큰은 이 페이지의 메모리에만 있고 저장하거나 결과에 적지 않는다. 앱 폴더에 만든 시험 파일은 끝나면 지운다.
+     준비: Entra 관리 센터 › 앱 등록 › 새 등록
+       - 지원되는 계정: 모든 조직 디렉터리의 계정 및 개인 Microsoft 계정
+       - 리다이렉트 URI: 플랫폼 "단일 페이지 애플리케이션(SPA)", 주소는 아래 "리다이렉트 URI" 값
+       - API 권한: Microsoft Graph › 위임된 권한 › Files.ReadWrite.AppFolder
+       - 기기 코드 시험까지 하려면 인증 › "퍼블릭 클라이언트 흐름 허용"을 켠다 -->
+<h1>OneDrive PoC</h1>
+<p id="origin"></p>
+<label>애플리케이션(클라이언트) ID <input id="client" spellcheck="false" autocomplete="off"></label>
+<label>계정 <select id="tenant"><option>common</option><option>consumers</option><option>organizations</option></select></label>
+<label>리다이렉트 URI <input id="redirect" value="https://cr545l.github.io/offidia/onedrive-callback.html"></label>
+<button id="device">1. 기기 코드 시험</button><button id="login">2. 로그인 페이지 열기</button>
+<label>3. 받은 코드(콜백 페이지가 아직 404면 그 탭의 주소 전체를 붙여넣기) <textarea id="code" rows="3"></textarea></label>
+<button id="run">4. 토큰 교환과 파일 API 시험</button>
+<h2>결과</h2>
+<pre id="out"></pre>
+<button id="copy">결과 복사</button>
+<script>
+const $ = (id) => document.getElementById(id), GRAPH = 'https://graph.microsoft.com/v1.0'
+const SCOPE = 'Files.ReadWrite.AppFolder offline_access'
+const log = (s) => { $('out').textContent += s + '\n' }
+const say = (r, name, detail = '') => log(`[${r}] ${name}${detail ? ' — ' + detail : ''}`)
+const login = (p) => `https://login.microsoftonline.com/${$('tenant').value}/oauth2/v2.0/${p}`
+const b64 = (a) => btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+let verifier = '', token = ''
+$('origin').textContent = 'Origin: ' + location.origin + (location.protocol === 'file:' ? ' (file://)' : ' — 주의: file:// 로 열어야 의미 있는 결과가 나옵니다')
+
+/** CORS로 막히면 fetch가 TypeError를 던진다: status 0으로 돌려준다 */
+async function call(url, opt = {}) {
+  try {
+    const r = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', ...opt }), body = await r.text()
+    let j = null
+    try { j = JSON.parse(body) } catch { /* 글 */ }
+    return { ok: r.ok, status: r.status, body, j: j || {} }
+  } catch (e) { return { ok: false, status: 0, body: '', j: {}, err: String(e) } }
+}
+const graph = (path, opt = {}) => call(path.startsWith('https:') ? path : GRAPH + path, { ...opt, headers: { ...opt.headers, Authorization: 'Bearer ' + token } })
+const why = (r) => (r.status === 0 ? '응답을 읽지 못함(CORS 또는 네트워크) ' + r.err : `HTTP ${r.status} ` + (r.ok ? '' : r.j.error_description || (r.j.error && r.j.error.code + ': ' + r.j.error.message) || r.body.slice(0, 200)))
+const form = (o) => ({ method: 'POST', body: new URLSearchParams(o) })
+
+$('device').onclick = async () => {
+  const r = await call(login('devicecode'), form({ client_id: $('client').value.trim(), scope: SCOPE }))
+  say(r.ok ? '성공' : '실패', '기기 코드 시작', why(r))
+}
+$('login').onclick = async () => {
+  const tab = window.open('about:blank', '_blank') // 클릭 안에서 먼저 연다(팝업 차단)
+  verifier = b64(crypto.getRandomValues(new Uint8Array(32)))
+  const challenge = b64(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))))
+  const url = login('authorize') + '?' + new URLSearchParams({ client_id: $('client').value.trim(), response_type: 'code', redirect_uri: $('redirect').value.trim(),
+    response_mode: 'fragment', scope: SCOPE, code_challenge: challenge, code_challenge_method: 'S256', prompt: 'select_account' })
+  if (tab) { tab.opener = null; tab.location.href = url } else log('팝업이 막혔습니다. 허용한 뒤 다시 누르세요.')
+}
+$('run').onclick = async () => {
+  $('run').disabled = true
+  try { await run() } catch (e) { say('실패', '예상하지 못한 오류', String(e)) } finally { $('run').disabled = false; token = '' }
+}
+async function run() {
+  if (!verifier) return log('먼저 2번으로 로그인하세요.')
+  const raw = $('code').value.trim(), code = raw.includes('#') ? new URLSearchParams(raw.slice(raw.indexOf('#') + 1)).get('code') : raw
+  $('code').value = ''
+  if (!code) return log('코드가 없습니다.')
+  const base = { client_id: $('client').value.trim(), scope: SCOPE }
+  let r = await call(login('token'), form({ ...base, grant_type: 'authorization_code', code, redirect_uri: $('redirect').value.trim(), code_verifier: verifier }))
+  say(r.ok ? '성공' : '실패', '코드 → 토큰', why(r))
+  if (!r.ok) return
+  token = r.j.access_token
+  say(r.j.refresh_token ? '성공' : '실패', '갱신 토큰 받음', `접근 토큰 ${r.j.expires_in}초, 갱신 토큰 수명 ${r.j.refresh_token_expires_in ?? '알려 주지 않음'}초, 범위 ${r.j.scope}`)
+  if (r.j.refresh_token) {
+    r = await call(login('token'), form({ ...base, grant_type: 'refresh_token', refresh_token: r.j.refresh_token }))
+    say(r.ok ? '성공' : '실패', '토큰 갱신', why(r) + (r.ok ? `, 새 갱신 토큰 ${r.j.refresh_token ? '있음' : '없음'}, 수명 ${r.j.refresh_token_expires_in ?? '알려 주지 않음'}초` : ''))
+    if (r.ok) token = r.j.access_token
+  }
+  r = await graph('/me/drive/special/approot')
+  say(r.ok ? '성공' : '실패', '앱 폴더', why(r))
+  if (!r.ok) return
+  r = await graph('/me/drive?$select=owner,driveType')
+  say(r.ok ? '성공' : '실패', '계정 정보(drive.owner)', why(r) + (r.ok ? 'driveType=' + r.j.driveType : '')) // 이름 · 메일은 결과에 적지 않는다
+  const html = { 'Content-Type': 'text/html' }, name = `offidia-poc-${Date.now()}.html`
+  r = await graph(`/me/drive/special/approot:/${name}:/content`, { method: 'PUT', headers: html, body: '<p>1 한글</p>' })
+  say(r.ok ? '성공' : '실패', '새 파일(PUT)', why(r))
+  if (!r.ok) return
+  const first = r.j, item = '/me/drive/items/' + encodeURIComponent(first.id)
+  try { await files(first, item, html, name) } finally {
+    r = await graph(item, { method: 'DELETE' })
+    say(r.ok ? '성공' : '실패', '시험 파일 지우기', why(r))
+  }
+  log('--- 끝 ---')
+}
+async function files(first, item, html, name) {
+  let r = await graph('/me/drive/special/approot/children?$select=id,name,size,eTag,cTag,lastModifiedDateTime')
+  say(r.ok && r.j.value.some((f) => f.id === first.id) ? '성공' : '실패', '목록', why(r))
+  r = await graph(item + '/content', { method: 'PUT', headers: { ...html, 'If-Match': first.eTag }, body: '<p>2</p>' })
+  say(r.ok ? '성공' : '실패', 'PUT + 맞는 eTag', why(r))
+  const changed = r.ok
+  if (r.ok) say('정보', '버전 값', `eTag 바뀜: ${r.j.eTag !== first.eTag}, cTag 바뀜: ${r.j.cTag !== first.cTag}`)
+  if (changed) for (const tag of ['eTag', 'cTag']) {
+    r = await graph(item + '/content', { method: 'PUT', headers: { ...html, 'If-Match': first[tag] }, body: '<p>덮으면 안 됨</p>' })
+    say(r.status === 412 ? '성공' : '실패', `PUT + 오래된 ${tag} → 412`, why(r))
+  }
+  const session = (tag) => graph(item + '/createUploadSession', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(tag && { 'If-Match': tag }) }, body: JSON.stringify({ item: { '@microsoft.graph.conflictBehavior': 'replace' } }) })
+  if (changed) for (const tag of ['eTag', 'cTag']) {
+    r = await session(first[tag])
+    say(r.status === 412 ? '성공' : '실패', `업로드 세션 + 오래된 ${tag} → 412`, why(r))
+    if (r.j.uploadUrl) await call(r.j.uploadUrl, { method: 'DELETE' })
+  }
+  // 6MB를 두 조각으로(조각은 320KiB의 배수). 미리 인증된 주소라 Authorization을 붙이지 않는다
+  const now = (await graph(item)).j, size = 6 * 1024 * 1024, cut = 320 * 1024 * 16, data = new Uint8Array(size).fill(65)
+  r = await session(now.eTag)
+  say(r.ok ? '성공' : '실패', '업로드 세션 + 맞는 eTag', why(r))
+  if (r.ok) {
+    const up = r.j.uploadUrl
+    for (const [a, b] of [[0, cut], [cut, size]]) {
+      r = await call(up, { method: 'PUT', headers: { 'Content-Range': `bytes ${a}-${b - 1}/${size}` }, body: data.slice(a, b) })
+      say(r.ok ? '성공' : '실패', `조각 올리기 ${a}-${b - 1}`, why(r))
+      if (!r.ok) break
+    }
+  }
+  r = await graph(item)
+  const url = r.j['@microsoft.graph.downloadUrl']
+  say(url ? '성공' : '실패', 'downloadUrl 받기', why(r))
+  if (url) { const d = await call(url); say(d.ok && d.body.length === r.j.size ? '성공' : '실패', 'downloadUrl 내려받기', why(d) + `, ${d.body.length}/${r.j.size}바이트`) }
+  r = await graph(item + '/content')
+  say(r.ok ? '성공' : '실패', '/content 바로 내려받기(참고: 막히는 것이 정상)', why(r))
+}
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('out').textContent); $('copy').textContent = '복사했습니다' } catch { getSelection().selectAllChildren($('out')) } }
+</script>
+</body>
+</html>
