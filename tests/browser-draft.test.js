@@ -118,6 +118,44 @@ const fs = require('fs')
       await T.open(); ok(await T.noBanner(), 'room: the saved copy asks nothing'); await T.page.waitForTimeout(500)
       eq('room: joined when there was nothing to ask', await T.ev('!!P2P.code'), true); await T.ctx.close()
     }
+    { // 9. 묻지 않고 복구(이슈 #48): 설정을 켰을 때만, 이 파일에서 이어 쓴 가장 새 임시본만
+      const T = await start(), auto = `lsGet('offidia:draft-auto', null)`, count = () => T.ev('draftList(S.doc.docId).length')
+      await T.add('FIRST'); await T.kept(); await T.open()
+      ok(await T.banner() && !(await T.has('FIRST')), 'auto: off by default, still asks')
+      await T.ev(`(openSettings('prefs'), 1)`); await T.page.click('.st-row[data-key="draft-auto"] .st-sw')
+      eq('auto: the switch is stored', await T.ev(auto), true)
+      const stamp = await T.ev(`JSON.parse(draftList(S.doc.docId)[0].v.body).pages.find((p) => p.id === S.doc.home).updated`)
+      await T.open()
+      ok(await T.noBanner() && await T.has('FIRST') && await T.ev('dirty()'), 'auto: restored without asking, still unsaved')
+      eq('auto: opening does not touch the page time', await T.ev('pageById(S.doc.home).updated'), stamp)
+      eq('auto: the draft moved to one new slot', await count(), 1)
+      // 임시본에만 있는 페이지를 보던 중이었다
+      await T.ev(`(setMode('edit'), window.__p = addPage(null), 1)`); await T.kept()
+      const pid = await T.ev('S.pageId'), at = H.url(T.file) + '#p/' + pid
+      ok(pid !== await T.ev('S.doc.home'), 'auto: on a new page')
+      await T.page.close(); T.page = await T.ctx.newPage(); await T.page.goto(at); await T.page.waitForFunction(() => !!window.offidia); await T.noBanner()
+      eq('auto: back on the page that only the draft has', await T.ev('S.pageId'), pid)
+      // 다른 탭이 편집하는 중에 또 열어도 서로 덮지 않는다
+      const one = T.page; T.page = null; await T.open(); const two = T.page
+      T.page = one; await T.add('TAB-ONE'); await T.kept(); const k1 = await T.ev('draftKey()')
+      T.page = two; await T.add('TAB-TWO'); await T.kept()
+      ok(k1 !== await T.ev('draftKey()') && await count() === 2, 'auto: two tabs keep separate drafts')
+      await one.close(); await T.open()
+      ok(await T.banner() && await T.has('TAB-TWO') && !(await T.has('TAB-ONE')), 'auto: the newest is restored, the older one is asked about')
+      await T.press('버리기'); await T.kept(); await T.open(); ok(await T.noBanner() && await T.has('TAB-TWO'), 'auto: then nothing is asked')
+      // 큰 임시본(IndexedDB)
+      await T.pic('big', 7e6); eq('auto big: kept', await T.kept(), ''); await T.open()
+      await T.page.waitForFunction(() => window.__ev(`(S.doc.assets.big || '').length > 7e6`)); await T.ev('DRAFT.chain'); await T.page.waitForTimeout(300); await T.ev('DRAFT.chain')
+      ok(await T.noBanner(), 'auto big: not asked')
+      eq('auto big: only the new slot is left', [await count(), await T.ev(`draftTx('readonly', (d, a) => [d.count(), a.count()]).then((r) => r.map((x) => x.result))`)], [1, [1, 1]])
+      // 이어 둔 클라우드가 있으면 묻는다
+      await T.ev(`lsSet(cloudLinkKey(), { p: Object.keys(CLOUD)[0], id: 'x', name: 'x.html' })`); await T.open()
+      ok(await T.banner() && !(await T.has('TAB-TWO')), 'auto: asks when a cloud file is linked'); await T.ev('lsSet(cloudLinkKey(), null)')
+      // 그 사이 파일이 바뀌었으면 묻는다
+      fs.writeFileSync(T.file, await T.ev(`docOutText(docOut(pristineShell(), { ...S.doc, title: 'ELSEWHERE' }))`)); await T.open()
+      ok(/다른 곳에서 바뀌었습니다/.test(await T.banner()) && await T.ev('S.doc.title') === 'ELSEWHERE', 'auto: asks when the file changed')
+      await T.end('auto')
+    }
   } catch (e) { ok(false, 'test ran without throwing', e.stack || String(e)) }
   await browser.close()
   process.exit(H.fails() ? 1 : 0)

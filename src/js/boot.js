@@ -38,7 +38,9 @@ function boot(mobile, opened = null) {
   popInit() // 펼친 팝업의 여는 단추를 다시 누르면 닫기만
   selInit() // 고르기 칸을 앱 메뉴로 펼치기
   dtInit() // 날짜·시간 칸을 앱 달력·시간 목록으로 펼치기
-  S.pageId = (mobile ? pageById(mobile.page)?.id : pageFromHash()) || S.doc.home
+  const hashPage = mobile ? null : pageFromHash()
+  if (!mobile && !hashPage && location.hash.startsWith('#p/')) DRAFT.page = decodeURIComponent(location.hash.slice(3)) // 임시본에만 있는 페이지(browser-draft.js)
+  S.pageId = (mobile ? pageById(mobile.page)?.id : hashPage) || S.doc.home
   expandAncestors(S.pageId)
   setHash(S.pageId, true)
   plgSync() // 허용한 플러그인을 격리된 틀로 띄운다(plugins-runtime.js)

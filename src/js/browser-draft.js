@@ -8,6 +8,9 @@
 // · base: 임시본을 남길 때 이 HTML 파일에 있던 문서의 지문. 다시 열 때 다르면 그 사이 파일이 바뀐 것이라 그렇게 밝히고 묻는다.
 // · dl: 사본으로 내려받은 변경. 내려받기를 취소했는지는 알 수 없으므로 지우지 않고, 내려받은 파일을 열면(내용이 같으면) 저절로 지운다.
 // · 잠근 문서(doc-crypt.js)는 글도 자산도 같은 키로 잠가 둔다. base는 해시만 남는다(문서에는 무작위 id와 시각이 있어 맞혀 볼 수 없다).
+// · 묻지 않고 복구(설정 › 환경설정, 이슈 #48): 가장 새 임시본이 지금 이 파일의 내용에서 이어 쓴 것일 때만(draftAutoOk). 나머지는 그대로 묻는다.
+const DRAFT_AUTO_KEY = 'offidia:draft-auto' // 이 브라우저의 설정: 열 때 묻지 않고 복구
+const draftAutoOn = () => lsGet(DRAFT_AUTO_KEY, false) === true
 const DRAFT_LS_MAX = 1e6 // 이보다 크면(글자 수) IndexedDB에: localStorage는 이 출처의 모든 문서가 합쳐 약 500만 자다
 const DRAFT = {
   cur: new Map(), // docId → 이 탭이 쓰는 자리
@@ -18,6 +21,7 @@ const DRAFT = {
   due: false, state: '', // state: '' · 'text'(글만 남음) · 'fail'(남기지 못함)
   loading: null, // IndexedDB의 임시본을 읽는 중
   dlSig: '', // 마지막으로 내려받은 내용(draftSig)
+  page: '', // 열 때 주소가 가리켰지만 파일에는 없던 페이지: 임시본에만 있는 새 페이지일 수 있다(boot.js)
   noBase: false, // 지금 문서가 이 HTML 파일에서 오지 않았다(클라우드 · 다른 파일에 이었다가 끊음): 파일과 견주지 않는다
 }
 let draftTimer = 0
@@ -191,27 +195,55 @@ function draftList(docId) {
 }
 /** 남은 임시본이 있으면 복구할지 묻는 띠를 띄운다. 띄웠으면 true(IndexedDB에서 읽어야 하면 그 약속) */
 function checkDraft() {
-  const r = draftNext(draftList(S.doc.docId))
+  const r = draftNext(draftList(S.doc.docId), draftAutoOn())
   if (r instanceof Promise) { DRAFT.loading = r; const end = () => { if (DRAFT.loading === r) DRAFT.loading = null }; r.then(end, end) }
   return r
 }
-function draftNext(list) {
+/** auto: 맨 앞(가장 새것)은 묻지 않고 복구해도 된다. 그 뒤의 것은 옛 내용이라 늘 묻는다 */
+function draftNext(list, auto = false) {
   while (list.length) {
-    const r = list.shift()
+    const r = list.shift(), first = auto
+    auto = false
     if (r.v.idb) {
       const docId = S.doc.docId
       return draftIdbGet(r.key).then((x) => { if (x === undefined) draftDrop(r.key); return x }, (err) => { console.warn('[offidia] 임시본을 읽지 못함', err); return null })
-        .then((x) => S.doc.docId === docId && ((!!x && draftShow(r, x, list)) || draftNext(list)))
+        .then((x) => S.doc.docId === docId && ((!!x && draftShow(r, x, list, first)) || draftNext(list)))
     }
     const body = encDraftBody(r)
-    if (typeof body === 'string' && draftShow(r, { body }, list)) return true // 이 탭이 풀 수 없게 잠긴 임시본은 지우지 않고 둔다
+    if (typeof body === 'string' && draftShow(r, { body }, list, first)) return true // 이 탭이 풀 수 없게 잠긴 임시본은 지우지 않고 둔다
   }
   return false
 }
-function draftShow({ key, v }, { body, assets }, rest) {
+/**
+ * 묻지 않고 복구해도 잃을 것이 없는가. 임시본을 남길 때와 지금의 파일 내용이 같고(지문이 없으면 양쪽 다 없어야 한다: 문서가 들어 있지 않은 새 파일),
+ * 읽는 사이 고친 것이 없고, 이어 둔 클라우드도 없을 때. 클라우드에는 다른 기기의 더 새 내용이 있을 수 있다
+ */
+const draftAutoOk = (v) => !F.handle && !cloudLink() && !dirty() && (v.base || '') === draftBase()
+/**
+ * 묻지 않고 복구한다. 임시본의 자리를 이어받지 않고 새 자리에 옮겨 적은 뒤 옛 자리를 지운다: 다른 탭이 아직 그 자리에 쓰고 있을 수 있어
+ * 같은 자리를 함께 쓰면 서로 덮는다. 그 탭은 다음에 고칠 때 제자리에 다시 남긴다
+ */
+function draftRestoreAuto(key, v, doc) {
+  const docId = S.doc.docId
+  doc.assets = { ...S.doc.assets, ...doc.assets }
+  S.doc = doc
+  if (DRAFT.page && S.pageId === doc.home && pageById(DRAFT.page)) { S.pageId = DRAFT.page; expandAncestors(S.pageId); setHash(S.pageId, true) }
+  p2pDocLoaded()
+  touched(null) // 연 것뿐이라 페이지의 고친 시각은 그대로 둔다
+  renderAll()
+  void draftPut().then(() => {
+    const cur = DRAFT.cur.get(docId), old = lsGet(key, null)
+    const kept = !dirty() || (cur && cur !== key && !DRAFT.state && lsGet(cur, null) != null) // 파일에 저장했거나 새 자리에 다 남겼다
+    if (kept && old && old.at === v.at) draftDrop(key)
+  })
+  toast(tt('저장되지 않은 변경을 자동으로 복구했습니다'), 3500)
+}
+/** 물을 띠를 띄웠으면 true. 물을 것이 없거나(내용이 같다) 묻지 않고 복구했으면 false */
+function draftShow({ key, v }, { body, assets }, rest, auto = false) {
   const doc = parseDocText(body, assets), docId = S.doc.docId
   const drop = () => { if (DRAFT.cur.get(docId) === key) clearDraft(); else draftDrop(key) }
   if (!doc || draftSig(doc) === draftSig(S.doc)) { drop(); return false } // 자산의 키는 글에 있다
+  if (auto && draftAutoOk(v)) { draftRestoreAuto(key, v, doc); return false }
   const now = F.handle ? '' : draftBase(), moved = !!v.base && !!now && v.base !== now
   const time = new Date(v.at).toLocaleString(UI_DATE_LOCALE)
   // 고른 뒤: 남은 임시본이 더 있으면 그것을 묻고, 없으면 클라우드에 다시 잇기로 넘어간다

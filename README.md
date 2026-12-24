@@ -291,6 +291,8 @@ The plugin API is in [docs/plugins.md](docs/plugins.md); example plugins are in
 Firefox and Safari do not have the File System Access API, so they cannot write back into the file.
 Edit as usual and press **Ctrl+S** to download an updated copy; until then, unsaved changes are kept in the browser.
 Changes that are not in the file yet, images included, stay in the browser as a draft, and offidia offers to restore them the next time you open the file.
+To skip that question, turn on **Settings** › **Preferences** › **Automatically restore changes**. offidia still asks when the file
+has changed in the meantime, when it is linked to a cloud file, or when older drafts are left over.
 A draft is a safety net, not a save: clearing the browser's site data or using a private window removes it.
 If you open the file from a WebDAV server instead, any browser saves straight back to the server (see **WebDAV server saving** above).
 
