@@ -31,6 +31,7 @@ jobs:
           mkdir -p _site
           node tools/build.mjs --reset-doc --out _site/index.html
           cp docs/privacy.html _site/privacy.html
+          cp docs/onedrive-callback.html _site/onedrive-callback.html # OneDrive 로그인 코드를 보여 주는 리다이렉트 주소
           # 검색 엔진이 보는 언어만 영어로. 화면 언어는 방문자의 브라우저 언어를 따른다(src/js/i18n.js)
           sed -i 's/^<html lang="ko">$/<html lang="en">/' _site/index.html
           grep -Fx '<html lang="en">' _site/index.html

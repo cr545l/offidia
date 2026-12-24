@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Offidia · OneDrive sign-in</title>
+<style>
+  :root { color-scheme: light dark; font: 16px/1.6 system-ui, sans-serif; }
+  body { max-width: 560px; margin: 12vh auto; padding: 0 20px; }
+  h1 { font-size: 1.4rem; }
+  textarea { box-sizing: border-box; width: 100%; height: 8em; font: 13px/1.5 ui-monospace, monospace; word-break: break-all; }
+  button { font: inherit; padding: 6px 16px; margin-top: 8px; cursor: pointer; }
+</style>
+</head>
+<body>
+<!-- OneDrive 로그인(PKCE)의 리다이렉트 주소. file:// 로 연 offidia는 리다이렉트를 받을 수 없어, 여기서 코드를 보여 주고 사용자가 붙여넣는다.
+     코드는 # 뒤(response_mode=fragment)로 와서 이 페이지의 서버에 전해지지 않고, 이 페이지도 어디로도 보내지 않는다(CSP default-src 'none').
+     코드만으로는 토큰을 받을 수 없다(PKCE verifier는 로그인을 시작한 offidia에만 있다). -->
+<h1 id="title"></h1>
+<p id="message" role="status"></p>
+<div id="result" hidden>
+  <textarea id="code" readonly spellcheck="false"></textarea>
+  <button id="copy" type="button"></button>
+</div>
+<script>
+  const ko = /^ko\b/i.test(navigator.language)
+  const t = (en, k) => (ko ? k : en), el = (id) => document.getElementById(id)
+  const q = new URLSearchParams(location.hash.slice(1)), code = q.get('code')
+  history.replaceState(null, '', location.pathname) // 코드를 주소창 · 방문 기록에 남기지 않는다
+  document.documentElement.lang = ko ? 'ko' : 'en'
+  el('title').textContent = t('Offidia · OneDrive sign-in', 'Offidia · OneDrive 로그인')
+  el('copy').textContent = t('Copy code', '코드 복사')
+  el('code').setAttribute('aria-label', t('Sign-in code', '로그인 코드'))
+  if (code) {
+    el('message').textContent = t('Copy this code, go back to Offidia and paste it. You can then close this tab.', '이 코드를 복사해 Offidia로 돌아가 붙여넣으세요. 그다음 이 탭은 닫아도 됩니다.')
+    el('code').value = code
+    el('result').hidden = false
+  } else if (q.get('error')) {
+    el('message').textContent = t('Sign-in did not finish: ', '로그인을 마치지 못했습니다: ') + (q.get('error_description') || q.get('error'))
+  } else {
+    el('message').textContent = t('There is no sign-in code here. Start again from Offidia.', '로그인 코드가 없습니다. Offidia에서 다시 시작하세요.')
+  }
+  el('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(el('code').value) } catch { el('code').select(); document.execCommand('copy') }
+    el('copy').textContent = t('Copied', '복사했습니다')
+  })
+</script>
+</body>
+</html>
