@@ -50,7 +50,7 @@ async function cloudConnectFlow(link = null, signal = null, choose = false) {
   // 저장 대상이 이 HTML 파일에서 클라우드로 바뀌었다: 이 파일에는 더 이상 저장되지 않는다는 것까지 알린다(cloudLocalNote).
   // 이 파일에도 함께 저장하면 그렇게 알린다
   if (window.offidiaMobile) toast(tt('{target}에 연결했습니다. 편집 내용이 실시간으로 저장됩니다', { target: handleLabel(hd) }), 4000)
-  else if (MIRROR.handle) toast(tt('{target}에 연결했습니다. 편집 내용이 클라우드와 이 HTML 파일에 함께 저장됩니다', { target: handleLabel(hd) }), 6000)
+  else if (mirrorOk()) toast(tt('{target}에 연결했습니다. 편집 내용이 클라우드와 이 HTML 파일에 함께 저장됩니다', { target: handleLabel(hd) }), 6000)
   else toast(tt('{target}에 연결했습니다. 이제 편집 내용은 이 HTML 파일이 아니라 클라우드에 저장됩니다', { target: handleLabel(hd) }), 6000)
   return true
 }
@@ -62,7 +62,7 @@ async function cloudOtherConnect(other) {
   if (!ok || !mirrorRemote()) return ok
   const hd = F.handle
   await mirrorApplyAsk()
-  if (F.handle === hd && MIRROR.handle) toast(tt('{target}에 연결했습니다. 편집 내용이 서버와 이 HTML 파일에 함께 저장됩니다', { target: handleLabel(hd) }), 6000)
+  if (F.handle === hd && mirrorOk()) toast(tt('{target}에 연결했습니다. 편집 내용이 서버와 이 HTML 파일에 함께 저장됩니다', { target: handleLabel(hd) }), 6000)
   return ok
 }
 

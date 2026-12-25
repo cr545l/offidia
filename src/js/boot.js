@@ -28,6 +28,7 @@ function boot(mobile, opened = null) {
   const broken = !mobile?.doc && !opened && !!BOOT_BLOCK && !(doc = bootDoc())
   S.doc = mobile?.doc || doc || starterDoc(broken ? uuid() : 'new-' + cyrb53(location.origin + location.pathname).toString(36))
   cloudHome = S.doc.docId // 이 HTML 파일이 이어 붙을 클라우드 파일을 찾는 열쇠
+  mirrorBootMark() // 앱을 닫아 둔 동안 다른 프로그램이 이 파일을 고쳤는지(cloud-mirror.js)
   const p2pCode = mobile ? '' : (location.hash.match(/^#p2p=([0-9A-Za-z-]{12,20})$/) || [])[1] || '' // 기기 간 동기화 링크(sync-p2p.js)
   plgBoot(mobile) // 이 파일의(앱은 연 문서의) 플러그인 블록(plugins-core.js) — 실행은 화면을 만든 뒤
   S.expanded = new Set(lsGet(expandKey(), [S.doc.home]))

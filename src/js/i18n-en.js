@@ -3043,8 +3043,6 @@ I18N.en = {
   '지금 연 <b>{name}</b>을(를) 고르면 서버에 저장할 때 이 파일에도 함께 저장합니다.': "Choose <b>{name}</b>, the file you opened, and edits will be saved to it whenever they're saved to the server.",
   '이 HTML 파일에도 함께 저장하려면 쓰기 권한을 허용하세요': 'Allow write access to also save to this HTML file',
   '허용…': 'Allow…',
-  '이 HTML 파일이 다른 곳에서 바뀌어 함께 저장을 멈췄습니다. 그 파일은 덮어쓰지 않았습니다.': 'This HTML file was changed elsewhere, so saving to it has paused. The file was not overwritten.',
-  '덮어쓰기': 'Overwrite',
   '이 HTML 파일에 저장하지 못해 함께 저장을 멈췄습니다: {error}': "Couldn't save to this HTML file, so saving to it has paused: {error}",
   '이 HTML 파일을 지금 화면으로 덮어쓰고 다시 함께 저장합니다': "Overwrote this HTML file with what's on screen. Saving to it has resumed",
   '이제 이 HTML 파일에는 저장하지 않습니다. 편집 내용은 클라우드에만 저장됩니다.': 'No longer saving to this HTML file. Edits are saved only to the cloud.',

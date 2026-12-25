@@ -478,10 +478,11 @@ async function updWriteTo(handle, html, onProgress) {
       if (d && d.docId === S.doc.docId) doc = d // 다른 문서가 든 파일이면 지금 문서를 넣기로 했다(updPickTarget에서 물었다)
     } catch { /* 읽지 못하면 지금 문서를 쓴다 */ }
   }
-  const out = await docOutData(docOut(html, doc))
+  const o = docOut(html, doc), out = await docOutData(o)
   const w = await handle.createWritable()
   try { await writeChunked(w, out, onProgress) } catch (err) { try { await w.abort() } catch { /* 무시 */ } throw err }
   await w.close()
+  if (handle.name === FILE_NAME && mirrorLink()?.fp) mirrorLinkSet({ fp: [mirrorHash(o.body)] }) // 다시 열 때 다른 프로그램이 고친 것으로 보지 않게(cloud-mirror.js)
 }
 async function updFailed(err) {
   console.warn('[offidia] 업데이트 실패', err)

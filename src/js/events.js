@@ -46,7 +46,7 @@ function bindEvents() {
     if (menu && !menu.el.contains(e.target) && e.target !== blockCmd?.input) closeMenu()
     if (fmtEl && fmtLink && !fmtEl.contains(e.target)) hideFmt()
   })
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) pollDisk() })
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { pollDisk(); mirrorPoll() } })
   document.addEventListener('keydown', (e) => {
     if ($('.modal-back')) return
     if (e.target === blockCmd?.input && (e.isComposing || e.keyCode === 229)) return

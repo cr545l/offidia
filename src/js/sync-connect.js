@@ -76,9 +76,11 @@ async function adopt(handle, interactive, trusted = false, own = false) {
   if (block && !disk) { await say(tt('문서를 읽을 수 없습니다'), tt('{name}의 문서 JSON이 손상되어 있어 연결하지 않았습니다. 파일을 고친 뒤 다시 시도하세요.', { name: handle.name })); return false }
   // how: 무엇을 했는지(알림 글) — same 내용이 같음 · empty 빈 파일에 씀 · mine 화면의 변경을 씀 · sync 파일을 따라감 · load/overwrite 사용자가 고름
   let action = disk ? 'keep' : 'overwrite', how = disk ? 'same' : 'empty'
+  const edited = mirrorFileEdited(handle) // cloud-mirror.js
   if (disk && !docSame(disk, S.doc)) {
-    // mine: 화면에 이 파일(클라우드)에 없는 변경이 있다. 이 HTML 파일에만 쓰고 클라우드에는 아직 올리지 못한 변경도 그렇다(cloudLocalAhead)
-    const sameDoc = disk.docId === S.doc.docId, mine = dirty() || cloudLocalAhead(handle), known = isOwnBlock(block)
+    // mine: 화면에 이 파일(클라우드)에 없는 변경이 있다. 이 HTML 파일에만 쓰고 클라우드에는 아직 올리지 못한 변경(cloudLocalAhead)도,
+    // 앱을 닫아 둔 동안 다른 프로그램(편집기, AI 에이전트)이 이 HTML 파일을 고친 것(edited)도 그렇다. 이때 클라우드가 이 파일에 마지막으로 쓴 그대로면 묻지 않고 올린다
+    const sameDoc = disk.docId === S.doc.docId, mine = dirty() || cloudLocalAhead(handle) || edited, known = isOwnBlock(block) || (edited && mirrorKnows(handle, block))
     if (sameDoc && known && mine) { action = 'overwrite'; how = 'mine' }
     else if ((sameDoc || trusted) && !mine && (trusted || own || !interactive)) { action = 'load'; how = 'sync' }
     else if (!interactive) return false
@@ -105,6 +107,7 @@ async function adopt(handle, interactive, trusted = false, own = false) {
     S.carried = !interactive && !handle.dav && !isOwnBlock(block) ? { from: handle.cloud ? CLOUD[handle.cloud].name : handle.name, cloud: !!handle.cloud } : null
   }
   if (action === 'overwrite') S.savedRev = -1
+  if (edited) mirrorFileSettled(action === 'overwrite')
   void persistHandle(handle)
   startPolling()
   renderStatus()

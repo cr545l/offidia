@@ -15,10 +15,10 @@
 // · 저장 자리(localStorage. 문서 · 저장 파일 · 내보내기에는 들어가지 않는다):
 //     offidia:cloud-apps            { dropbox: { appKey }, gdrive: { clientId, clientSecret } } — 대화상자에서 넣은 앱 키
 //     offidia:cloud-auth:<공급자>    { refresh, access, exp, account } — 로그인 토큰
-//     offidia:cloud-link:<시작 docId> { p, id, name, auto?, mirror?, ahead? } — 이 HTML 파일로 열면 이어 붙을 클라우드 파일.
+//     offidia:cloud-link:<시작 docId> { p, id, name, auto?, mirror?, ahead?, fp? } — 이 HTML 파일로 열면 이어 붙을 클라우드 파일.
 //       시작 docId는 부팅 때 문서의 것(cloudHome)이다. 클라우드에서 다른 문서를 열어도 이 파일을 다시 열면 그 문서로 이어진다.
 //       auto: 열 때 묻지 않고 잇는다(띠에서 "다음부터 묻지 않고 연결"을 골랐다). 없으면 열 때마다 먼저 묻는다.
-//       mirror: 이 HTML 파일에도 함께 저장한다 · ahead: 이 HTML 파일에 클라우드에 아직 없는 내용이 있다(cloud-mirror.js).
+//       mirror: 이 HTML 파일에도 함께 저장한다 · ahead: 이 HTML 파일에 클라우드에 아직 없는 내용이 있다 · fp: 이 HTML 파일에 마지막으로 쓴 문서의 지문(cloud-mirror.js).
 //   file:// 로 연 HTML들은 저장소를 함께 쓴다(Chrome). 그래서 권한을 가장 좁게 받는다:
 //   Dropbox는 App folder(앱 폴더만), Google은 drive.file(offidia가 만든 파일만).
 const CLOUD_BUILTIN = { dropbox: { appKey: '' }, gdrive: { clientId: '', clientSecret: '' } }
@@ -172,12 +172,12 @@ function cloudHandle(id, ref, signal = null) {
 // ---- 이 HTML 파일이 이어 붙을 클라우드 파일 ----
 function cloudLink() { const l = lsGet(cloudLinkKey(), null); return isObj(l) && CLOUD[l.p] && typeof l.id === 'string' && l.id ? l : null }
 /** 이 HTML 파일이 이어 붙을 파일로 기억한다. auto를 주지 않으면 같은 파일일 때 원래 값(열 때 묻지 않고 잇기)을 그대로 둔다.
- *  같은 파일이면 이 HTML 파일에도 함께 저장하기(mirror)와 이 파일이 앞서 있다는 표시(ahead)도 그대로 둔다(cloud-mirror.js) */
+ *  같은 파일이면 이 HTML 파일에도 함께 저장하기(mirror)와 이 파일이 앞서 있다는 표시(ahead) · 이 파일의 지문(fp)도 그대로 둔다(cloud-mirror.js) */
 function cloudRemember(hd, auto) {
   const old = cloudLink(), same = !!(old && old.p === hd.cloud && old.id === hd.ref.id)
   const on = auto != null ? !!auto : !!(same && old.auto)
   lsSet(cloudLinkKey(), { p: hd.cloud, id: hd.ref.id, name: hd.name, ...(hd.ref.path ? { path: hd.ref.path } : null), ...(on ? { auto: true } : null),
-    ...(same && old.mirror ? { mirror: true } : null), ...(same && old.ahead ? { ahead: true } : null) })
+    ...(same && old.mirror ? { mirror: true } : null), ...(same && old.ahead ? { ahead: true } : null), ...(same && old.fp ? { fp: old.fp } : null) })
 }
 function cloudSetAuto(on) {
   const l = cloudLink()

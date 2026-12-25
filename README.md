@@ -224,6 +224,9 @@ document block: first it adds a task, then it marks two tasks done. The open edi
 second, reloads the change and says **Loaded changes from the file**.
 If both sides changed, it asks which version to keep.
 
+This also works while you save to a cloud with **Also save to this HTML file** on: the change loads on screen and
+goes on to the cloud. A change made while offidia was closed is picked up when you open the file and reconnect.
+
 ![A script adds a "Write the README" task and completes two others by editing the file; the board updates without a page refresh](docs/media/agent.gif)
 
 ### Extend it with plugins
@@ -379,8 +382,9 @@ Press **Ctrl+Shift+/** in the app for the full list, or see Settings › **Keybo
   (`{ "props", "views" }`); its child pages are the rows, with their values in `props`.
 - Blocks look like `{ "type": "p", "html": "…" }`, `{ "type": "code", "text": "…", "lang": "js" }` or
   `{ "type": "equation", "tex": "…" }`. Nesting uses `indent`.
-- The comment at the top of `offidia.html` documents every field: blocks, mentions, dates, comments,
-  databases, trash, templates and history.
+- The comment at the top of `offidia.html` starts with a guide for editing the file directly (what to change, what to
+  leave alone, how to save, with a script example), then documents every field: blocks, mentions, dates, comments,
+  databases, trash, templates and history. An agent that opens the file finds the rules there.
 
 ### `window.offidia`
 
