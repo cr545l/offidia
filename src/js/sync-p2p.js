@@ -805,7 +805,7 @@ function p2pWatchSettings(repaint) {
     const c = ST.cur
     if (!c || !c.back.isConnected || c.paint !== repaint) { P2P.views.delete(P2P.stView); P2P.stPaint = null; return }
     const a = document.activeElement
-    if (c.st.page !== 'p2p' || c.st.q || (a && a.closest('.st-main') && a.matches('input, textarea')) || $$('.modal-back').pop() !== c.back) return // 찾기 칸에 초점이 있는 것은 괜찮다
+    if (c.st.page !== 'p2p' || (c.st.full && c.st.list) || c.st.q || (a && a.closest('.st-main') && a.matches('input, textarea')) || !stOnTop(c)) return // 찾기 칸에 초점이 있는 것은 괜찮다
     repaint()
   }
   P2P.views.add(P2P.stView)

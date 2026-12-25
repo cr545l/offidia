@@ -22,7 +22,7 @@ const H = require('./lib/harness'), { ok, eq } = H
   eq('분류 목록', await navItems(), ['#이 브라우저', '환경설정', 'AI', 'MCP', '단축키', '#이 문서', '일반', '암호', '기기 간 동기화', '플러그인', '#offidia', '정보 · 업데이트'])
   eq('처음은 환경설정', await title(), '환경설정')
   ok(await ev(() => document.activeElement === document.querySelector('.st-search')), '찾기 칸에 초점')
-  eq('환경설정 줄(한국어는 날짜 형식이 하나뿐이라 없다)', await rows(), ['theme', 'status-bar', 'lang', 'week', 'dir', 'font-ui', 'font-text', 'font-mono', 'me', 'mermaid']) // me: 이 문서에서 나는 누구(people-me.js)
+  eq('환경설정 줄(한국어는 날짜 형식이 하나뿐이라 없다)', await rows(), ['theme', 'status-bar', 'lang', 'week', 'dir', 'font-ui', 'font-text', 'font-mono', 'me', 'draft-auto', 'mermaid']) // me: 이 문서에서 나는 누구(people-me.js), draft-auto: 브라우저 임시본 자동 복구
 
   // ---- 테마: 고르기 칸 → 앱 메뉴 → 다크 ----
   await page.click('.st-row[data-key="theme"] select'); await page.waitForSelector('.menu.menu-sel')
@@ -128,11 +128,59 @@ const H = require('./lib/harness'), { ok, eq } = H
   eq('정보: 바깥 주소는 새 탭으로', await ev(() => [...document.querySelectorAll('.st-main a')].map((a) => [a.target, a.rel])), [['_blank', 'noopener'], ['_blank', 'noopener'], ['_blank', 'noopener']])
   await page.keyboard.press('Escape'); await w()
 
-  // ---- 좁은 창: 분류는 위의 가로 줄 ----
+  // ---- 좁은 창: 대화상자 대신 전체 화면 쪽지(분류 목록 → 분류를 누르면 설정 쪽지) ----
   await page.setViewportSize({ width: 600, height: 800 }); await w()
+  await app('void openSettings()'); await page.waitForSelector('.st-full')
+  ok(await ev(() => !document.querySelector('.modal.st')), '좁은 창: 대화상자가 아니라 전체 화면 쪽지')
+  ok(await ev(() => { const m = document.querySelector('.st-full').getBoundingClientRect(); return m.width >= innerWidth && m.height >= innerHeight }), '좁은 창: 화면을 채운다')
+  eq('좁은 창: 분류 목록이 먼저', await ev(() => [...document.querySelectorAll('.st-full .st-nav .st-item')].map((e) => e.dataset.page)), ['prefs', 'ai', 'mcp', 'keys', 'doc', 'crypt', 'p2p', 'plugins', 'about'])
+  ok(await ev(() => getComputedStyle(document.querySelector('.st-full .st-nav')).flexDirection === 'column' && getComputedStyle(document.querySelector('.st-full .st-main')).display === 'none'), '좁은 창: 분류는 전체 화면 세로 목록')
+  ok(await ev(() => document.activeElement !== document.querySelector('.st-search')), '좁은 창: 찾기 칸에 초점을 보내 키보드를 띄우지 않는다')
+  eq('좁은 창: 찾기 칸이 있다', await ev(() => document.querySelector('.st-full .st-search').placeholder), '설정 찾기')
+  // 분류를 누르면 그 설정 쪽지가 전체 화면으로 열린다
+  await page.click('.st-full .st-item[data-page="prefs"]'); await w()
+  ok(await ev(() => !!document.querySelector('.st-full.st-cat') && getComputedStyle(document.querySelector('.st-full .st-main')).display === 'block' && getComputedStyle(document.querySelector('.st-full .st-nav')).display === 'none'), '좁은 창: 분류를 누르면 설정 쪽지가 전체 화면으로')
+  eq('좁은 창: 분류 이름은 머리 줄에', await ev(() => [document.querySelector('.st-head-title').textContent, getComputedStyle(document.querySelector('.st-full .st-main .st-title')).display]), ['환경설정', 'none'])
+  eq('좁은 창: 환경설정 줄', await rows(), ['theme', 'status-bar', 'lang', 'week', 'dir', 'font-ui', 'font-text', 'font-mono', 'me', 'draft-auto', 'mermaid'])
+  // 설정은 대화상자와 똑같이 동작한다
+  await page.selectOption('.st-row[data-key="theme"] select', 'dark'); await w(200)
+  eq('좁은 창: 테마 바꾸기', await ev(() => document.documentElement.dataset.theme), 'dark')
+  await page.selectOption('.st-row[data-key="theme"] select', 'system'); await w(200)
+  // 설정이 떠 있으면 전역 단축키는 쉰다: 가려진 문서가 바뀌지 않는다
+  await app('void enterEdit()'); await w(300)
+  await app('void sideNewPage()'); await w(300)
+  const doc = () => app('[S.mode, S.pageId, JSON.stringify(S.doc.pages)]')
+  await app('void ST.cur.show("prefs")'); await w()
+  ok(await ev(() => document.activeElement === document.querySelector('.st-full')), '좁은 창: 분류를 열면 초점은 설정 쪽지에')
+  const docWas = await doc()
+  for (const k of ['Control+z', 'Control+Alt+n', 'Control+Alt+e', 'Control+p', 'Control+j']) { await page.keyboard.press(k); await w() }
+  eq('좁은 창: 전역 단축키가 뒤의 문서를 바꾸지 않는다', await doc(), docWas)
+  ok(await ev(() => document.querySelectorAll('.modal-back').length === 1 && !document.body.classList.contains('ai-open')), '좁은 창: 단축키로 검색 · AI 채팅이 열리지 않는다')
+  eq('좁은 창: 대화상자로 알린다', await ev(() => { const e = document.querySelector('.st-full'); return [e.getAttribute('role'), e.getAttribute('aria-modal'), e.getAttribute('aria-label')] }), ['dialog', 'true', '설정'])
+  await page.emulateMedia({ media: 'print' })
+  eq('좁은 창: 인쇄에는 나오지 않는다', await ev(() => getComputedStyle(document.querySelector('.st-full')).display), 'none')
+  await page.emulateMedia({ media: null })
+  // 뒤로: 분류 목록으로
+  await page.click('.st-full .st-backbtn'); await w()
+  ok(await ev(() => !document.querySelector('.st-full.st-cat') && getComputedStyle(document.querySelector('.st-full .st-nav')).display === 'flex'), '좁은 창: 뒤로 → 분류 목록')
+  // 찾기: 모든 분류에서 맞는 줄
+  await page.fill('.st-full .st-search', '업데이트'); await w()
+  ok(await ev(() => !!document.querySelector('.st-full.st-find-on') && getComputedStyle(document.querySelector('.st-full .st-nav')).display === 'none' && document.querySelectorAll('.st-full .st-main .st-row').length > 0), '좁은 창: 찾기 → 맞는 줄')
+  await page.click('.st-full .st-x'); await w()
+  ok(await ev(() => !document.querySelector('.st-full')), '좁은 창: 닫기 단추로 닫는다')
+  // 다른 곳에서 분류를 지정해 열면 그 쪽지부터
+  await app('void openSettings("doc")'); await page.waitForSelector('.st-full.st-cat')
+  eq('좁은 창: 분류를 지정해 열면 그 쪽지', await ev(() => [document.querySelector('.st-head-title').textContent, !document.querySelector('.st-backbtn').hidden]), ['일반', true])
+  // Esc: 분류 쪽지에서는 목록으로, 목록에서는 닫는다
+  await page.keyboard.press('Escape'); await w()
+  ok(await ev(() => !!document.querySelector('.st-full') && !document.querySelector('.st-full.st-cat')), '좁은 창 Esc: 분류 쪽지 → 분류 목록')
+  await page.keyboard.press('Escape'); await w()
+  ok(await ev(() => !document.querySelector('.st-full')), '좁은 창 Esc: 목록에서 닫는다')
+  // 넓은 창으로 돌아오면 대화상자
+  await page.setViewportSize({ width: 1300, height: 900 }); await w()
   await app('void openSettings()'); await page.waitForSelector('.modal.st')
-  eq('좁은 창: 위아래로 · 분류는 가로', await ev(() => [getComputedStyle(document.querySelector('.modal.st')).flexDirection, getComputedStyle(document.querySelector('.st-nav')).flexDirection]), ['column', 'row'])
-  ok(await ev(() => { const m = document.querySelector('.modal.st').getBoundingClientRect(); return m.width <= innerWidth && m.height <= innerHeight }), '좁은 창: 화면 안에')
+  ok(await ev(() => !document.querySelector('.st-full')), '넓은 창: 다시 대화상자')
+  await page.keyboard.press('Escape'); await w()
 
   ok(!errs.length, 'no console errors', errs.slice(0, 10))
   await H.closeAll(); process.exit(H.fails() ? 1 : 0)
