@@ -118,7 +118,7 @@ function onStatusClick() {
   if (hasFsa || davMaybe()) connectFlow()
   else cloudConnectFlow(cloudLink())
 }
-/** 이어져 있을 때 상태 표시를 누르면: 연결 메뉴(끊기, 클라우드면 열 때 바로 연결 · 이 HTML 파일에도 저장 스위치 · 사본 다운로드,
+/** 이어져 있을 때 상태 표시를 누르면: 연결 메뉴(끊기, 이 파일 · 이 페이지를 내준 서버면 클라우드에 연결, 클라우드면 열 때 바로 연결 · 이 HTML 파일에도 저장 스위치 · 사본 다운로드,
  *  WebDAV 주소면 이 HTML 파일에도 저장 스위치) */
 function openConnMenu() {
   const hd = F.handle
@@ -134,6 +134,7 @@ function openConnMenu() {
         toast(tt('서버 연결을 끊었습니다. 이후 편집 내용은 이 브라우저에 임시로 보관되고, 다음에 열 때도 서버에 저절로 잇지 않습니다'), 5000)
       } }
         : { label: tt('파일 연결 끊기'), icon: '⛓', hint: hd.name, action: () => { disconnect(true); toast(tt('파일 연결을 끊었습니다')) } },
+    cloudFromFileMenuItem(),
     hd.cloud && cloudAutoMenuItem(),
     ...cloudCopyMenuItems(),
     ...(hd.dav ? mirrorMenuItems() : []),

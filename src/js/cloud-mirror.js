@@ -36,6 +36,8 @@ const mirrorRemote = (hd = F.handle) => !!hd && (!!hd.cloud || (!!hd.dav && !!hd
 const mirrorLinkPrefix = (hd = F.handle) => (hd && hd.dav ? 'offidia:dav-link:' : 'offidia:cloud-link:')
 const mirrorLinkKey = (docId = cloudHome || S.doc.docId, hd = F.handle) => mirrorLinkPrefix(hd) + docId
 const mirrorLink = (hd = F.handle) => (hd && hd.dav ? davLink(hd) : cloudLink())
+/** 지금 저장 대상이 이 HTML 파일 자신이다(클라우드 · 서버가 아니라 파일에 직접 이었다) */
+const mirrorOwnFile = (hd = F.handle) => !!hd && !hd.cloud && !hd.dav && F.own && hd.name === FILE_NAME
 /** 이어 둔 클라우드 파일(WebDAV 주소)에 "이 HTML 파일에도 저장"이 켜져 있다 */
 const mirrorLinked = (link = mirrorLink()) => !!(link && link.mirror) && mirrorAvailable()
 /** 화면에 이 파일에 아직 쓰지 않은 변경이 있다 */
@@ -305,12 +307,12 @@ async function mirrorApplyAsk() {
   else await mirrorResume(true)
 }
 /** 연결 대화상자의 체크 줄(맨 아래, 단추 바로 위): 켜면 위쪽의 경고(이 HTML 파일에는 저장되지 않는다 — cloudLocalNote)를 감춘다.
- *  처음에는 이어 둔 파일의 설정, 없으면 마지막으로 고른 값 */
+ *  처음에는 이어 둔 파일의 설정, 없으면 마지막으로 고른 값. 이 HTML 파일에 저장하던 중이면 켜 둔다(클라우드로 옮긴다고 이 파일 저장이 말없이 멈추지 않게) */
 function cloudMirrorRow(note) {
   if (!mirrorAvailable()) return null
   const link = cloudLink()
   const box = h('input', { type: 'checkbox', class: 'cl-mirror-box' })
-  box.checked = link ? !!link.mirror : !!lsGet(MIRROR_PREF, false)
+  box.checked = mirrorOwnFile() ? true : link ? !!link.mirror : !!lsGet(MIRROR_PREF, false)
   const sync = () => { if (note) note.hidden = box.checked }
   box.addEventListener('change', sync)
   sync()
