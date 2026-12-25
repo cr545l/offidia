@@ -244,7 +244,7 @@ function draftShow({ key, v }, { body, assets }, rest, auto = false) {
   const drop = () => { if (DRAFT.cur.get(docId) === key) clearDraft(); else draftDrop(key) }
   if (!doc || draftSig(doc) === draftSig(S.doc)) { drop(); return false } // 자산의 키는 글에 있다
   if (auto && draftAutoOk(v)) { draftRestoreAuto(key, v, doc); return false }
-  const now = F.handle ? '' : draftBase(), moved = !!v.base && !!now && v.base !== now
+  const now = F.handle ? '' : draftBase(), moved = !!v.base && !!now ? v.base !== now : !F.handle && mirrorBootEdited() // 클라우드에 이어 쓰던 임시본에는 지문이 없다: 함께 저장하던 이 파일이 닫힌 동안 바뀌었는지로 본다(cloud-mirror.js)
   const time = new Date(v.at).toLocaleString(UI_DATE_LOCALE)
   // 고른 뒤: 남은 임시본이 더 있으면 그것을 묻고, 없으면 클라우드에 다시 잇기로 넘어간다
   const after = (restored) => {

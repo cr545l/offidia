@@ -483,6 +483,7 @@ async function updWriteTo(handle, html, onProgress) {
   try { await writeChunked(w, out, onProgress) } catch (err) { try { await w.abort() } catch { /* 무시 */ } throw err }
   await w.close()
   if (location.protocol === 'file:' && handle.name === FILE_NAME) ownBody = o.body // 이 파일은 우리가 다시 썼다: 임시본을 견줄 때 "다른 곳에서 바뀜"으로 보지 않게
+  if (handle.name === FILE_NAME && mirrorLink()?.fp) mirrorLinkSet({ fp: [mirrorHash(o.body)] }) // 다시 열 때 다른 프로그램이 고친 것으로 보지 않게(cloud-mirror.js)
 }
 async function updFailed(err) {
   console.warn('[offidia] 업데이트 실패', err)

@@ -3070,8 +3070,6 @@ I18N.fr = {
   '지금 연 <b>{name}</b>을(를) 고르면 서버에 저장할 때 이 파일에도 함께 저장합니다.': "Choisissez <b>{name}</b>, le fichier que vous avez ouvert, et les modifications y seront enregistrées chaque fois qu'elles le sont sur le serveur.",
   '이 HTML 파일에도 함께 저장하려면 쓰기 권한을 허용하세요': "Autorisez l'accès en écriture pour enregistrer aussi dans ce fichier HTML",
   '허용…': 'Autoriser…',
-  '이 HTML 파일이 다른 곳에서 바뀌어 함께 저장을 멈췄습니다. 그 파일은 덮어쓰지 않았습니다.': "Ce fichier HTML a été modifié ailleurs, l'enregistrement y est donc suspendu. Le fichier n'a pas été écrasé.",
-  '덮어쓰기': 'Écraser',
   '이 HTML 파일에 저장하지 못해 함께 저장을 멈췄습니다: {error}': "Impossible d'enregistrer dans ce fichier HTML, l'enregistrement y est donc suspendu : {error}",
   '이 HTML 파일을 지금 화면으로 덮어쓰고 다시 함께 저장합니다': "Ce fichier HTML a été écrasé avec ce qui est affiché. L'enregistrement a repris",
   '이제 이 HTML 파일에는 저장하지 않습니다. 편집 내용은 클라우드에만 저장됩니다.': "Plus d'enregistrement dans ce fichier HTML. Les modifications sont enregistrées uniquement dans le cloud.",

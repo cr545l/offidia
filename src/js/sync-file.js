@@ -245,18 +245,38 @@ async function diskChanged(handle, file) {
   }
   const incoming = r.body ? parseDocText(r.body, r.assets) : null
   if (!incoming) { F.conflict = { kind: r.needPass ? 'locked' : 'invalid' }; showConflict(); renderStatus(); return }
+  if (dirty() && docSame(incoming, S.doc) && pluginKey(r.plugins) === pluginKey(PLG.list)) { // 다른 곳에서 바뀐 내용이 이미 화면과 같다: 물을 것이 없다
+    Object.assign(F, { shell: r.shell, stamp: stampOf(file), lastBody: r.body, lastAssets: r.assets, lastPlugins: pluginKey(r.plugins), size: file.size || 0, error: null })
+    if (encOn() && !r.enc) return // 이 문서는 잠갔는데 그곳에는 평문이 있다(doc-crypt.js): 저장된 것으로 치지 않고, 이어서 잠가 쓴다
+    Object.assign(F, { savedAt: new Date(), firstPending: 0 })
+    S.savedRev = S.rev
+    clearDraft()
+    if (mirrorRemote(handle)) mirrorCloudSaved()
+    return
+  }
   if (!dirty()) { applyDisk(incoming, r, file); toast(byKind(handle, tt('클라우드에서 바뀐 내용을 불러왔습니다'), tt('서버에서 바뀐 내용을 불러왔습니다'), tt('파일에서 바뀐 내용을 불러왔습니다'))); return }
   F.conflict = { kind: 'both' }
   showConflict()
   renderStatus()
 }
-/** 디스크의 문서를 화면에 반영. 실행 취소로 이전 상태로 돌아갈 수 있다. r: 그 파일을 읽은 것(readDocFile) */
-function applyDisk(incoming, r, file) {
+/** 화면의 문서를 다른 곳에서 읽은 문서로 바꾼다(실행 취소로 돌아갈 수 있다). 돌려주는 함수를 부르면 다시 그리고 스크롤 · 캐럿을 되돌린다 */
+function swapDoc(incoming) {
   const caret = captureCaret(), scroll = ui.scroller.scrollTop
   endRun()
   checkpoint()
   incoming.assets = { ...S.doc.assets, ...incoming.assets }
   S.doc = incoming
+  return () => {
+    closeMenu(); hideFmt()
+    if (!pageById(S.pageId)) S.pageId = S.doc.home
+    renderAll()
+    ui.scroller.scrollTop = scroll
+    if (caret) focusEditable(caret.key, caret.offset)
+  }
+}
+/** 디스크의 문서를 화면에 반영. 실행 취소로 이전 상태로 돌아갈 수 있다. r: 그 파일을 읽은 것(readDocFile) */
+function applyDisk(incoming, r, file) {
+  const done = swapDoc(incoming)
   S.rev++
   S.savedRev = S.rev
   F.shell = r.shell
@@ -269,11 +289,7 @@ function applyDisk(incoming, r, file) {
   F.error = null
   F.savedAt = new Date()
   hideBanner()
-  closeMenu(); hideFmt()
-  if (!pageById(S.pageId)) S.pageId = S.doc.home
-  renderAll()
-  ui.scroller.scrollTop = scroll
-  if (caret) focusEditable(caret.key, caret.offset)
+  done()
   clearDraft()
   p2pDocLoaded() // 기기 간 동기화 방에 들어 있으면 불러온 내용을 맞춘다(sync-p2p.js)
   mirrorSchedule() // 이 HTML 파일에도 함께 저장 중이면 불러온 내용을 쓴다(cloud-mirror.js)
@@ -355,7 +371,7 @@ function unlockConflict() {
     F.conflict = null
     await diskChanged(handle, file)
     if (F.handle !== handle) return
-    if (!F.conflict) { hideBanner(); if (dirty()) scheduleWrite() }
+    if (!F.conflict) { hideBanner(); mirrorPoll(); if (dirty()) scheduleWrite() } // 이 HTML 파일도 같은 암호를 기다리고 있었으면 이어서 푼다(cloud-mirror.js)
   }).catch((e) => { if (F.handle && !F.conflict) { F.conflict = { kind: 'locked' }; showConflict() } toast(tt('파일을 읽지 못했습니다: {error}', { error: cloudErrMsg(e) }), 5000) }).then(renderStatus)
 }
 function resolveConflict(which) {
