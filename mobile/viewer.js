@@ -1,7 +1,7 @@
 'use strict'
 
 window.offidiaMobile = (() => {
-  const { App, Filesystem, Preferences, CapacitorHttp, OffidiaCredentials, OffidiaUpdate } = window.Capacitor.Plugins
+  const { App, Filesystem, Preferences, CapacitorHttp, OffidiaCredentials, OffidiaUpdate, OffidiaReminders } = window.Capacitor.Plugins
   const storage = { directory: 'DATA', encoding: 'utf8' }
   const indexKey = 'offidia-library'
   let state = { documents: [], active: null, settings: {}, auto: true }
@@ -64,6 +64,59 @@ window.offidiaMobile = (() => {
     if (snapshot) await Filesystem.deleteFile({ ...storage, path: filePath(snapshot) }).catch(() => {})
   }
 
+  // ---- Reminder notifications (native side: OffidiaReminders.java, ReminderReceiver.java) ----
+  // The native side keeps the reminders of every library document and shows them while the app is closed.
+  // stamp: which snapshot and language a document's list was made from, so a start only reads documents that changed.
+  const remind = {
+    status: { on: true, allowed: false, canAsk: false, exact: true },
+    sent: new Map(),
+    push(record, items) {
+      const entry = { id: record.id, stamp: record.snapshot + '|' + renderer.lang, items }
+      const text = JSON.stringify(entry)
+      if (remind.sent.get(record.id) === text) return
+      remind.sent.set(record.id, text)
+      void OffidiaReminders.put(entry).catch(() => remind.sent.delete(record.id))
+    },
+    drop(id) {
+      remind.sent.delete(id)
+      void OffidiaReminders.put({ id }).catch(() => {})
+    },
+    // The open document: also edits that are not in a snapshot yet, and confirmed reminders
+    live() {
+      const record = active()
+      if (record?.snapshot && record.docId === renderer.docId()) remind.push(record, renderer.reminders())
+    },
+    async refresh(ask) {
+      remind.status = await (ask ? ask() : OffidiaReminders.status())
+      renderer.repaintSettings()
+    },
+    async start() {
+      await OffidiaReminders.setChannelName({ name: renderer.tt('날짜 알림') })
+      await remind.refresh()
+      const { stamps } = await OffidiaReminders.known()
+      for (const id of Object.keys(stamps)) if (!state.documents.some(doc => doc.id === id)) remind.drop(id)
+      remind.live()
+      for (const { id } of state.documents) {
+        const record = state.documents.find(doc => doc.id === id)
+        if (!record || remind.sent.has(id) || stamps[id] === record.snapshot + '|' + renderer.lang) continue
+        try {
+          const doc = await read(record)
+          if (state.documents.some(entry => entry.id === id && entry.snapshot === record.snapshot)) remind.push(record, renderer.reminders(doc))
+        } catch { /* replaced or deleted meanwhile, or unreadable: opening it reports the error */ }
+      }
+    },
+    async open({ doc, page, block }) {
+      const record = state.documents.find(entry => entry.id === doc)
+      if (!record) return
+      if (state.active !== doc || renderer.docId() !== record.docId) {
+        await window.offidiaMobile.finishSave()
+        await showDocument(doc)
+        if (state.active !== doc) return
+      }
+      renderer.gotoReminder({ pageId: page, blockId: block })
+    },
+  }
+
   // plugins: the document's plugin blocks when they came with it (an HTML file); leave out to keep the stored ones
   async function save(record, doc, select = false, render = true, plugins) {
     if (plugins) await writePlugins(record.id, plugins)
@@ -77,6 +130,7 @@ window.offidiaMobile = (() => {
       throw error
     }
     await discard(record.snapshot)
+    remind.push(next, renderer.reminders(doc))
     if (render && state.active === next.id) renderer.open(doc, next.page, !select, plugins || await readPlugins(next))
   }
 
@@ -274,6 +328,7 @@ window.offidiaMobile = (() => {
       })
       await discard(current.snapshot)
       await writePlugins(id, [])
+      remind.drop(id)
       if (!state.active) renderer.open(renderer.demo, null, false, [])
     })
   }
@@ -290,6 +345,23 @@ window.offidiaMobile = (() => {
         await window.offidiaMobile.finishSave()
         return (await OffidiaUpdate.start()).result
       },
+    },
+    // Reminder notifications for src/js/mention-date.js and the settings
+    reminders: {
+      status: () => remind.status,
+      changed: remind.live,
+      // The first time a reminder is set in the app: Android's permission question
+      ask() {
+        if (remind.status.on && remind.status.canAsk) void remind.refresh(() => OffidiaReminders.request()).catch(showError)
+      },
+      async setOn(on) {
+        try {
+          await remind.refresh(() => OffidiaReminders.setOn({ on }))
+          if (on && !remind.status.allowed) await remind.refresh(() => OffidiaReminders.request())
+          if (on && !remind.status.allowed) await OffidiaReminders.openSettings({}) // refused before: only the system settings can allow it
+        } catch (error) { showError(error) }
+      },
+      openSettings: (page) => OffidiaReminders.openSettings({ page }).catch(showError),
     },
     storageStatus: () => active()?.pending ? 'pending' : 'saved',
     async enterEdit() {
@@ -386,10 +458,16 @@ window.offidiaMobile = (() => {
       const autoSync = () => {
         if (state.auto && !pendingRefresh && state.documents.some(doc => doc.url)) void refresh().catch(showError)
       }
-      await App.addListener('appStateChange', ({ isActive }) => { if (isActive) autoSync() })
+      await App.addListener('appStateChange', ({ isActive }) => {
+        if (!isActive) return
+        autoSync()
+        void remind.refresh().catch(() => {}) // may have changed in the system settings
+      })
       window.addEventListener('online', autoSync)
       setInterval(() => { if (!document.hidden && navigator.onLine) autoSync() }, 30000)
       autoSync()
+      await OffidiaReminders.addListener('open', target => { void remind.open(target).catch(showError) })
+      void remind.start().catch(showError)
     }
   }
 })()

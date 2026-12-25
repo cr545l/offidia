@@ -184,7 +184,7 @@ function openDateChipPop(chip) {
       grid,
       h('label', { class: 'row' }, ck, ' ' + tt('시간 포함'), ti),
       h('label', { class: 'row' }, h('span', { class: 'lb' }, ico(tt('🔔 알림'))),
-        popSel([['', tt('없음')], ...(time ? REMIND_TIME : REMIND_DAY)], rm || '', (v) => apply(cur() || iso, v || null))),
+        popSel([['', tt('없음')], ...(time ? REMIND_TIME : REMIND_DAY)], rm || '', (v) => { apply(cur() || iso, v || null); if (v) window.offidiaMobile?.reminders?.ask() })),
       rm && canNotify ? popBtn(tt('브라우저 알림도 받기…'), () => { Promise.resolve(Notification.requestPermission()).then(() => { rebuildPop(); checkReminders() }, () => {}) }, 'wide') : null,
       h('div', { class: 'acts' },
         popBtn(tt('오늘로'), () => { view = null; apply(withTime(today), rm) }),
@@ -203,12 +203,12 @@ function openDateChipPop(chip) {
 
 // 알림: 문서의 모든 날짜 칩을 훑어 기한이 된 것을 앱 안 배너 · 사이드바(🔔 알림, 페이지 옆 점) · (권한이 있으면) 브라우저 알림으로 알린다.
 const RM = { all: [], due: [], sig: '', timer: 0, tick: 0 }
-const remindSeenKey = () => 'offidia:remind-seen:' + S.doc.docId
+const remindSeenKey = (doc = S.doc) => 'offidia:remind-seen:' + doc.docId
 /** [{ key, pageId, blockId, iso, rm, at, text }] — 시간순 */
-function collectReminders() {
+function collectReminders(doc = S.doc) {
   const out = [], dup = new Set() // 동기화 블록의 사본처럼 같은 글·같은 날짜는 한 번만
-  const tplEd = tplEditIds()
-  for (const p of S.doc.pages) if (!p.tpl && !tplEd.has(p.id)) for (const b of p.blocks || []) for (const html of blockHtmls(b)) { // 글 · 캡션 · 표의 칸
+  const tplEd = doc === S.doc ? tplEditIds() : new Set(doc.pages.filter((p) => p.tplEdit).map((p) => p.id))
+  for (const p of doc.pages) if (!p.tpl && !tplEd.has(p.id)) for (const b of p.blocks || []) for (const html of blockHtmls(b)) { // 글 · 캡션 · 표의 칸
     if (typeof html !== 'string' || !html.includes('data-remind')) continue
     const d = INERT.createElement('div')
     d.innerHTML = html
@@ -222,6 +222,16 @@ function collectReminders() {
     }
   }
   return out.sort((a, b) => a.at - b.at)
+}
+/** Android 앱의 알림(mobile/viewer.js → OffidiaReminders.java)에 건넬 목록: 확인한 것과 30일 넘게 지난 것은 뺀다.
+ *  when · before: 기준 시각(기기의 벽시계)과 몇 분 앞서 알릴지 — 시간대가 바뀌면 기기가 다시 계산한다. 날짜 이름(오늘 · 내일)은 울리는 날 기준 */
+function remindList(doc = S.doc) {
+  const now = Date.now(), seen = lsGet(remindSeenKey(doc), {}) || {}
+  const titles = new Map(doc.pages.map((p) => [p.id, p.title]))
+  return collectReminders(doc).filter((r) => seen[r.key] !== 'a' && now - r.at < 30 * 864e5).map((r) => ({
+    key: r.key, page: r.pageId, block: r.blockId, when: r.iso.includes('T') ? r.iso : r.iso + 'T09:00', before: REMIND_MIN[r.rm],
+    title: `🔔 ${dateLabel(r.iso, new Date(r.at))} · ` + (titles.get(r.pageId) || tt('제목 없음')), text: r.text,
+  }))
 }
 /** 기한이 된 알림을 다시 계산하고 화면(배너 · 사이드바 · 칩 색)에 반영한다. 확인한 알림과 30일 넘게 지난 알림은 빼 둔다. */
 function checkReminders() {
@@ -243,6 +253,7 @@ function checkReminders() {
   const alive = new Set(RM.all.map((r) => r.key))
   for (const k of Object.keys(seen)) if (!alive.has(k)) { delete seen[k]; changed = true }
   if (changed) lsSet(remindSeenKey(), Object.keys(seen).length ? seen : null)
+  window.offidiaMobile?.reminders?.changed()
   const sig = RM.due.map((r) => r.key).join(',') + '#' + RM.all.length + '#' + RM.all.filter((r) => r.at > now).length + '#' + ymd(new Date())
   if (ui.page) decorateDates(ui.page)
   if (sig === RM.sig) return

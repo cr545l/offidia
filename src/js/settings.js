@@ -94,6 +94,7 @@ function stPrefs(repaint) {
       { key: 'font-mono', name: tt('코드 글꼴'), desc: tt('코드 블록 · 인라인 코드 · 고정폭 페이지의 글꼴입니다.'), kw: 'font monospace code', ctl: stFontIn('mono', tt('코드 글꼴')) },
     ] },
     { name: tt('구성원'), rows: [stMeRow(repaint)] }, // 나: 이 브라우저에서 지금 문서의 어느 구성원인지(people-me.js)
+    window.offidiaMobile?.reminders && { name: tt('알림', null, 'settings'), rows: stReminders() },
     !window.offidiaMobile && { name: tt('저장', null, 'settings'), rows: [ // Android 앱은 저장을 앱이 맡아 임시본을 묻지 않는다
       { key: 'draft-auto', name: tt('변경 자동 복구'), kw: 'automatically restore unsaved changes draft recovery indexeddb',
         desc: tt('파일에 저장되지 않고 이 브라우저에 남은 변경을, 문서를 열 때 묻지 않고 복구합니다. 그 사이 파일이 바뀌었거나 클라우드에 이어 둔 문서이거나 더 오래된 변경이 따로 남아 있으면 그때는 묻습니다.'),
@@ -104,6 +105,21 @@ function stPrefs(repaint) {
         desc: tt('켜면 온라인일 때 cdn.jsdelivr.net에서 mermaid를 불러와 모든 문법을 그립니다. 다이어그램 내용은 밖으로 보내지 않습니다. 끄면 내장 렌더러(flowchart · sequence)만 씁니다.'),
         ctl: stSwitch(mmdCdnOn(), (on) => { lsSet(MMD_CDN_KEY, on ? true : null); renderAll() }, { label: tt('Mermaid 온라인 렌더러') }) },
     ] },
+  ].filter(Boolean)
+}
+/** Android 앱의 날짜 알림(mobile/viewer.js의 reminders). 상태가 바뀌면 앱이 이 창을 다시 그린다 */
+function stReminders() {
+  const R = window.offidiaMobile.reminders, s = R.status(), on = s.on && s.allowed
+  return [
+    { key: 'remind', name: tt('날짜 알림'), kw: 'reminder notification android',
+      desc: s.on && !s.allowed ? tt('Android가 offidia의 알림을 막고 있습니다. 켜면 권한을 묻거나 시스템 설정을 엽니다.')
+        : tt('날짜에 건 알림을 앱이 닫혀 있어도 이 기기의 알림으로 받습니다. 기기에 있는 모든 문서에 적용되고, 서버를 쓰지 않습니다.'),
+      ctl: stSwitch(on, (v) => { void R.setOn(v) }, { label: tt('날짜 알림') }) },
+    on && !s.exact && { key: 'remind-exact', name: tt('제시간에 알리기'), kw: 'exact alarm reminder',
+      desc: tt('지금은 배터리를 아끼려고 조금 늦게 울릴 수 있습니다. 시스템 설정에서 “알람 및 리마인더”를 허용하면 정해진 시각에 울립니다.'),
+      ctl: stBtn(tt('허용…'), () => { void R.openSettings('exact') }) },
+    { key: 'remind-system', name: tt('시스템 알림 설정'), desc: tt('소리 · 진동 · 잠금 화면 표시는 Android 설정에서 고릅니다.'), kw: 'notification sound vibration',
+      ctl: stBtn(tt('열기'), () => { void R.openSettings() }) },
   ].filter(Boolean)
 }
 /** AI: 쓸 프로바이더를 고르고, 프로바이더마다 키 · 모델을 바로 넣는다. 칸은 창이 떠 있는 동안 그대로 두어(다시 그려도) 넣던 값 · 확인 결과가 남는다.
