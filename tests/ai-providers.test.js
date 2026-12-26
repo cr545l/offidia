@@ -54,7 +54,7 @@ const LS = 'offidia:ai-providers'
   ok((await n('.modal')) === 1 && (await n('.modal.ai-modal')) === 0, 'inline: no separate dialog')
   eq('inline: provider sections (cloud three + local)', await page.evaluate(() => [...document.querySelectorAll('.ai-prov')].map((e) => e.dataset.provider)), ['openai', 'openrouter', 'anthropic', 'local'])
   eq('inline: rows', await page.evaluate(() => [...document.querySelectorAll('.st-main .st-row')].map((r) => r.dataset.key)),
-    ['ai', 'ai-openai-key', 'ai-openai-model', 'ai-openrouter-key', 'ai-openrouter-model', 'ai-anthropic-key', 'ai-anthropic-model', 'ai-local-base', 'ai-local-key', 'ai-local-model'])
+    ['ai', 'ai-openai-key', 'ai-openai-model', 'ai-openrouter-key', 'ai-openrouter-model', 'ai-anthropic-key', 'ai-anthropic-model', 'ai-local-base', 'ai-local-key', 'ai-local-model', 'stt', 'stt-model', 'stt-lang', 'stt-keep', 'stt-left'])
   eq('inline: default provider choices', await page.evaluate(() => [...document.querySelectorAll('.st-row[data-key="ai"] select.ai-active option')].map((o) => o.value)), ['openai', 'openrouter', 'anthropic', 'local'])
   eq('inline: key inputs are password fields', await page.evaluate(() => [...document.querySelectorAll('.ai-key')].map((e) => e.type)), ['password', 'password', 'password', 'password'])
   ok(await page.evaluate(() => [...document.querySelectorAll('.ai-verify')].every((b) => b.disabled)), 'inline: verify is disabled without a key')

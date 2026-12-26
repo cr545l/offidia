@@ -14,7 +14,7 @@ function stPages(repaint, st) {
   return [
     { group: tt('이 브라우저') },
     { id: 'prefs', icon: 'settings', name: tt('환경설정'), sub: tt('이 브라우저에서 offidia가 보이고 움직이는 방식입니다. 이 브라우저에만 저장되고 HTML 파일에는 들어가지 않습니다.'), secs: stPrefs(repaint) },
-    { id: 'ai', icon: 'sparkles', name: 'AI', sub: tt('AI 채팅(Ctrl+J)이 쓸 프로바이더와 모델입니다. 키는 이 브라우저에만 저장됩니다.'), secs: stAi(st),
+    { id: 'ai', icon: 'sparkles', name: 'AI', sub: tt('AI 채팅(Ctrl+J)이 쓸 프로바이더와 모델입니다. 키는 이 브라우저에만 저장됩니다.'), secs: stAi(st, repaint),
       foot: tt('키는 이 브라우저에만 저장되고 HTML 파일 · 내보내기 · 사본에는 들어가지 않습니다. 로컬 파일로 열면 같은 브라우저로 연 다른 HTML 파일도 이 저장소를 함께 쓰므로, 공용 컴퓨터에서는 다 쓴 뒤 키를 지우세요.') },
     { id: 'mcp', icon: 'globe', name: 'MCP', sub: tt('MCP 서버의 도구를 AI 채팅에 더합니다. 주소와 토큰은 이 브라우저에만 저장되고 HTML 파일 · 내보내기 · 사본에는 들어가지 않습니다. 브라우저가 서버를 직접 부르므로 서버가 이 페이지의 출처를 CORS로 허용해야 하며, AI가 보낸 인자는 그 서버로 전달됩니다.'),
       secs: stMcp(repaint, st) },
@@ -103,7 +103,7 @@ function stPrefs(repaint) {
 }
 /** AI: 쓸 프로바이더를 고르고, 프로바이더마다 키 · 모델을 바로 넣는다. 칸은 창이 떠 있는 동안 그대로 두어(다시 그려도) 넣던 값 · 확인 결과가 남는다.
  *  고치면 곧바로 저장한다(aiSettingsPanel) */
-function stAi(st) {
+function stAi(st, repaint) {
   const ai = st.ai || (st.ai = aiSettingsPanel())
   queueMicrotask(() => { if (ai.rows.some((r) => r.parts.cap.isConnected)) ai.wake() }) // 처음 보일 때 한 번: 받아 둔 모델 목록이 오래되었으면 다시 받는다
   const active = stSelect(ai.active(), AI_IDS.map((id) => [id, AI_PROVIDERS[id].name]), (v) => ai.setActive(v), { label: tt('기본 프로바이더') })
@@ -121,6 +121,7 @@ function stAi(st) {
         { key: `ai-${r.id}-model`, name: tt('기본 모델'), desc: x.cap, kw: kw + ' model', ctl: x.model },
       ].filter(Boolean) }
     }),
+    sttSection(repaint), // 회의록 블록이 쓸 음성 인식(stt.js)
   ]
 }
 /** MCP: 서버마다 구획 하나(이름 · 주소 · 토큰 · 도구), 머리 오른쪽은 사용 스위치 · 삭제. 칸은 창 상태 st.mcp에 두어 다시 그려도 남고,

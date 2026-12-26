@@ -221,6 +221,16 @@ Addresses and tokens stay in the browser and are never written into the file.
 
 ![Asking the AI chat to summarize Weekly Sync and move its action items to Launch Plan: it reads both pages, asks before adding a summary callout and three rows, and the new tasks appear in the Launch Plan table](docs/media/ai-chat.gif)
 
+### Meeting notes from a recording
+
+Type `/meeting` to add a meeting notes block, then record with the microphone or upload an audio file. The audio is
+transcribed while you record; when you stop, your AI provider writes a summary with decisions and action items as
+ordinary blocks, using the notes you typed under the block. Transcription uses your OpenAI key, a Groq key or your own
+server with an OpenAI-compatible `/audio/transcriptions` endpoint (Settings › **AI** › **Speech recognition**).
+Recordings stay in your browser until they are transcribed, so a closed tab or a failed request can be resumed from
+the block. Only the microphone is recorded: other people in a video call are heard only through your speakers.
+Speakers are not told apart, and recording is not available in the Android app yet (uploading a file is).
+
 ### Let other tools edit the file
 
 Because the document is JSON inside the file, anything that can write a file can update your notes.
