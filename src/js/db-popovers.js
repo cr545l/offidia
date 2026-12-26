@@ -1025,12 +1025,23 @@ function openViewSettings(dbId, viewId, anchor, initialSection = '') {
     }
     const props = orderedProps(dbp, view).filter((p) => p.type !== 'title')
     if (edit && section === 'visibility') {
-      for (const p of props) {
-        const ck = h('input', { type: 'checkbox' })
-        ck.checked = !view.hidden.includes(p.id)
-        ck.addEventListener('change', () => popCommit(() => { const v = viewOf(dbId, viewId); v.hidden = v.hidden.filter((x) => x !== p.id); if (!ck.checked) v.hidden.push(p.id) }))
-        box.append(propOrderRow(h('label', { class: 'row ptog' }, ck, h('span', { class: 'pi' }, typeIcon(p.type)), p.name), dbId, viewId, p.id))
+      // 노션처럼 보이는 속성과 숨긴 속성을 나누고, 머리마다 한 번에 바꾸는 단추를 둔다. 제목은 늘 보이므로 목록에 없다
+      const part = (list, shown) => {
+        if (!list.length) return
+        box.append(h('div', { class: 'sec pvis-head' }, h('span', null, shown ? tt('표시된 속성') : tt('숨긴 속성')),
+          h('button', { class: 'pvis-all', type: 'button', dataset: { all: shown ? 'hide' : 'show' }, onmousedown: (e) => e.preventDefault(),
+            onclick: () => popCommit(() => { viewOf(dbId, viewId).hidden = shown ? dbPageOf(dbId).db.props.filter((p) => p.type !== 'title').map((p) => p.id) : [] }) },
+          shown ? tt('모두 숨기기') : tt('모두 표시'))))
+        for (const p of list) box.append(visRow(p, shown))
       }
+      const visRow = (p, shown) => {
+        const ck = h('input', { type: 'checkbox' })
+        ck.checked = shown
+        ck.addEventListener('change', () => popCommit(() => { const v = viewOf(dbId, viewId); v.hidden = v.hidden.filter((x) => x !== p.id); if (!ck.checked) v.hidden.push(p.id) }))
+        return propOrderRow(h('label', { class: 'row ptog' }, ck, h('span', { class: 'pi' }, typeIcon(p.type)), p.name), dbId, viewId, p.id, shown)
+      }
+      part(props.filter((p) => !view.hidden.includes(p.id)), true)
+      part(props.filter((p) => view.hidden.includes(p.id)), false)
       return box
     }
     if (edit && section === 'properties') {
