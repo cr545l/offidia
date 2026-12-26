@@ -57,30 +57,34 @@ function mirrorLinkSet(patch) {
   const n = { ...l }
   for (const [k, v] of Object.entries(patch)) { if (v) n[k] = v; else delete n[k] }
   if (JSON.stringify(n) === JSON.stringify(l)) return
-  lsSet(mirrorLinkKey(), n)
-  if (MIRROR.carried && MIRROR.carried.startsWith(mirrorLinkPrefix())) lsSet(MIRROR.carried, n)
+  linkWrite(mirrorLinkKey(), n)
+  if (MIRROR.carried && MIRROR.carried.startsWith(mirrorLinkPrefix())) linkWrite(MIRROR.carried, n)
 }
 // ---- 이 파일의 지문(fp): 앱을 닫아 둔 동안 다른 프로그램이 고쳤는지 가린다 ----
 const mirrorHash = (body) => cyrb53(normBlock(body)).toString(36)
-const mirrorBoot = {} // 부팅 때 이 파일이 지문과 달랐던 기록(cloud-link · dav-link의 앞머리 → 그때의 fp)
+const mirrorBoot = {} // 부팅 때 이 파일이 지문과 달랐던 기록(cloud-link · dav-link의 앞머리 → { fp 그때의 지문, borrowed 이 파일의 기록이 아니었다 })
 /** 부팅: 이 파일의 문서가 마지막으로 쓴 것과 다른지 본다. 지금 해 두어야 한다: 나중에는 같은 파일을 연 다른 창이 fp를 바꿀 수 있다 */
 function mirrorBootMark() {
   const own = mirrorHash(encBootPlain ?? BOOT_BLOCK)
   for (const pre of ['offidia:cloud-link:', 'offidia:dav-link:']) {
-    const l = lsGet(pre + cloudHome, null)
-    if (isObj(l) && Array.isArray(l.fp) && !l.fp.includes(own)) mirrorBoot[pre] = JSON.stringify(l.fp)
+    const k = pre + cloudHome, l = linkRead(k)
+    if (isObj(l) && Array.isArray(l.fp) && !l.fp.includes(own)) mirrorBoot[pre] = { fp: JSON.stringify(l.fp), borrowed: linkBorrowed(k) }
   }
 }
+/** 부팅 때 달랐던 것을 아직 맞추지 않았다. 이 파일의 기록이 없는 동안에는 같은 docId의 다른 파일이 마지막 기록의 fp를 바꿔도 이 파일과는 상관없다 */
+const mirrorBootOpen = (pre, l) => !!mirrorBoot[pre] && (linkBorrowed(pre + cloudHome) || mirrorBoot[pre].fp === JSON.stringify(l.fp))
 /** 앱을 닫아 둔 동안 다른 프로그램이 이 파일을 고쳤고 아직 클라우드와 맞추지 않았다(아직 잇기 전 — 임시본을 물을 때, browser-draft.js) */
-const mirrorBootEdited = () => mirrorAvailable() && Object.entries(mirrorBoot).some(([pre, fp]) => { const l = lsGet(pre + cloudHome, null); return !!(l && l.mirror) && JSON.stringify(l.fp) === fp })
+const mirrorBootEdited = () => mirrorAvailable() && Object.keys(mirrorBoot).some((pre) => { const l = linkRead(pre + cloudHome); return !!(l && l.mirror) && mirrorBootOpen(pre, l) })
 /** adopt: 앱을 닫아 둔 동안 다른 프로그램이 이 파일을 고쳤고 아직 맞추지 않았다. 그동안 fp가 바뀌었으면(이 창 · 다른 창이 맞췄다) 아니다 */
 function mirrorFileEdited(hd) {
   if (!mirrorRemote(hd) || !mirrorAvailable()) return false
   const l = mirrorLink(hd)
-  return !!(l && l.mirror && l.fp && (!hd.cloud || (l.p === hd.cloud && l.id === hd.ref.id)) && mirrorBoot[mirrorLinkPrefix(hd)] === JSON.stringify(l.fp))
+  return !!(l && l.mirror && l.fp && (!hd.cloud || (l.p === hd.cloud && l.id === hd.ref.id)) && mirrorBootOpen(mirrorLinkPrefix(hd), l))
 }
 /** 이 문서 블록이 이 파일에 마지막으로 쓴 것과 같은가(클라우드가 그 뒤로 바뀌지 않았는지) */
 const mirrorKnows = (hd, body) => !!mirrorLink(hd)?.fp?.includes(mirrorHash(body))
+/** 지문이 다른 HTML 파일의 기록에서 온 것이었다(사본 · 이름을 바꾼 파일): 이 파일이 새 내용인지 옛 사본인지 알 수 없으니 묻지 않고 올리지는 않는다 */
+const mirrorBootBorrowed = (hd) => !!mirrorBoot[mirrorLinkPrefix(hd)]?.borrowed
 /** adopt가 고친 이 파일과 클라우드를 맞췄다: 지금 이 파일의 문서를 아는 것으로 적는다. up: 이 파일의 내용을 올리기로 했다(올릴 때까지 앞서 있다) */
 function mirrorFileSettled(up) { mirrorLinkSet({ fp: [mirrorHash(encBootPlain ?? BOOT_BLOCK)], ...(up ? { ahead: true } : null) }) }
 
@@ -110,15 +114,15 @@ function mirrorCarry(doc) {
   const l = mirrorLink()
   if (!l) return
   const k = mirrorLinkKey(doc.docId)
-  if (JSON.stringify(lsGet(k, null)) !== JSON.stringify(l)) lsSet(k, l)
+  if (JSON.stringify(linkRead(k)) !== JSON.stringify(l)) linkWrite(k, l)
   if (MIRROR.carried !== k) {
-    if (MIRROR.carried) lsSet(MIRROR.carried, null) // 그사이 또 다른 문서를 불러왔다: 앞서 남긴 자리는 걷는다
+    if (MIRROR.carried) linkWrite(MIRROR.carried, null) // 그사이 또 다른 문서를 불러왔다: 앞서 남긴 자리는 걷는다
     MIRROR.carried = k
     void mirrorPersist(MIRROR.handle, doc.docId)
   }
 }
 /** 클라우드 연결을 잊는다(cloudForget): 다른 docId로 남겨 둔 자리도 걷는다 */
-function mirrorForgetCarried() { if (MIRROR.carried) { lsSet(MIRROR.carried, null); MIRROR.carried = '' } }
+function mirrorForgetCarried() { if (MIRROR.carried) { linkWrite(MIRROR.carried, null); MIRROR.carried = '' } }
 
 // ---- 켜기 · 다시 켜기 · 끄기 ----------------------------------------------------------
 /**

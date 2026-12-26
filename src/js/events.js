@@ -56,7 +56,7 @@ function bindEvents() {
     if (mod && (k === 'p' || (k === 'k' && !e.defaultPrevented))) { e.preventDefault(); openSearch(); return }
     if (mod && e.key === '\\') { e.preventDefault(); toggleSidebar(); return }
     if (globalShortcut(e)) return
-    if (S.mode === 'edit' && mod && (k === 'z' || k === 'y') && e.target.tagName !== 'INPUT') {
+    if (S.mode === 'edit' && mod && (k === 'z' || k === 'y') && (e.target.tagName !== 'INPUT' || e.target.dataset.appUndo)) { // appUndo: 아직 아무것도 치지 않은 검색 칸(보기 설정)
       e.preventDefault()
       if (k === 'y' || e.shiftKey) redo(); else undo()
       return

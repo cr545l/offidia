@@ -81,7 +81,7 @@ async function adopt(handle, interactive, trusted = false, own = false) {
   if (disk && !docSame(disk, S.doc)) {
     // mine: 화면에 이 파일(클라우드)에 없는 변경이 있다. 이 HTML 파일에만 쓰고 클라우드에는 아직 올리지 못한 변경(cloudLocalAhead)도,
     // 앱을 닫아 둔 동안 다른 프로그램(편집기, AI 에이전트)이 이 HTML 파일을 고친 것(edited)도 그렇다. 이때 클라우드가 이 파일에 마지막으로 쓴 그대로면 묻지 않고 올린다
-    const sameDoc = disk.docId === S.doc.docId, mine = dirty() || cloudLocalAhead(handle) || edited, known = isOwnBlock(block) || (edited && mirrorKnows(handle, block))
+    const sameDoc = disk.docId === S.doc.docId, mine = dirty() || cloudLocalAhead(handle) || edited, known = isOwnBlock(block) || (edited && !mirrorBootBorrowed(handle) && mirrorKnows(handle, block))
     if (sameDoc && known && mine) { action = 'overwrite'; how = 'mine' }
     else if ((sameDoc || trusted) && !mine && (trusted || own || !interactive)) { action = 'load'; how = 'sync' }
     else if (!interactive) return false

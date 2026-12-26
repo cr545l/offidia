@@ -72,11 +72,12 @@ function placePopup(el, rect) {
   moOrigin(el, rect) // 연 자리에서 펼쳐지게
   popOpened(el, rect)
 }
-/** 여는 단추를 다시 눌러 닫은 것이면 null(메뉴를 열지 않는다) */
-function openMenu(rect, items, { onClose, keyboard = false, cls = '', minWidth = 0 } = {}) {
+/** 여는 단추를 다시 눌러 닫은 것이면 null(메뉴를 열지 않는다). head: 목록 위에 붙어 있는 칸(검색) — 다시 채워도 남는다 */
+function openMenu(rect, items, { onClose, keyboard = false, cls = '', minWidth = 0, head = null } = {}) {
   if (popRepress(rect)) { closeMenu(); return null }
   closeMenu()
-  menu = { el: h('div', { class: 'menu' + (cls ? ' ' + cls : ''), role: 'menu' }), items: [], active: 0, onClose, keyboard }
+  menu = { el: h('div', { class: 'menu' + (cls ? ' ' + cls : ''), role: 'menu' }), items: [], active: 0, onClose, keyboard, head }
+  if (head) { menu.el.classList.add('has-head'); menu.el.append(head) }
   if (minWidth) menu.el.style.minWidth = Math.round(minWidth) + 'px'
   fillMenu(items)
   placePopup(menu.el, rect)
@@ -85,7 +86,7 @@ function openMenu(rect, items, { onClose, keyboard = false, cls = '', minWidth =
 function fillMenu(items) {
   const m = menu
   if (m.items.length) m.el.classList.remove('mo-in') // 걸러 다시 채우면 차례 등장 없이 바로
-  m.el.textContent = ''
+  while (m.el.lastChild && m.el.lastChild !== m.head) m.el.lastChild.remove() // 검색 칸은 떼지 않는다(포커스 · 한글 조합이 끊기지 않게)
   m.items = []
   for (const it of items) {
     if (it.section) { m.el.append(h('div', { class: 'sec' }, it.section)); continue }

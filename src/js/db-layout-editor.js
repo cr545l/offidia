@@ -297,7 +297,7 @@ function laySelect(key, box) {
 }
 /** 검색 칸(목록만 다시 그린다 — 한글 조합이 끊기지 않게) */
 function laySearch(paint, placeholder = tt('속성 검색…')) {
-  const q = h('input', { type: 'text', class: 'lay-q', placeholder, spellcheck: 'false' })
+  const q = h('input', { type: 'text', class: 'lay-q', placeholder, 'aria-label': placeholder, autocomplete: 'off', spellcheck: 'false' })
   q.addEventListener('input', () => paint(q.value.trim().toLowerCase()))
   return q
 }

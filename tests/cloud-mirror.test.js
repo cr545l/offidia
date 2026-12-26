@@ -158,7 +158,7 @@ const { sleep, until, docBlock, fakeDropbox, FAKE_PICKER } = require('./lib/mirr
   ok(await until(async () => (await ls(linkKey)).ahead === undefined, 3000), 'reopen: no longer ahead once the cloud has it')
 
   // ---- 저절로 다시 잇기: 권한은 알림의 [허용…]에서 ----
-  await page.evaluate((k) => { const l = JSON.parse(localStorage.getItem(k)); l.auto = true; localStorage.setItem(k, JSON.stringify(l)) }, linkKey)
+  await ev('cloudSetAuto(true)')
   await reload()
   ok(await until(async () => (await status()).cloud === 'dropbox', 10000), 'auto: reconnects to Dropbox without asking')
   ok(await until(async () => /쓰기 권한을 허용하세요/.test(await toastText()), 3000), 'auto: toast asks to allow writing to this file', await toastText())

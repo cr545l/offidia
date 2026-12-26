@@ -190,7 +190,7 @@ function filterListEl(dbId, viewId, path) {
     }
     const p = propById(dbp, n.prop)
     if (!p) { el.append(h('div', { class: 'fnode' }, lead, h('div', { class: 'fcond faint' }, tt('(없는 속성)')), del)); return }
-    const propSel = popSel(dbp.db.props.map((x) => [x.id, x.name, DB_TYPES[x.type].icon]), n.prop, (pid) => popCommit(() => {
+    const propSel = popPropSel(dbp.db.props.map((x) => [x.id, x.name, DB_TYPES[x.type].icon]), n.prop, (pid) => popCommit(() => {
       const np = propById(dbPageOf(dbId), pid)
       filterList(V(), path)[i] = { prop: pid, op: FILTER_OPS[opKind(np)][0][0], value: '' }
     }))
