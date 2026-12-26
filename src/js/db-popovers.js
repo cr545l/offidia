@@ -535,7 +535,7 @@ function openPropMenu(dbId, propId, anchor, viewId) {
         popBtn(tt('↓ 내림차순 정렬'), () => { closePop(); dbCommit(() => { const v = viewOf(dbId, viewId); v.sorts = [{ prop: propId, desc: true }] }) }),
         popBtn(tt('⏷ 이 속성으로 필터'), () => {
           closePop()
-          dbCommit(() => { const v = viewOf(dbId, viewId), x = P(); v.filters.push({ prop: propId, op: FILTER_OPS[opKind(x)][0][0], value: '' }) })
+          dbCommit(() => { const v = viewOf(dbId, viewId), x = P(); v.filters.push(newFilterCond(x)) })
           const btn = document.querySelector(`${dbRootSel(dbId, viewId)} .db-filter`)
           if (btn) openFilterPop(dbId, viewId, btn)
         }))

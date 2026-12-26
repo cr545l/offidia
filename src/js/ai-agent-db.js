@@ -79,7 +79,7 @@ function aiFilterInfo(dbp, list) {
     const p = propById(dbp, n.prop)
     let value = n.value
     if (p && OPTION_TYPES.has(p.type) && value) value = str(value).startsWith('g:') ? str(value).slice(2) : (optOf(p, value) || {}).name || value
-    return { property: p ? p.name : n.prop, operator: n.op, ...(value !== '' && value != null ? { value } : null) }
+    return { property: p ? p.name : n.prop, operator: n.op, ...datePartOf(n), ...(value !== '' && value != null ? { value } : null) }
   })
 }
 // 보기의 세부 설정(앱이 저장하는 모양 그대로): 열 너비 · 열 순서 · 계산 · 그룹 방식 · 하위 그룹 · 페이지 열기 방식 · 카드 · 차트 · 폼 · 타임라인 · 불러오기 제한 …
@@ -342,7 +342,7 @@ const AI_PROP_PARAMS = {
   button_action: { type: 'object', description: 'For button. Simple: {"kind": "set", "sets": [{"property": "Status", "value": "Done"}]} (changes the clicked row), {"kind": "open"} (opens the row) or {"kind": "url", "url": "https://…/{{Property}}"}. '
     + 'Several steps, run in order: {"steps": [step…]}. Steps: {"type": "edit", "target"?, "sets"} changes pages; {"type": "add", "database_id", "sets"} adds a page to a database; '
     + '{"type": "open", "target", "page_id"?, "url"?, "open_as"?: "side"|"center"|"full"}; {"type": "confirm", "message", "ok_text"?, "cancel_text"?} asks the user first (cancel stops the rest); {"type": "icon", "target"?, "icon"} sets the page icon (emoji, "" clears). '
-    + 'target: "this" (the clicked row, default), "created" + "step": N (the page added by step N, 1-based), "related" + "relation": a relation property of this database, "database" + "database_id" + "where"?: [{"property", "op", "value"}] + "match"?: "all"|"any" (pages of a database; ops as in filters); open also takes "page" + "page_id" and "url" + "url". '
+    + 'target: "this" (the clicked row, default), "created" + "step": N (the page added by step N, 1-based), "related" + "relation": a relation property of this database, "database" + "database_id" + "where"?: [{"property", "op", "value", "part"?}] + "match"?: "all"|"any" (pages of a database; ops as in filters); open also takes "page" + "page_id" and "url" + "url". '
     + 'sets items: {"property", "value"?, "mode"?: "add"|"remove"|"toggle" (multi-select, person, relation), "source"?: "today"|"now"|"clear"|"this_page" (relation to the clicked row)|"created" + "step"|"copy" + "from_property" (a property of the clicked row)|"formula" + "formula" (computed on the clicked row)}. '
     + 'value: option names (array for multi-select), people names, related page titles or ids, checkbox true|false|toggle, date YYYY-MM-DD|today|now|clear, number N|+N|-N, text with {{Property}}.' },
 }
@@ -412,7 +412,7 @@ function aiButtonInfo(dbp, p) {
   const target = (s) => {
     if (s.target === 'made') return { target: 'created', step: btnStepNo(steps, s.from) }
     if (s.target === 'rel') return { target: 'related', relation: (propById(dbp, s.rel) || {}).name || s.rel }
-    if (s.target === 'db') { const d = dbPageOf(s.db); return { target: 'database', database_id: s.db, ...(d ? { database: titleOf(d) } : null), ...(s.where && s.where.length ? { where: s.where.map((f) => ({ property: (d && propById(d, f.prop) || {}).name || f.prop, op: f.op, value: aiWhereValue(d, f) })), match: s.whereOp === 'or' ? 'any' : 'all' } : null) } }
+    if (s.target === 'db') { const d = dbPageOf(s.db); return { target: 'database', database_id: s.db, ...(d ? { database: titleOf(d) } : null), ...(s.where && s.where.length ? { where: s.where.map((f) => ({ property: (d && propById(d, f.prop) || {}).name || f.prop, op: f.op, ...datePartOf(f), value: aiWhereValue(d, f) })), match: s.whereOp === 'or' ? 'any' : 'all' } : null) } }
     if (s.target === 'page') return { target: 'page', page_id: s.page }
     if (s.target === 'url') return { target: 'url', url: s.url }
     return { target: 'this' }
@@ -500,15 +500,21 @@ function aiButtonAction(a, props, dbId = '') {
   })
   return btnNormAction({ steps: out })
 }
+/** 날짜 조건의 part(기간의 시작일 · 종료일). 안 주면 기간 전체 */
+function aiDatePart(p, op, f) {
+  if (f.part == null || f.part === '') return null
+  if (!datePartOf(f)) throw aiErr(`Filter on "${p.name}": part must be start or end.`)
+  return hasDatePart(p, op) ? datePartOf(f) : null
+}
 function aiButtonWhere(f, tprops, at) {
   if (!isObj(f)) throw aiErr(`${at} must be {"property", "op", "value"}.`)
   const p = aiFindProp(tprops, f.property)
   if (!p) throw aiErr(`${at}: no property ${JSON.stringify(str(f.property))} (${tprops.map((q) => q.name).join(', ')}).`)
-  const ops = FILTER_OPS[opKind(p.type)], op = str(f.op)
+  const ops = FILTER_OPS[opKind(p)], op = str(f.op)
   if (!ops.some(([k]) => k === op)) throw aiErr(`${at}.op for "${p.name}" must be one of ${ops.map(([k]) => k).join(', ')}.`)
   let value = f.value == null ? '' : String(f.value)
   if (value && (OPTION_TYPES.has(p.type) || PERSON_TYPES.has(p.type))) { const o = propOpts(p).find((q) => q.name === value || q.id === value); if (!o) throw aiErr(`${at}: "${value}" is not an option of "${p.name}" (${aiOptNames(p)}).`); value = o.id }
-  return { prop: p.id, op, value }
+  return { prop: p.id, op, value, ...aiDatePart(p, op, f) }
 }
 /** 값 하나. tprops = 바꿀 페이지의 DB 속성, props = 누른 행의 DB 속성 */
 function aiButtonSet(x, tprops, props, steps, at, where, dbId) {
@@ -620,7 +626,7 @@ function aiFilters(dbp, list, depth) {
       } else if (kind === 'date') { const d = String(raw).trim(); value = d === 'today' ? 'today' : parseDateLoose(d); if (!value) throw aiErr(`Filter on "${p.name}" needs a date (YYYY-MM-DD or "today").`) }
       else value = String(raw)
     }
-    return { prop: p.id, op, value }
+    return { prop: p.id, op, value, ...aiDatePart(p, op, f) }
   })
 }
 /** commit 안에서: 보기 필드를 넣고 보기에 필요한 속성을 맞춘다 */
@@ -670,7 +676,7 @@ const AI_ROW_ITEM = { type: 'object', properties: {
   values: { type: 'object', description: 'Property name → value. select/status: option name; multi_select: list of names; person: list of people names (the document\'s members); date: "YYYY-MM-DD", "YYYY-MM-DDTHH:mm" or "start/end", or an inexact date when no exact day is known: "YYYY-Www" (ISO week, e.g. 2027-W33), "YYYY-MM" (month), "YYYY-Qn" (quarter), "YYYY" (year); checkbox: true/false; number: number; relation: list of row ids or titles; files: list of links. null clears a value.' } } }
 const AI_VIEW_ITEM = { type: 'object', properties: {
   name: { type: 'string' }, type: { type: 'string', enum: AI_VIEW_TYPES },
-  filters: { type: 'array', description: 'Each {"property", "operator", "value"} or {"group": "and"|"or", "filters": [...]}. Operators — text: contains, not_contains, is, is_not, starts, empty, not_empty; number: eq, ne, gt, lt, ge, le, empty, not_empty; select/status: is, is_not, empty, not_empty (value = option name; status also todo/doing/done); multi_select: has, has_not, empty, not_empty; person / created_by / last_edited_by: has, has_not, empty, not_empty (value = person name, or "me" = whoever views the document in this browser); date: is, before, after, on_before, on_after, empty, not_empty (value YYYY-MM-DD or "today"); checkbox: checked, unchecked.', items: { type: 'object' } },
+  filters: { type: 'array', description: 'Each {"property", "operator", "value"} or {"group": "and"|"or", "filters": [...]}. Operators — text: contains, not_contains, is, is_not, starts, empty, not_empty; number: eq, ne, gt, lt, ge, le, empty, not_empty; select/status: is, is_not, empty, not_empty (value = option name; status also todo/doing/done); multi_select: has, has_not, empty, not_empty; person / created_by / last_edited_by: has, has_not, empty, not_empty (value = person name, or "me" = whoever views the document in this browser); date: is, before, after, on_before, on_after, empty, not_empty (value YYYY-MM-DD or "today"; optional "part": "start"|"end" compares that end of a date range — without it, is = the day falls within the range, before/on_before use the start, after/on_after use the end); checkbox: checked, unchecked.', items: { type: 'object' } },
   filter_operator: { type: 'string', enum: ['and', 'or'] },
   sorts: { type: 'array', items: { type: 'object', properties: { property: { type: 'string' }, direction: { type: 'string', enum: ['asc', 'desc'] } } } },
   group_by: { type: 'string', description: 'Property to group by (a board needs select or status); an empty string removes grouping.' },
