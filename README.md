@@ -238,6 +238,11 @@ database views, right sidebar panels, status bar items, formula functions, tools
 Settings › **Plugins**: **Browse…** a plugin list, or **Install…** from a file or an address (a GitHub repository
 address works as it is). A link that ends in `?plugin=<address>` offers to install that plugin.
 
+Custom blocks connect to your data the way Notion's do: you pick the database and which property fills each slot, and the
+block reads and changes only that. They also work as modules in the layout of database pages. No code needed: choose
+**Build with AI**, describe the block, review its permissions and code, and it is in your document.
+See [docs/plugins.md](docs/plugins.md#connected-data).
+
 ![Browsing the example plugin list in Settings › Plugins, reviewing what Mini chart can do before installing it, then adding a mini chart block with /mini and switching it from bars to a donut](docs/media/plugins.gif)
 
 Plugins are stored inside the HTML file, so they travel with it: copies, updates, cloud and WebDAV sync and the

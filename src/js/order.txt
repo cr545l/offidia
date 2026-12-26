@@ -166,6 +166,8 @@ plugins-core.js
 plugins-runtime.js
 plugins-api.js
 plugins-ui.js
+plugins-data.js
+plugins-ai.js
 plugins-settings.js
 status-bar.js
 right-side.js

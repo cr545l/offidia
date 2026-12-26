@@ -117,6 +117,7 @@ function aiAutoInfo(dbp) {
 function aiViewInfo(dbp, v) {
   const name = (id) => (propById(dbp, id) || {}).name || id
   const o = { id: v.id, name: v.name, type: v.type }
+  if (v.type === 'plugin') Object.assign(o, { plugin: v.plugin, kind: v.kind, ...(v.bind ? { bind: v.bind } : null) }) // 커스텀 보기
   if (v.filters.length) { o.filters = aiFilterInfo(dbp, v.filters); if (v.filterOp === 'or') o.filter_operator = 'or' }
   if (v.sorts.length) o.sorts = v.sorts.map((s) => ({ property: name(s.prop), direction: s.desc ? 'desc' : 'asc' }))
   if (v.group) o.group_by = name(v.group)
@@ -564,6 +565,10 @@ function aiViewSpec(dbp, s, base) {
   const out = {}
   const prop = (k, what) => { const p = aiFindProp(dbp.db.props, k); if (!p) throw aiErr(`${what}: no property ${JSON.stringify(str(k))} (${dbp.db.props.map((x) => x.name).join(', ')}).`); return p }
   if (s.type != null) { if (!AI_VIEW_TYPES.includes(s.type)) throw aiErr(`View type must be one of ${AI_VIEW_TYPES.join(', ')}.`); out.type = s.type }
+  if ((out.type || (base && base.type)) === 'plugin' && (out.type || s.plugin || s.kind || s.bind !== undefined)) { // 커스텀 보기(plugins-ai.js)
+    const plugin = str(s.plugin || (base && base.plugin)), kind = str(s.kind || (base && base.kind)), r = plgAiNode(plugin, kind, s.bind, 'view', true)
+    out.plg = { plugin, kind, name: r.def.name, bind: s.bind === undefined && base && base.kind === kind ? base.bind || null : r.bind }
+  }
   if (s.name != null) { const n = str(s.name).trim().slice(0, 100); if (n) out.name = n }
   if (s.filters != null) out.filters = aiFilters(dbp, s.filters, 1)
   if (s.filter_operator != null) { if (!['and', 'or'].includes(s.filter_operator)) throw aiErr('filter_operator must be and or or.'); out.filterOp = s.filter_operator }
@@ -626,6 +631,8 @@ function aiFilters(dbp, list, depth) {
 /** commit 안에서: 보기 필드를 넣고 보기에 필요한 속성을 맞춘다 */
 function aiApplyView(dbp, v, s) {
   if (s.type && s.type !== v.type) { if (!s.name && v.name === VIEW_TYPES[v.type].label) v.name = VIEW_TYPES[s.type].label; v.type = s.type }
+  if (s.plg) { v.plugin = s.plg.plugin; v.kind = s.plg.kind; if (s.plg.bind) v.bind = s.plg.bind; else delete v.bind; if (!s.name && v.name === VIEW_TYPES.plugin.label) v.name = s.plg.name }
+  else if (v.type !== 'plugin') { delete v.plugin; delete v.kind; delete v.bind }
   if (s.name) v.name = s.name
   if (s.filters) v.filters = s.filters
   if (s.filterOp) { if (s.filterOp === 'or') v.filterOp = 'or'; else delete v.filterOp }
@@ -670,6 +677,7 @@ const AI_ROW_ITEM = { type: 'object', properties: {
   values: { type: 'object', description: 'Property name → value. select/status: option name; multi_select: list of names; person: list of people names (the document\'s members); date: "YYYY-MM-DD", "YYYY-MM-DDTHH:mm" or "start/end", or an inexact date when no exact day is known: "YYYY-Www" (ISO week, e.g. 2027-W33), "YYYY-MM" (month), "YYYY-Qn" (quarter), "YYYY" (year); checkbox: true/false; number: number; relation: list of row ids or titles; files: list of links. null clears a value.' } } }
 const AI_VIEW_ITEM = { type: 'object', properties: {
   name: { type: 'string' }, type: { type: 'string', enum: AI_VIEW_TYPES },
+  plugin: { type: 'string', description: 'For type "plugin" (a custom view, see custom_block_guide): the plugin id.' }, kind: { type: 'string', description: 'For type "plugin": the view kind.' }, bind: { type: 'object', description: 'For type "plugin": data connections, as for plugin blocks.' },
   filters: { type: 'array', description: 'Each {"property", "operator", "value"} or {"group": "and"|"or", "filters": [...]}. Operators — text: contains, not_contains, is, is_not, starts, empty, not_empty; number: eq, ne, gt, lt, ge, le, empty, not_empty; select/status: is, is_not, empty, not_empty (value = option name; status also todo/doing/done); multi_select: has, has_not, empty, not_empty; person / created_by / last_edited_by: has, has_not, empty, not_empty (value = person name, or "me" = whoever views the document in this browser); date: is, before, after, on_before, on_after, empty, not_empty (value YYYY-MM-DD or "today"); checkbox: checked, unchecked.', items: { type: 'object' } },
   filter_operator: { type: 'string', enum: ['and', 'or'] },
   sorts: { type: 'array', items: { type: 'object', properties: { property: { type: 'string' }, direction: { type: 'string', enum: ['asc', 'desc'] } } } },
