@@ -49,8 +49,8 @@ function mirrorLinkSet(patch) {
   const n = { ...l }
   for (const [k, v] of Object.entries(patch)) { if (v) n[k] = true; else delete n[k] }
   if (JSON.stringify(n) === JSON.stringify(l)) return
-  lsSet(mirrorLinkKey(), n)
-  if (MIRROR.carried && MIRROR.carried.startsWith(mirrorLinkPrefix())) lsSet(MIRROR.carried, n)
+  linkWrite(mirrorLinkKey(), n)
+  if (MIRROR.carried && MIRROR.carried.startsWith(mirrorLinkPrefix())) linkWrite(MIRROR.carried, n)
 }
 /** 이 파일이 클라우드보다 앞서 있나(ahead)를 고친다: 이 파일에 쓴 마지막 상태가 클라우드에 저장된 것보다 새로우면 앞서 있다 */
 function mirrorAheadCheck() {
@@ -78,15 +78,15 @@ function mirrorCarry(doc) {
   const l = mirrorLink()
   if (!l) return
   const k = mirrorLinkKey(doc.docId)
-  if (JSON.stringify(lsGet(k, null)) !== JSON.stringify(l)) lsSet(k, l)
+  if (JSON.stringify(linkRead(k)) !== JSON.stringify(l)) linkWrite(k, l)
   if (MIRROR.carried !== k) {
-    if (MIRROR.carried) lsSet(MIRROR.carried, null) // 그사이 또 다른 문서를 불러왔다: 앞서 남긴 자리는 걷는다
+    if (MIRROR.carried) linkWrite(MIRROR.carried, null) // 그사이 또 다른 문서를 불러왔다: 앞서 남긴 자리는 걷는다
     MIRROR.carried = k
     void mirrorPersist(MIRROR.handle, doc.docId)
   }
 }
 /** 클라우드 연결을 잊는다(cloudForget): 다른 docId로 남겨 둔 자리도 걷는다 */
-function mirrorForgetCarried() { if (MIRROR.carried) { lsSet(MIRROR.carried, null); MIRROR.carried = '' } }
+function mirrorForgetCarried() { if (MIRROR.carried) { linkWrite(MIRROR.carried, null); MIRROR.carried = '' } }
 
 // ---- 켜기 · 다시 켜기 · 끄기 ----------------------------------------------------------
 /**
