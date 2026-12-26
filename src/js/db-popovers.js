@@ -86,6 +86,8 @@ const popSel = (pairs, value, onchange) => {
   s.addEventListener('change', () => { selShowIcon(s); onchange(s.value) })
   return s
 }
+/** 속성을 고르는 칸: 펼친 목록 위에 검색 칸이 붙는다(ui-select.js) */
+const popPropSel = (...args) => { const s = popSel(...args); s.classList.add('prop-sel'); return s }
 /** commit 뒤 팝오버를 다시 그린다 */
 const popCommit = (fn) => { commit(fn); rebuildPop() }
 /** 글자 입력칸: Enter나 포커스가 떠날 때 한 번 반영한다(값이 같으면 무시). 팝오버는 다시 그리지 않는다
@@ -667,7 +669,7 @@ function propExtraUI(dbId, propId) {
     else {
       const parts = rollupParts(dbp, p)
       out.push(line(tt('관계형'), popSel([...(parts ? [] : [['', tt('— 고르세요 —')]]), ...rels.map((x) => [x.id, x.name])], parts ? p.rel : '', (v) => popCommit(() => { const x = P(); if (x && v) { x.rel = v; x.target = 'title'; fixViewsOf(D()) } }))))
-      if (parts) out.push(line(tt('속성'), popSel(parts.t.db.props.filter((x) => x.type !== 'button').map((x) => [x.id, x.name, DB_TYPES[x.type].icon]), parts.tp.id, (v) => popCommit(() => { const x = P(); if (x) { x.target = v; fixViewsOf(D()) } }))))
+      if (parts) out.push(line(tt('속성'), popPropSel(parts.t.db.props.filter((x) => x.type !== 'button').map((x) => [x.id, x.name, DB_TYPES[x.type].icon]), parts.tp.id, (v) => popCommit(() => { const x = P(); if (x) { x.target = v; fixViewsOf(D()) } }))))
       out.push(line(tt('계산'), popSel(Object.entries(ROLLUP_CALCS), ROLLUP_CALCS[p.calc] ? p.calc : 'show', (v) => popCommit(() => { const x = P(); if (x) { x.calc = v; fixViewsOf(D()) } }))))
     }
   }
@@ -958,12 +960,13 @@ function openSortPop(dbId, viewId, anchor) {
     if (!view.sorts.length) box.append(h('div', { class: 'faint pad' }, tt('정렬이 없습니다. 직접 정한 순서대로 보입니다.')))
     view.sorts.forEach((s, i) => {
       box.append(h('div', { class: 'row' },
-        popSel(dbp.db.props.filter((x) => x.type !== 'button' || x.id === s.prop).map((x) => [x.id, x.name, DB_TYPES[x.type].icon]), s.prop, (pid) => popCommit(() => { viewOf(dbId, viewId).sorts[i].prop = pid })),
+        popPropSel(dbp.db.props.filter((x) => x.type !== 'button' || x.id === s.prop).map((x) => [x.id, x.name, DB_TYPES[x.type].icon]), s.prop, (pid) => popCommit(() => { viewOf(dbId, viewId).sorts[i].prop = pid })),
         popSel([['asc', tt('오름차순')], ['desc', tt('내림차순')]], s.desc ? 'desc' : 'asc', (d) => popCommit(() => { viewOf(dbId, viewId).sorts[i].desc = d === 'desc' })),
         popBtn('×', () => popCommit(() => { viewOf(dbId, viewId).sorts.splice(i, 1) }), 'x')))
     })
-    const unused = dbp.db.props.find((x) => !view.sorts.some((s) => s.prop === x.id))
-    if (unused) box.append(popBtn(tt('+ 정렬 추가'), () => popCommit(() => { const v = viewOf(dbId, viewId); const u = dbPageOf(dbId).db.props.find((x) => !v.sorts.some((s) => s.prop === x.id)); if (u) v.sorts.push({ prop: u.id, desc: false }) }), 'wide'))
+    const nextProp = (d, v) => d.db.props.find((x) => x.type !== 'button' && !v.sorts.some((s) => s.prop === x.id)) // 버튼에는 값이 없다
+    const unused = nextProp(dbp, view)
+    if (unused) box.append(popBtn(tt('+ 정렬 추가'), () => popCommit(() => { const v = viewOf(dbId, viewId); const u = nextProp(dbPageOf(dbId), v); if (u) v.sorts.push({ prop: u.id, desc: false }) }), 'wide'))
     return box
   }, { cls: 'wide' })
 }
@@ -980,12 +983,27 @@ function openViewSettings(dbId, viewId, anchor, initialSection = '') {
   const inlineDb = !!(anchor.closest && anchor.closest('.db.inline')) // 페이지 안에 넣은 데이터베이스에서 열었다
   const origin = { getBoundingClientRect: () => at }
   const labels = { layout: tt('레이아웃'), visibility: tt('속성 표시'), properties: tt('속성 편집') }
-  let section = edit ? initialSection : ''
+  let section = edit ? initialSection : '', query = '' // query: 속성 목록(표시 · 편집)의 검색어. 체크할 때마다 다시 그려도 남는다
   const select = (next, focus) => {
     section = next
+    query = ''
     pop.focus = focus
     pop.el.scrollTop = 0
     rebuildPop()
+  }
+  const toList = (id) => select(id, touchFirst() ? '.vsettings-back' : '.lay-q')
+  /** 검색 칸 + 속성 줄들. 칠 때는 줄만 다시 그린다 */
+  const propList = (box, props, line) => {
+    const list = h('div', { class: 'vprops' })
+    const paint = (q) => {
+      const hit = props.filter((p) => layMatch(p, q))
+      list.replaceChildren(...(hit.length ? hit.map((p) => line(p, q)) : [h('div', { class: 'faint pad' }, tt('결과 없음'))]))
+    }
+    const input = laySearch((q) => { query = input.value; paint(q) })
+    input.value = query
+    paint(query.trim().toLowerCase())
+    box.append(input, list)
+    return box
   }
   openPop(anchor, () => {
     const dbp = dbPageOf(dbId), view = viewOf(dbId, viewId)
@@ -1025,19 +1043,16 @@ function openViewSettings(dbId, viewId, anchor, initialSection = '') {
     }
     const props = orderedProps(dbp, view).filter((p) => p.type !== 'title')
     if (edit && section === 'visibility') {
-      for (const p of props) {
+      return propList(box, props, (p, q) => {
         const ck = h('input', { type: 'checkbox' })
         ck.checked = !view.hidden.includes(p.id)
         ck.addEventListener('change', () => popCommit(() => { const v = viewOf(dbId, viewId); v.hidden = v.hidden.filter((x) => x !== p.id); if (!ck.checked) v.hidden.push(p.id) }))
-        box.append(propOrderRow(h('label', { class: 'row ptog' }, ck, h('span', { class: 'pi' }, typeIcon(p.type)), p.name), dbId, viewId, p.id))
-      }
-      return box
+        const row = h('label', { class: 'row ptog', dataset: { prop: p.id } }, ck, h('span', { class: 'pi' }, typeIcon(p.type)), p.name)
+        return q ? row : propOrderRow(row, dbId, viewId, p.id) // 걸러 본 동안은 사이의 줄이 안 보여 순서를 바꾸지 않는다
+      })
     }
     if (edit && section === 'properties') {
-      for (const p of orderedProps(dbp, view)) {
-        box.append(entry(p.id, DB_TYPES[p.type].icon, p.name, '', () => openPropMenu(dbId, p.id, origin, viewId)))
-      }
-      return box
+      return propList(box, orderedProps(dbp, view), (p) => entry(p.id, DB_TYPES[p.type].icon, p.name, '', () => openPropMenu(dbId, p.id, origin, viewId)))
     }
     if (edit) {
       const name = h('input', { type: 'text', class: 'vname', value: view.name, 'aria-label': tt('보기 이름') })
@@ -1046,7 +1061,7 @@ function openViewSettings(dbId, viewId, anchor, initialSection = '') {
         entry('layout', 'layout-grid', labels.layout, viewTypeLabel(view), () => select('layout', '.vsettings-back')))
       if (props.length && !VIEW_SETTINGS[view.type]) {
         box.append(entry('visibility', 'eye', labels.visibility, String(props.filter((p) => !view.hidden.includes(p.id)).length),
-          () => select('visibility', '.vsettings-back')))
+          () => toList('visibility')))
       }
       box.append(entry('filter', 'list-filter', tt('필터'), view.filters.length || '', () => openFilterPop(dbId, viewId, origin)),
         entry('sort', 'arrow-left-right', tt('정렬'), view.sorts.map((s) => propById(dbp, s.prop)?.name).filter(Boolean).join(', '),
@@ -1058,7 +1073,7 @@ function openViewSettings(dbId, viewId, anchor, initialSection = '') {
       }
       box.append(h('div', { class: 'sec vsettings-section' }, tt('데이터 소스 설정')),
         ...(S.pageId !== dbId ? [entry('source', 'database', tt('데이터베이스'), dbp.title, () => { closePop(); go(dbId) }, false)] : []), // 기본 append는 null을 "null" 글자로 넣는다
-        entry('properties', 'list', labels.properties, '', () => select('properties', '.vsettings-back')),
+        entry('properties', 'list', labels.properties, '', () => toList('properties')),
         entry('automation', 'zap', tt('자동화'), '', () => openAutomations(dbId, origin)),
         entry('pagelayout', 'layout-template', tt('페이지 레이아웃'), '', () => openRowLayout(dbId)))
       hierSettingsRows(box, dbId, viewId, at) // 하위 항목 · 종속성
