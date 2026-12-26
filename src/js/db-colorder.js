@@ -4,6 +4,7 @@ function orderedProps(dbp, view) {
   const all = dbp.db.props, o = view && Array.isArray(view.order) ? view.order : null
   if (!o || !o.length) return all
   const pos = new Map(o.map((id, i) => [id, i]))
+  if (view.type === 'list' && !pos.has('title')) pos.set('title', -1) // 목록에서 제목 자리를 정한 적이 없으면 맨 앞
   return [...all.filter((p) => pos.has(p.id)).sort((a, b) => pos.get(a.id) - pos.get(b.id)), ...all.filter((p) => !pos.has(p.id))]
 }
 /** 이 보기에서 속성을 ref의 앞/뒤로 옮긴다(commit 안에서 부른다). */

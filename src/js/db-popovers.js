@@ -1023,11 +1023,12 @@ function openViewSettings(dbId, viewId, anchor, initialSection = '') {
       viewSettingsExtra(box, dbId, viewId)
       return box
     }
-    const props = orderedProps(dbp, view).filter((p) => p.type !== 'title')
+    const props = orderedProps(dbp, view).filter((p) => p.type !== 'title' || view.type === 'list') // 목록에서는 제목도 자리를 옮긴다(숨길 수는 없다)
     if (edit && section === 'visibility') {
       for (const p of props) {
         const ck = h('input', { type: 'checkbox' })
-        ck.checked = !view.hidden.includes(p.id)
+        ck.checked = p.type === 'title' || !view.hidden.includes(p.id)
+        ck.disabled = p.type === 'title'
         ck.addEventListener('change', () => popCommit(() => { const v = viewOf(dbId, viewId); v.hidden = v.hidden.filter((x) => x !== p.id); if (!ck.checked) v.hidden.push(p.id) }))
         box.append(propOrderRow(h('label', { class: 'row ptog' }, ck, h('span', { class: 'pi' }, typeIcon(p.type)), p.name), dbId, viewId, p.id))
       }
