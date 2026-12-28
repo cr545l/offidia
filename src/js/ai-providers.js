@@ -1,8 +1,8 @@
-// ---- AI 프로바이더: OpenAI · OpenRouter · TrustedRouter · Anthropic(Claude) API 키, 로컬 모델(Ollama · LM Studio), OpenCode 서버 -------------------
+// ---- AI 프로바이더: OpenAI · OpenRouter · TrustedRouter · MartLLM · Anthropic(Claude) API 키, 로컬 모델(Ollama · LM Studio), OpenCode 서버 -------------------
 // AI 기능이 부를 프로바이더, API 키, 기본 모델을 정한다(설정 창 › AI).
 // 키는 비밀이라 문서(이 HTML 파일의 #offidia-doc)에는 넣지 않고 이 브라우저의 localStorage에만 둔다.
 // 그래서 파일을 저장 · 내보내기 · 사본 다운로드 · 공유해도 키는 따라가지 않는다(테마 설정과 같은 자리).
-// 저장 모양: { active: 'openai'|'openrouter'|'trustedrouter'|'anthropic'|'local'|'opencode', openai: { key, model }, openrouter: { key, model }, trustedrouter: { key, model }, anthropic: { key, model }, local: { base, key, model }, opencode: { base, key, model } } (빈 값은 빼고 적는다)
+// 저장 모양: { active: 'openai'|'openrouter'|'trustedrouter'|'martllm'|'anthropic'|'local'|'opencode', openai: { key, model }, openrouter: { key, model }, trustedrouter: { key, model }, martllm: { key, model }, anthropic: { key, model }, local: { base, key, model }, opencode: { base, key, model } } (빈 값은 빼고 적는다)
 // Anthropic은 자체 Messages API(…/messages, 키는 x-api-key 머리글)를 쓰고, 나머지는 OpenAI 호환 API(…/chat/completions, …/models)여서 주소(base)만 다르다. 로컬 모델은 이 컴퓨터에서 도는 서버
 // (Ollama · LM Studio · llama.cpp · vLLM …)라 주소를 사용자가 정하고 키는 있을 때만 보낸다. 글이 이 컴퓨터 밖으로 나가지 않는다.
 // OpenCode는 `opencode serve`의 주소와 암호(key)를 넣는다. API가 달라 ai-opencode.js가 부르고, 설정 칸은 로컬 모델과 같은 길을 쓴다(local: true).
@@ -12,6 +12,7 @@ const AI_PROVIDERS = {
   openai: { name: 'OpenAI', base: 'https://api.openai.com/v1', keyUrl: 'https://platform.openai.com/api-keys', keyHint: 'sk-…' },
   openrouter: { name: 'OpenRouter', base: 'https://openrouter.ai/api/v1', keyUrl: 'https://openrouter.ai/settings/keys', keyHint: 'sk-or-…' },
   trustedrouter: { name: 'TrustedRouter', base: 'https://api.trustedrouter.com/v1', keyUrl: 'https://trustedrouter.com/console/api-keys', keyHint: 'sk-tr-…' },
+  martllm: { name: 'MartLLM', base: 'https://api.martllm.com/v1', keyUrl: 'https://martllm.com/dashboard/keys', keyHint: 'mart_…' },
   anthropic: { name: 'Anthropic', base: 'https://api.anthropic.com/v1', keyUrl: 'https://platform.claude.com/settings/keys', keyHint: 'sk-ant-…' },
   local: { name: tt('로컬 모델'), base: '', local: true, keyHint: '', path: '/v1', presets: [{ name: 'Ollama', base: 'http://localhost:11434/v1' }, { name: 'LM Studio', base: 'http://localhost:1234/v1' }] },
   opencode: { name: 'OpenCode', base: '', local: true, keyHint: 'OPENCODE_PASSWORD', path: '', presets: [{ name: 'opencode serve', base: 'http://localhost:4096' }] },
@@ -22,8 +23,8 @@ const AI_TIMEOUT = 15000
 const AI_LOCAL_TIMEOUT = 180000 // 로컬 서버는 첫 요청 때 모델을 메모리에 올리느라 오래 걸린다
 // path: 주소에 경로가 없을 때 붙일 것, presets: 주소 바로 넣기(기본 포트)
 const aiIsLocal = (id) => !!(AI_PROVIDERS[id] && AI_PROVIDERS[id].local)
-/** 라우터: 키는 /key 로 확인하고, 모델 목록은 키 없이 열리며 모델마다 받는 매개변수 · 입력을 알려 준다 */
-const aiIsRouter = (id) => id === 'openrouter' || id === 'trustedrouter'
+/** 라우터: 키는 /key(MartLLM은 /balance)로 확인하고, 모델 목록은 키 없이 열리며 모델마다 받는 매개변수 · 입력을 알려 준다 */
+const aiIsRouter = (id) => id === 'openrouter' || id === 'trustedrouter' || id === 'martllm'
 /** 쓸 수 있게 채웠나: 클라우드는 키, 로컬은 주소 */
 const aiReady = (id, v) => !!(v && AI_PROVIDERS[id] && (aiIsLocal(id) ? v.base : v.key))
 
@@ -96,7 +97,7 @@ function aiKeyWarn(id, key) {
   if (!key) return ''
   if (/\s/.test(key)) return tt('키 가운데에 빈칸이 있습니다')
   if (aiIsLocal(id)) return ''
-  const from = key.startsWith('sk-or-') ? 'openrouter' : key.startsWith('sk-tr-') ? 'trustedrouter' : key.startsWith('sk-ant-') ? 'anthropic' : key.startsWith('sk-') ? 'openai' : ''
+  const from = key.startsWith('sk-or-') ? 'openrouter' : key.startsWith('sk-tr-') ? 'trustedrouter' : /^(mart|ull)_/.test(key) ? 'martllm' : key.startsWith('sk-ant-') ? 'anthropic' : key.startsWith('sk-') ? 'openai' : ''
   if (from && from !== id) return tt('{name} 키처럼 보입니다', { name: AI_PROVIDERS[from].name })
   return ''
 }
@@ -193,8 +194,8 @@ async function aiVerify(id, key, base = '') {
       if (!res.ok) return { ok: false, msg: aiErrorText(res) }
       return { ok: true, msg: tt('연결됨') + ' · ' + counts(res.ids) }
     }
-    // OpenRouter · TrustedRouter: /key 가 키를 확인한다(/models 는 키 없이도 열린다)
-    const res = await aiFetchJson(p.base + '/key', { headers: aiHeaders({ id, key }, false) })
+    // OpenRouter · TrustedRouter: /key, MartLLM: /balance 가 키를 확인한다(/models 는 키 없이도 열린다)
+    const res = await aiFetchJson(p.base + (id === 'martllm' ? '/balance' : '/key'), { headers: aiHeaders({ id, key }, false) })
     if (!res.ok) return { ok: false, msg: aiErrorText(res) }
     const d = res.data && isObj(res.data.data) ? res.data.data : {}
     const usd = (v) => '$' + (Math.round(v * 100) / 100).toLocaleString(UI_LOCALE)
@@ -212,9 +213,9 @@ async function aiVerify(id, key, base = '') {
 // AI 채팅은 도구로 페이지를 읽고 바꾸므로, 도구를 못 쓰는 모델은 질문에 답만 한다. 모델을 고를 때 이것을 보인다.
 // 아는 길은 차례로:
 //  1. 써 본 결과: 채팅에서 tools를 받아 주었는지 · 거절했는지, 설정의 "직접 확인"(도구를 붙인 짧은 요청 한 번) — 이 브라우저에 기억한다
-//  2. OpenRouter · TrustedRouter 모델 목록의 supported_parameters('tools'), 로컬 서버가 알려 주는 능력(Ollama /api/show · LM Studio /api/v0/models)
+//  2. OpenRouter · TrustedRouter · MartLLM 모델 목록의 supported_parameters('tools'), 로컬 서버가 알려 주는 능력(Ollama /api/show · LM Studio /api/v0/models)
 //  3. OpenAI 목록에는 능력이 없어 모델 이름으로 짐작한다(확실한 것만. 나머지는 모름 → 직접 확인)
-// 받은 모델 목록(비밀 아님): { openai: { at, ids }, openrouter · trustedrouter: { at, ids, notools, noimage }, local: { at, base, ids, tools, notools, nochat, vision, noimage }, opencode: { 로컬과 같음, def: 서버의 기본 모델 } }
+// 받은 모델 목록(비밀 아님): { openai: { at, ids }, openrouter · trustedrouter · martllm: { at, ids, notools, noimage }, local: { at, base, ids, tools, notools, nochat, vision, noimage }, opencode: { 로컬과 같음, def: 서버의 기본 모델 } }
 // (로컬은 그 주소의 목록일 때만 쓴다. tools · notools · nochat, vision · noimage에 없는 모델은 모름)
 const AI_MODELS_KEY = 'offidia:ai-models'
 const AI_TOOLS_KEY = 'offidia:ai-tool-support' // { 'openai:gpt-x': 1 도구 씀 | 0 못 씀 | -1 채팅 모델이 아님 } 써 보고 안 것
@@ -241,8 +242,8 @@ function aiModelCache(id, base = '') {
   return { at: Number(v.at) || 0, base: str(v.base), ids: strs(v.ids), tools: strs(v.tools), notools: strs(v.notools), nochat: strs(v.nochat),
     vision: strs(v.vision), noimage: strs(v.noimage), def: str(v.def) }
 }
-/** 모델 목록을 받아 둔다 → { ok, status, data, ids }. OpenAI는 키가 있어야 하고, OpenRouter · TrustedRouter 목록은 키 없이 받는다.
- *  TrustedRouter 목록에는 이미지 · 음성 · 임베딩 모델도 있어 글을 내는 모델만 받는다.
+/** 모델 목록을 받아 둔다 → { ok, status, data, ids }. OpenAI는 키가 있어야 하고, OpenRouter · TrustedRouter · MartLLM 목록은 키 없이 받는다.
+ *  TrustedRouter 목록에는 이미지 · 음성 · 임베딩 모델도 있어 글을 내는 모델만 받는다(MartLLM /models 는 처음부터 채팅 모델만 준다).
  *  로컬은 base(서버 주소)로, 키가 있을 때만 보낸다 */
 async function aiFetchModels(id, key, base = '') {
   const p = AI_PROVIDERS[id], local = aiIsLocal(id)
@@ -252,10 +253,10 @@ async function aiFetchModels(id, key, base = '') {
   if (!res.ok) return { ...res, ids: [] }
   const list = res.data && Array.isArray(res.data.data) ? res.data.data.filter((m) => isObj(m) && typeof m.id === 'string' && m.id) : []
   const ids = oc ? oc.ids : list.map((m) => m.id).sort()
-  // OpenRouter · TrustedRouter는 모델마다 받는 매개변수를 알려 준다(없으면 모른다고 보고 도구를 쓴다고 두지 않는다)
+  // OpenRouter · TrustedRouter · MartLLM은 모델마다 받는 매개변수를 알려 준다(없으면 모른다고 보고 도구를 쓴다고 두지 않는다)
   const caps = oc ? oc.caps : aiIsRouter(id) ? { notools: list.filter((m) => !Array.isArray(m.supported_parameters) || !m.supported_parameters.includes('tools')).map((m) => m.id).sort() }
     : local ? await aiLocalCaps(base, key, ids) : {}
-  // 받는 입력의 종류(architecture.input_modalities)를 알려 주는 모델 중 이미지를 받지 않는 것(OpenRouter · TrustedRouter). 로컬은 aiLocalCaps가 서버에 물어 채운다
+  // 받는 입력의 종류(architecture.input_modalities)를 알려 주는 모델 중 이미지를 받지 않는 것(OpenRouter · TrustedRouter · MartLLM). 로컬은 aiLocalCaps가 서버에 물어 채운다
   if (!local) caps.noimage = list.filter((m) => isObj(m.architecture) && Array.isArray(m.architecture.input_modalities) && !m.architecture.input_modalities.includes('image')).map((m) => m.id).sort()
   const all = lsGet(AI_MODELS_KEY, null)
   const keep = Object.fromEntries(Object.entries(caps).filter(([, v]) => v.length))
@@ -339,7 +340,7 @@ function aiLearnTools(id, model, tools) {
 }
 // ---- 모델이 이미지를 읽는지 ----
 // 첨부 · view_images가 쓴다. 못 읽는 줄 알면 이미지를 글 표시로 바꿔 보내고 view_images를 주지 않는다. 아는 길은 차례로:
-//  써 본 결과(이미지를 받아 주었는지 · 오류로 거절했는지) → OpenRouter · TrustedRouter 목록의 input_modalities · 로컬 서버가 알려 주는 능력
+//  써 본 결과(이미지를 받아 주었는지 · 오류로 거절했는지) → OpenRouter · TrustedRouter · MartLLM 목록의 input_modalities · 로컬 서버가 알려 주는 능력
 //  (Ollama capabilities의 vision · LM Studio type vlm) → OpenAI 모델 이름(확실한 것만)
 const AI_VISION_KEY = 'offidia:ai-vision' // { 'openai:gpt-x': 1 읽음 | 0 못 읽음 }
 // 이미지를 못 읽는 모델이 돌려주는 오류(이미지를 보냈을 때만 본다). 그림 자체가 잘못되었다는 오류(형식 · 크기)는 넣지 않는다

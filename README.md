@@ -206,7 +206,7 @@ undo history, so **Ctrl+Z** takes it back.
 
 The chat starts with the current page; add other pages with `@`. Attach images with the paperclip button, or paste
 or drop them into the chat; the AI can also look at the images in your pages (screenshots, diagrams, scanned text)
-when a question needs them. It uses your own OpenAI, Anthropic (Claude), OpenRouter or TrustedRouter API key, a local model
+when a question needs them. It uses your own OpenAI, Anthropic (Claude), OpenRouter, TrustedRouter or MartLLM API key, a local model
 server such as Ollama or LM Studio, or an [OpenCode](https://opencode.ai) server (Settings › **AI** › **AI provider**). The key, the chat history and attached
 images stay in your browser and are never written into the file. A local server keeps everything on your computer
 and works offline; allow the page in its CORS setting (Ollama: `OLLAMA_ORIGINS=*`, LM Studio: **Enable CORS**) and

@@ -137,7 +137,7 @@ function stAi(st, repaint) {
   ai.bindSelect(active)
   return [
     { name: tt('프로바이더'), rows: [
-      { key: 'ai', name: tt('AI 프로바이더'), desc: ai.status, kw: 'ai provider openai openrouter trustedrouter ollama lm studio opencode', ctl: active },
+      { key: 'ai', name: tt('AI 프로바이더'), desc: ai.status, kw: 'ai provider openai openrouter trustedrouter martllm ollama lm studio opencode', ctl: active },
     ] },
     ...ai.rows.map((r) => {
       const P = AI_PROVIDERS[r.id], x = r.parts, kw = `ai ${r.id}` + (r.id === 'local' ? ' ollama lm studio' : '')

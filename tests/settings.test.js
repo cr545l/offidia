@@ -89,7 +89,7 @@ const H = require('./lib/harness'), { ok, eq } = H
   await page.click('.st-item[data-page="ai"]')
   const aiDesc = () => ev(() => document.querySelector('.st-row[data-key="ai"] .st-desc').textContent)
   ok(/키를 넣지 않음/.test(await aiDesc()), 'AI: 지금 상태')
-  eq('AI: 고르기 칸과 프로바이더마다의 칸 · 대화상자 없음', await ev(() => [!!document.querySelector('.st-row[data-key="ai"] select'), document.querySelectorAll('.st-main .ai-key').length, document.querySelectorAll('.modal').length]), [true, 6, 1])
+  eq('AI: 고르기 칸과 프로바이더마다의 칸 · 대화상자 없음', await ev(() => [!!document.querySelector('.st-row[data-key="ai"] select'), document.querySelectorAll('.st-main .ai-key').length, document.querySelectorAll('.modal').length]), [true, 7, 1])
   await page.fill('.st-row[data-key="ai-openai-key"] .ai-key', 'sk-test-0000000000000000000000000000')
   ok(/OpenAI 사용 중/.test(await aiDesc()), 'AI: 키를 넣으면 곧바로 줄 설명이 바뀐다')
   eq('AI: 곧바로 이 브라우저에 저장', await ev(() => JSON.parse(localStorage.getItem('offidia:ai-providers'))), { openai: { key: 'sk-test-0000000000000000000000000000' }, active: 'openai' })
