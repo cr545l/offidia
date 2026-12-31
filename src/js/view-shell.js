@@ -134,7 +134,7 @@ function setSideHidden(hidden) {
   if (hidden && ui.wsName.getAttribute('aria-expanded') === 'true') closeMenu()
   if (hidden) SP.block = true // 접은 자리(사이드바 단추 · 왼쪽 끝)에 마우스가 있어도, 한 번 벗어났다 올 때까지 엿보기를 열지 않는다
   if (!hidden && sideReopenW) { setSideW(sideReopenW); sideReopenW = 0 }
-  const apply = () => document.body.classList.toggle('side-hidden', hidden)
+  const apply = () => { document.body.classList.toggle('side-hidden', hidden); fmtBarPlace() }
   if (docking) apply()
   else moSide(apply) // 움직임: 사이드바가 미끄러지고 본문은 따라 넓어진다
   if (!sideNarrow()) lsSet('offidia:side-hidden', hidden || null)

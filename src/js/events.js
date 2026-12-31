@@ -38,6 +38,7 @@ function bindEvents() {
   window.addEventListener('resize', () => {
     hideGutter()
     if (onViewChange()) return
+    fmtBarPlace()
     closeMenu()
   })
   ui.scroller.addEventListener('scroll', () => {
