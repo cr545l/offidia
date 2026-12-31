@@ -197,9 +197,8 @@ I18N.en = {
   '문서 아이콘 바꾸기': 'Change workspace icon',
   '문서 아이콘 추가': 'Add workspace icon',
   '문서 아이콘': 'Workspace icon',
-  '완료': 'Done',
-  '읽기': 'Read',
   '✏️ 편집': '✏️ Edit',
+  '읽기': 'Read',
   '보기 모드로 (편집 내용은 이미 저장 중)': 'Switch to view mode (edits are already being saved)',
   '편집 모드 — 이 파일에 실시간 저장': 'Edit mode — saves to this file in real time',
   '{from}에서 이어 온 문서입니다. 버리고 이 HTML 파일의 문서로 돌아갑니다': 'This document was carried over from {from}. Discard it and go back to this HTML file’s document',
@@ -216,6 +215,7 @@ I18N.en = {
   '커버 추가': 'Add cover',
   '댓글 추가': 'Add comment',
   '레이아웃 사용자 지정': 'Customize layout',
+  '완료': 'Done',
   '펼치기/접기': 'Expand/collapse',
   '🖼 이미지 추가 — 클릭해서 파일을 고르세요': '🖼 Add an image — click to choose a file',
   '🖼 이미지를 불러올 수 없습니다': "🖼 Couldn't load image",
@@ -700,6 +700,9 @@ I18N.en = {
   '글자 색 · 배경 색': 'Text color · Background color',
   '링크 주소 또는 페이지 검색 (비우면 링크 제거)': 'Paste a link or search pages (leave empty to remove the link)',
 
+  // ui-format-dock.js
+  '슬래시 명령': 'Slash commands',
+
   // ui-color.js
   '회색': 'Gray',
   '갈색': 'Brown',
@@ -805,7 +808,6 @@ I18N.en = {
   'AI 채팅 열기/닫기': 'Open/close AI chat',
   'keys::블록': 'Blocks',
   '블록 명령(전환 · 색 · 삭제…) 걸러 고르기': 'Filter block commands (turn into · color · delete…)',
-  '슬래시 명령': 'Slash commands',
   '[[ 또는 @': '[[ or @',
   '색 바꾸기': 'Change color',
   '/빨강 · /파랑 배경 · /기본': '/red · /blue background · /default',
@@ -3440,6 +3442,10 @@ I18N.en = {
   '저장 상태와 플러그인이 보이는 상태를 둘 곳입니다. 화면 아래에 두면 지금 페이지의 단어 수도 함께 보입니다.': "Where the save status and plugin status items go. At the bottom of the window, the current page's word count is shown too.",
   '상단 바': 'Top bar',
   '화면 아래': 'Bottom of the window',
+  '서식 도구 위치': 'Format toolbar position',
+  '서식 도구를 둘 곳입니다. 자동은 데스크톱에서 고른 글 근처, 터치 기기에서는 시스템 선택 메뉴에 가리지 않도록 아래에 둡니다. 위·아래에 고정하면 편집 모드 내내 머물고 슬래시 명령(/) 단추가 추가됩니다.': "Where to place the formatting toolbar. Automatic puts it near the selection on desktop and at the bottom on touch devices so the system selection menu doesn't cover it. Pinning it at the top or bottom keeps it visible throughout edit mode and adds a slash command (/) button.",
+  '위에 고정': 'Pinned at top',
+  '아래에 고정': 'Pinned at bottom',
   '방향 컨트롤 항상 보이기': 'Always show direction controls',
   '블록 메뉴(⋮⋮)에 “글 방향”을 보여 줍니다. 아랍어 · 히브리어 화면에서는 늘 보입니다.': 'Shows “Text direction” in the block menu (⋮⋮). It’s always shown when the interface is in Arabic or Hebrew.',
   '블록 메뉴(⋮⋮)에 “글 방향”을 늘 보여 줍니다. 끄면 방향을 정해 둔 블록에서만 보입니다. 아랍어 · 히브리어 글은 켜지 않아도 첫 글자를 보고 오른쪽에서 왼쪽으로 씁니다.': 'Always shows “Text direction” in the block menu (⋮⋮). When off, it appears only on blocks with a direction set. Arabic and Hebrew text is still written right to left based on its first letter.',

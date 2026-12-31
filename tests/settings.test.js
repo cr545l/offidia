@@ -37,7 +37,7 @@ const H = require('./lib/harness'), { ok, eq } = H
   const dOff = await dot()
   ok(dOff.hidden && !dOff.shown && dOff.w === 0 && dOff.h === 0, '새 버전 알림 점: 없으면 숨김', dOff)
   await page.click('.st-item[data-page="appearance"]')
-  eq('모양 줄', await rows(), ['theme', 'status-bar', 'dir', 'font-ui', 'font-text', 'font-mono', 'mermaid'])
+  eq('모양 줄', await rows(), ['theme', 'status-bar', 'fmt-dock', 'dir', 'font-ui', 'font-text', 'font-mono', 'mermaid'])
 
   // ---- 새 버전 알림 점: 있으면 정보 · 업데이트 옆에 파란 점 ---- (바로 켜고 끈다)
   await upd({ at: Date.now(), tag: 'v9.9.9', version: '9.9.9', name: '', notes: '', url: 'https://github.com/cr545l/offidia/releases/tag/v9.9.9', published: '' }); await w()

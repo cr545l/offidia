@@ -93,6 +93,10 @@ function stAppearance(repaint) {
         ctl: stSelect(getTheme(), [['system', THEME_LABEL.system, 'monitor'], ['light', THEME_LABEL.light, 'sun'], ['dark', THEME_LABEL.dark, 'moon']], (v) => setTheme(v), { label: tt('테마') }) },
       { key: 'status-bar', name: tt('상태 표시 위치'), desc: tt('저장 상태와 플러그인이 보이는 상태를 둘 곳입니다. 화면 아래에 두면 지금 페이지의 단어 수도 함께 보입니다.'), kw: 'status bar top bottom word count',
         ctl: stSelect(statusBarBottom() ? 'bottom' : 'top', [['top', tt('상단 바')], ['bottom', tt('화면 아래')]], (v) => setStatusBar(v), { label: tt('상태 표시 위치') }) },
+      { key: 'fmt-dock', name: tt('서식 도구 위치'), desc: tt('서식 도구를 둘 곳입니다. 자동은 데스크톱에서 고른 글 근처, 터치 기기에서는 시스템 선택 메뉴에 가리지 않도록 아래에 둡니다. 위·아래에 고정하면 편집 모드 내내 머물고 슬래시 명령(/) 단추가 추가됩니다.'),
+        kw: 'format toolbar auto bottom top dock slash mobile',
+        ctl: stSelect(fmtBarSetting(), [['auto', tt('자동')], ['top', tt('위에 고정')], ['bottom', tt('아래에 고정')]],
+          (v) => setFmtDock(v), { label: tt('서식 도구 위치') }) },
       { key: 'dir', name: tt('방향 컨트롤 항상 보이기'), kw: 'rtl ltr text direction arabic hebrew',
         desc: UI_RTL ? tt('블록 메뉴(⋮⋮)에 “글 방향”을 보여 줍니다. 아랍어 · 히브리어 화면에서는 늘 보입니다.')
           : tt('블록 메뉴(⋮⋮)에 “글 방향”을 늘 보여 줍니다. 끄면 방향을 정해 둔 블록에서만 보입니다. 아랍어 · 히브리어 글은 켜지 않아도 첫 글자를 보고 오른쪽에서 왼쪽으로 씁니다.'),

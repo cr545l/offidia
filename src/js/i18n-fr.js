@@ -195,9 +195,8 @@ I18N.fr = {
   '문서 아이콘 바꾸기': "Changer l'icône de l'espace de travail",
   '문서 아이콘 추가': "Ajouter une icône d'espace de travail",
   '문서 아이콘': "Icône de l'espace de travail",
-  '완료': 'Terminé',
-  '읽기': 'Lire',
   '✏️ 편집': '✏️ Modifier',
+  '읽기': 'Lire',
   '보기 모드로 (편집 내용은 이미 저장 중)': 'Passer en mode lecture (les modifications sont déjà enregistrées)',
   '편집 모드 — 이 파일에 실시간 저장': 'Mode édition — enregistre dans ce fichier en temps réel',
   '{from}에서 이어 온 문서입니다. 버리고 이 HTML 파일의 문서로 돌아갑니다': "Ce document a été repris depuis {from}. L'abandonner et revenir au document de ce fichier HTML",
@@ -214,6 +213,7 @@ I18N.fr = {
   '커버 추가': 'Ajouter une couverture',
   '댓글 추가': 'Ajouter un commentaire',
   '레이아웃 사용자 지정': 'Personnaliser la disposition',
+  '완료': 'Terminé',
   '펼치기/접기': 'Développer/réduire',
   '🖼 이미지 추가 — 클릭해서 파일을 고르세요': '🖼 Ajouter une image — cliquez pour choisir un fichier',
   '🖼 이미지를 불러올 수 없습니다': "🖼 Impossible de charger l'image",
@@ -698,6 +698,9 @@ I18N.fr = {
   '글자 색 · 배경 색': 'Couleur du texte · Couleur de fond',
   '링크 주소 또는 페이지 검색 (비우면 링크 제거)': 'Collez un lien ou recherchez des pages (laisser vide pour supprimer le lien)',
 
+  // ui-format-dock.js
+  '슬래시 명령': 'Commandes slash',
+
   // ui-color.js
   '회색': 'Gris',
   '갈색': 'Marron',
@@ -803,7 +806,6 @@ I18N.fr = {
   'AI 채팅 열기/닫기': 'Ouvrir/fermer la discussion IA',
   'keys::블록': 'Blocs',
   '블록 명령(전환 · 색 · 삭제…) 걸러 고르기': 'Filtrer les commandes de bloc (transformer en · couleur · supprimer…)',
-  '슬래시 명령': 'Commandes slash',
   '[[ 또는 @': '[[ ou @',
   '색 바꾸기': 'Changer la couleur',
   '/빨강 · /파랑 배경 · /기본': '/rouge · /bleu fond · /défaut',
@@ -3438,6 +3440,10 @@ I18N.fr = {
   '저장 상태와 플러그인이 보이는 상태를 둘 곳입니다. 화면 아래에 두면 지금 페이지의 단어 수도 함께 보입니다.': 'Emplacement de l’état d’enregistrement et des éléments d’état des plugins. En bas de la fenêtre, le nombre de mots de la page actuelle s’affiche aussi.',
   '상단 바': 'Barre supérieure',
   '화면 아래': 'Bas de la fenêtre',
+  '서식 도구 위치': 'Position de la barre de formatage',
+  '서식 도구를 둘 곳입니다. 자동은 데스크톱에서 고른 글 근처, 터치 기기에서는 시스템 선택 메뉴에 가리지 않도록 아래에 둡니다. 위·아래에 고정하면 편집 모드 내내 머물고 슬래시 명령(/) 단추가 추가됩니다.': 'Où placer la barre de formatage. « Automatique » la met près de la sélection sur ordinateur et en bas sur appareil tactile afin que le menu de sélection du système ne la masque pas. Fixée en haut ou en bas, elle reste visible tout le mode édition et ajoute un bouton de commandes slash (/).',
+  '위에 고정': 'Fixée en haut',
+  '아래에 고정': 'Fixée en bas',
   '방향 컨트롤 항상 보이기': 'Toujours afficher les commandes de direction',
   '블록 메뉴(⋮⋮)에 “글 방향”을 보여 줍니다. 아랍어 · 히브리어 화면에서는 늘 보입니다.': 'Affiche « Sens du texte » dans le menu du bloc (⋮⋮). Toujours affiché quand l’interface est en arabe ou en hébreu.',
   '블록 메뉴(⋮⋮)에 “글 방향”을 늘 보여 줍니다. 끄면 방향을 정해 둔 블록에서만 보입니다. 아랍어 · 히브리어 글은 켜지 않아도 첫 글자를 보고 오른쪽에서 왼쪽으로 씁니다.': 'Affiche toujours « Sens du texte » dans le menu du bloc (⋮⋮). Désactivé, il n’apparaît que sur les blocs dont le sens est défini. Le texte en arabe ou en hébreu s’écrit quand même de droite à gauche d’après sa première lettre.',

@@ -198,9 +198,8 @@ I18N.ro = {
   '문서 아이콘 바꾸기': 'Schimbă pictograma documentului',
   '문서 아이콘 추가': 'Adaugă o pictogramă documentului',
   '문서 아이콘': 'Pictograma documentului',
-  '완료': 'Gata',
-  '읽기': 'Citește',
   '✏️ 편집': '✏️ Editează',
+  '읽기': 'Citește',
   '보기 모드로 (편집 내용은 이미 저장 중)': 'Treci la modul de vizualizare (modificările se salvează deja)',
   '편집 모드 — 이 파일에 실시간 저장': 'Mod de editare — salvează în acest fișier în timp real',
   '{from}에서 이어 온 문서입니다. 버리고 이 HTML 파일의 문서로 돌아갑니다': 'Acest document a fost preluat din {from}. Renunțați la el și reveniți la documentul din acest fișier HTML',
@@ -217,6 +216,7 @@ I18N.ro = {
   '커버 추가': 'Adaugă o copertă',
   '댓글 추가': 'Adaugă un comentariu',
   '레이아웃 사용자 지정': 'Personalizează aspectul',
+  '완료': 'Gata',
   '펼치기/접기': 'Extinde/restrânge',
   '🖼 이미지 추가 — 클릭해서 파일을 고르세요': '🖼 Adăugați o imagine — faceți clic pentru a alege un fișier',
   '🖼 이미지를 불러올 수 없습니다': '🖼 Nu s-a putut încărca imaginea',
@@ -701,6 +701,9 @@ I18N.ro = {
   '글자 색 · 배경 색': 'Culoarea textului · Culoarea fundalului',
   '링크 주소 또는 페이지 검색 (비우면 링크 제거)': 'Lipiți un link sau căutați o pagină (lăsați gol pentru a elimina linkul)',
 
+  // ui-format-dock.js
+  '슬래시 명령': 'Comenzi cu bară oblică',
+
   // ui-color.js
   '회색': 'Gri',
   '갈색': 'Maro',
@@ -806,7 +809,6 @@ I18N.ro = {
   'AI 채팅 열기/닫기': 'Deschide/închide Chat AI',
   'keys::블록': 'Blocuri',
   '블록 명령(전환 · 색 · 삭제…) 걸러 고르기': 'Filtrează comenzile blocului (transformare · culoare · ștergere…)',
-  '슬래시 명령': 'Comenzi cu bară oblică',
   '[[ 또는 @': '[[ sau @',
   '색 바꾸기': 'Schimbă culoarea',
   '/빨강 · /파랑 배경 · /기본': '/roșu · /fundal albastru · /implicit',
@@ -3441,6 +3443,10 @@ I18N.ro = {
   '저장 상태와 플러그인이 보이는 상태를 둘 곳입니다. 화면 아래에 두면 지금 페이지의 단어 수도 함께 보입니다.': 'Locul în care apar starea salvării și stările afișate de pluginuri. În partea de jos a ferestrei se afișează și numărul de cuvinte din pagina curentă.',
   '상단 바': 'Bara de sus',
   '화면 아래': 'Partea de jos a ferestrei',
+  '서식 도구 위치': 'Poziția barei de formatare',
+  '서식 도구를 둘 곳입니다. 자동은 데스크톱에서 고른 글 근처, 터치 기기에서는 시스템 선택 메뉴에 가리지 않도록 아래에 둡니다. 위·아래에 고정하면 편집 모드 내내 머물고 슬래시 명령(/) 단추가 추가됩니다.': 'Unde se amplasează bara de formatare. „Automat” o plasează lângă selecție pe desktop și jos pe dispozitivele tactile, ca să nu fie acoperită de meniul de selecție al sistemului. Fixată sus sau jos, rămâne vizibilă pe tot parcursul modului de editare și adaugă un buton pentru comenzile cu bară oblică (/).',
+  '위에 고정': 'Fixată sus',
+  '아래에 고정': 'Fixată jos',
   '방향 컨트롤 항상 보이기': 'Afișează mereu opțiunile de direcție',
   '블록 메뉴(⋮⋮)에 “글 방향”을 보여 줍니다. 아랍어 · 히브리어 화면에서는 늘 보입니다.': 'Afișează „Direcția textului” în meniul blocului (⋮⋮). Apare întotdeauna când interfața este în arabă sau ebraică.',
   '블록 메뉴(⋮⋮)에 “글 방향”을 늘 보여 줍니다. 끄면 방향을 정해 둔 블록에서만 보입니다. 아랍어 · 히브리어 글은 켜지 않아도 첫 글자를 보고 오른쪽에서 왼쪽으로 씁니다.': 'Afișează mereu „Direcția textului” în meniul blocului (⋮⋮). Dacă opțiunea este dezactivată, apare doar la blocurile cu o direcție stabilită. Textul în arabă și ebraică se scrie oricum de la dreapta la stânga, în funcție de prima literă.',
