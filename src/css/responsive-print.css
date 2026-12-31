@@ -12,7 +12,7 @@
 }
 /* ---- Mobile bottom sheets: database/property dropdowns (db-popovers.js · ui-menu.js) ---- */
 /* .mobile-sheet is added only while sheetMode() is true (narrow viewport or touch device), so desktop is untouched. */
-.dbpop.mobile-sheet,.menu.mobile-sheet{display:block;min-width:0!important;max-width:none!important;border-radius:16px 16px 0 0!important;overflow:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;box-shadow:0 -10px 34px rgba(0,0,0,.22),0 0 0 .5px var(--glass-line)}
+.dbpop.mobile-sheet,.menu.mobile-sheet{display:block;min-width:0!important;max-width:none!important;border-radius:16px 16px 0 0!important;overflow:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:0 -10px 34px rgba(0,0,0,.22),0 0 0 .5px var(--glass-line)}
 .dbpop.mobile-sheet{padding:12px calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))!important}
 .menu.mobile-sheet{padding:8px env(safe-area-inset-right) calc(8px + env(safe-area-inset-bottom)) env(safe-area-inset-left)!important}
 .dbpop.mobile-sheet::before,.menu.mobile-sheet::before{content:'';display:block;width:36px;height:4px;margin:0 auto 8px;border-radius:999px;background:var(--press)}
