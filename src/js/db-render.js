@@ -233,10 +233,12 @@ function renderValue(row, p, opt) {
     case 'button': return h('button', { class: 'db-btn', type: 'button', title: buttonHint(p, dbPageOf(row.parent)), onclick: (e) => { e.stopPropagation(); runDbButton(row.parent, row.id, p.id) } }, str(p.label) || p.name)
     case 'unique_id': return h('span', { class: 'faint' }, valText(row, p))
     case 'date': { const dy = dynDateOf(row, p); if (dy) return h('span', { class: 'db-date dyn', title: DYN_DATE_HINTS[dy] }, svgIcon('repeat'), DYN_DATE_NAMES[dy]); return v ? h('span', { class: 'db-date' }, valText(row, p)) : '' } // 템플릿의 오늘 · 지금(template-dyn-dates.js)
-    case 'text':
+    case 'text': {
       if (p.type === 'rollup') { const el = rollupPills(row, p); if (el) return el }
       if (p.type === 'formula') { const el = fxNode(formulaRaw(row, p)); if (el) return el } // 페이지 · 사람 · 꾸민 글자
-      return valText(row, p)
+      const text = valText(row, p)
+      return text.includes('\n') ? h('span', { class: 'db-lines' }, text) : text
+    }
     case 'title': return h('span', { class: 'tv' }, row.icon ? [iconNode(row.icon), ' '] : '', titleView(row, opt), hierMarks(row)) // 서식 제목(page-title.js)
     case 'select': case 'status': { if (opt && statusAsCheck(opt.view, p)) return statusCheckBox(row, p); const o = optOf(p, v); return o ? pill(o, p.type === 'status') : '' } // 보기에서 상태를 체크박스로
     case 'multi_select': return h('span', { class: 'pills' }, (Array.isArray(v) ? v : []).map((id) => optOf(p, id)).filter(Boolean).map((o) => pill(o)))
