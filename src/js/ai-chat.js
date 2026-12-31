@@ -19,7 +19,7 @@ const AI_MAX_CHATS = 30
 const AI_PAGE_CHARS = 40000, AI_CTX_CHARS = 120000 // 페이지 하나 · 맥락 전체의 글자 상한(넘으면 앞부분만)
 const AI_HISTORY = 40 // 함께 보내는 지난 메시지 수(지금 질문의 단계들은 이보다 많아도 모두 보낸다)
 const aiChatsKey = () => 'offidia:ai-chats:' + S.doc.docId
-const aiModelOf = (p) => (p && (p.model || AI_DEFAULT_MODEL[p.id] || (aiIsLocal(p.id) ? aiLocalPick(p.base, p.id) : ''))) || ''
+const aiModelOf = (p) => (p && (p.model || AI_DEFAULT_MODEL[p.id] || (aiIsLogin(p.id) ? (aiModelCache(p.id) || { ids: [] }).ids[0] : aiIsLocal(p.id) ? aiLocalPick(p.base, p.id) : ''))) || ''
 
 // ---- 기록 ----
 function aiLoadChats() {
@@ -61,7 +61,7 @@ function aiApiMessages(list, { reasoning = '' } = {}) {
     // OpenRouter · 직접 추가한 서비스: reasoning_details 필드(보내 온 서비스에만 있다). OpenAI(Responses): 받은 항목들(_items — 보내기 전에 Responses 입력으로 바꾼다)
     const turn = i > lastUser && calls.length
     const rd = turn && (reasoning === 'openrouter' || aiIsCustom(reasoning)) && Array.isArray(m.reasoning_details) && m.reasoning_details.length ? { reasoning_details: m.reasoning_details }
-      : turn && (reasoning === 'openai' || reasoning === 'anthropic') && Array.isArray(m.resp_items) && m.resp_items.length ? { _items: m.resp_items } : null
+      : turn && (reasoning === 'openai' || aiIsLogin(reasoning) || reasoning === 'anthropic') && Array.isArray(m.resp_items) && m.resp_items.length ? { _items: m.resp_items } : null
     out.push({ role: 'assistant', content: m.content || null, ...(calls.length ? { tool_calls: calls } : null), ...rd })
     const results = []
     for (const c of calls) {
@@ -161,6 +161,7 @@ async function aiChatStream1(p, model, messages, opts) {
     try { return await aiResponsesStream(p, model, messages, opts) } catch (e) { if (!e || !e.noResponses) throw e }
     AI_CHAT_ONLY.add(model) // 이 탭에서는 이 모델을 Chat Completions로 부른다
   }
+  if (aiIsLogin(p.id)) return aiResponsesStream(p, model, messages, opts) // 이 API만 받는다
   return aiCompletionsStream(p, model, messages.map(({ _items, _aux, ...m }) => m), opts)
 }
 /** Chat Completions 한 번(OpenRouter · 로컬 모델 · 직접 추가한 서비스, 그리고 Responses API를 받지 않는 OpenAI 모델) */
@@ -275,7 +276,7 @@ async function aiCompletionsStream(p, model, messages, { signal, onDelta, tools 
 // 생각 항목은 암호화된 채로 받아(include) 같은 질문의 다음 단계에 그대로 돌려준다. 이 API를 받지 않는 모델이면 noResponses 오류.
 const AI_CHAT_ONLY = new Set() // Responses API를 받지 않아 Chat Completions로 부르는 OpenAI 모델(이 탭에서)
 /** Chat Completions 모양의 메시지 → Responses 입력 항목. _items(이번 질문에서 받은 항목들)가 있으면 그대로 넣는다 */
-function aiResponsesInput(messages) {
+function aiResponsesInput(messages, ns = '') {
   const out = []
   for (const m of messages) {
     if (m.role === 'system') out.push({ role: 'developer', content: str(m.content) })
@@ -284,7 +285,7 @@ function aiResponsesInput(messages) {
     else if (m.role === 'assistant') {
       if (Array.isArray(m._items) && m._items.length) { out.push(...m._items); continue }
       if (m.content) out.push({ role: 'assistant', content: str(m.content) })
-      for (const c of aiCleanCalls(m.tool_calls)) out.push({ type: 'function_call', call_id: c.id, name: c.function.name, arguments: c.function.arguments || '{}' })
+      for (const c of aiCleanCalls(m.tool_calls)) out.push({ type: 'function_call', call_id: c.id, ...(ns ? { namespace: ns } : null), name: c.function.name, arguments: c.function.arguments || '{}' })
     }
   }
   return out
@@ -294,13 +295,16 @@ function aiResponsesContent(c) {
   if (!Array.isArray(c)) return str(c)
   return c.filter(isObj).map((x) => (x.type === 'image_url' ? { type: 'input_image', image_url: str(isObj(x.image_url) ? x.image_url.url : x.image_url), detail: 'auto' } : { type: 'input_text', text: str(x.text) }))
 }
+const AI_TOOL_NS = 'offidia'
+/** 함수 도구 목록. ChatGPT 로그인으로 부를 때는 이름 공간 하나로 묶는다(OpenAI가 이 길에 요구하는 모양). 답의 도구 이름에는 붙지 않는다 */
+const aiResponsesTools = (id, defs) => (aiIsLogin(id) ? [{ type: 'namespace', name: AI_TOOL_NS, description: 'Tools of the Offidia workspace.', tools: defs }] : defs)
 /** 대화 요청 하나를 Responses API로. 돌려주는 모양은 aiCompletionsStream과 같고, 도구를 부르면 받은 항목들(items)을 함께 준다 */
 async function aiResponsesStream(p, model, messages, { signal, onDelta, tools = null }) {
   let stream = true, useTools = !!(tools && tools.length), noTools = false, include = true
   const hasImg = aiHasImages(messages)
-  const input = aiResponsesInput(messages)
-  const defs = useTools ? tools.map((t) => ({ type: 'function', name: t.function.name, description: t.function.description, parameters: t.function.parameters, strict: false })) : null
-  const send = () => fetch(p.base + '/responses', { method: 'POST', headers: aiHeaders(p), signal, credentials: 'omit', referrerPolicy: 'no-referrer',
+  const login = aiIsLogin(p.id), input = aiResponsesInput(messages, login ? AI_TOOL_NS : '')
+  const defs = useTools ? aiResponsesTools(p.id, tools.map((t) => ({ type: 'function', name: t.function.name, description: t.function.description, parameters: t.function.parameters, strict: false }))) : null
+  const send = () => aiFetch(p, '/responses', { method: 'POST', headers: aiHeaders(p), signal, credentials: 'omit', referrerPolicy: 'no-referrer',
     body: JSON.stringify({ model, input, stream, store: false, ...(include ? { include: ['reasoning.encrypted_content'] } : null), ...(useTools ? { tools: defs } : null) }) })
   let r
   try {
@@ -310,9 +314,9 @@ async function aiResponsesStream(p, model, messages, { signal, onDelta, tools = 
       const err = await aiReadError(r)
       const bad = r.status === 400 || r.status === 404
       if (tries < 4 && useTools && bad && AI_NOTOOLS_RE.test(err.msg)) { useTools = false; noTools = true; continue } // 도구를 못 쓰는 모델
-      if (tries < 4 && stream && r.status === 400 && /stream/i.test(err.msg)) { stream = false; continue } // 스트리밍을 막아 둔 모델(조직 인증 전 등)
+      if (!login && tries < 4 && stream && r.status === 400 && /stream/i.test(err.msg)) { stream = false; continue } // 스트리밍을 막아 둔 모델(조직 인증 전 등)
       if (tries < 4 && include && r.status === 400 && /encrypted_content|reasoning\.|\binclude\b/i.test(err.msg)) { include = false; continue } // 생각 항목을 주지 않는 모델
-      if (bad && AI_NO_RESPONSES_RE.test(err.msg)) throw Object.assign(aiFail(err.text, err.status), { noResponses: true })
+      if (!login && bad && AI_NO_RESPONSES_RE.test(err.msg)) throw Object.assign(aiFail(err.text, err.status), { noResponses: true })
       if (hasImg && bad && AI_NOIMAGE_RE.test(err.msg)) throw Object.assign(aiFail(err.text, err.status), { noImages: true }) // 이미지를 못 읽는 모델
       throw aiFail(err.text, err.status)
     }
@@ -323,7 +327,7 @@ async function aiResponsesStream(p, model, messages, { signal, onDelta, tools = 
   let text = '', final = null
   const got = [] // output_item.done으로 받은 항목(끝 이벤트가 없을 때 쓴다)
   const addText = (t) => { if (typeof t === 'string' && t) { text += t; onDelta(t) } }
-  const fail = (m) => aiFail(str(m) || tt('프로바이더가 오류를 돌려주었습니다'))
+  const fail = (m, e = null) => aiFail(aiPlanErrorText(e) || str(m) || tt('프로바이더가 오류를 돌려주었습니다'))
   const finish = () => {
     const items = (final && Array.isArray(final.output) && final.output.length ? final.output : got).filter(isObj)
     if (!text) for (const it of items) if (it.type === 'message' && Array.isArray(it.content)) for (const c of it.content) if (isObj(c) && c.type === 'output_text') addText(str(c.text))
@@ -331,7 +335,7 @@ async function aiResponsesStream(p, model, messages, { signal, onDelta, tools = 
       .map((it) => ({ id: str(it.call_id), function: { name: str(it.name), arguments: str(it.arguments) } })))
     return { text, toolCalls, noTools, toolsOk: useTools, reasoning: null, items: toolCalls.length ? items : null }
   }
-  if (!/event-stream/i.test(r.headers.get('content-type') || '') || !r.body) {
+  if ((!login && !/event-stream/i.test(r.headers.get('content-type') || '')) || !r.body) { // ChatGPT 로그인의 답에는 content-type이 없다(늘 스트림이다)
     let j = null
     try { j = await r.json() } catch { throw aiFail(tt('응답을 읽지 못했습니다')) }
     if (j && j.error) throw fail(isObj(j.error) ? j.error.message : j.error)
@@ -343,8 +347,8 @@ async function aiResponsesStream(p, model, messages, { signal, onDelta, tools = 
     if (j.type === 'response.output_text.delta') addText(j.delta)
     else if (j.type === 'response.output_item.done' && isObj(j.item)) got.push(j.item)
     else if ((j.type === 'response.completed' || j.type === 'response.incomplete') && isObj(j.response)) final = j.response
-    else if (j.type === 'response.failed') throw fail(isObj(j.response) && isObj(j.response.error) ? j.response.error.message : '')
-    else if (j.type === 'error') throw fail(j.message || (isObj(j.error) ? j.error.message : ''))
+    else if (j.type === 'response.failed') throw fail(isObj(j.response) && isObj(j.response.error) ? j.response.error.message : '', isObj(j.response) && j.response.error)
+    else if (j.type === 'error') throw fail(j.message || (isObj(j.error) ? j.error.message : ''), isObj(j.error) ? j.error : j)
   }
   const reader = r.body.getReader(), dec = new TextDecoder()
   let buf = ''

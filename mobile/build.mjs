@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { assemble, appVersion, revisionCount } from '../tools/assemble.mjs'
 
@@ -16,10 +16,11 @@ copyFileSync(new URL('viewer.js', import.meta.url), new URL('viewer.js', output)
 // The Android build reads this for versionName and versionCode (android/app/build.gradle)
 writeFileSync(new URL('version.json', output), JSON.stringify({ name: version, code: revision || 1 }) + '\n')
 writeFileSync(new URL('desktop.html', output), html)
+const deviceCopy = readFileSync(new URL('device-copy.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 const viewer = html
   .replace('<div id="app"></div>', '<div id="app"></div>\n<script src="viewer.js"></script>')
   .replace("'use strict';\n(() => {", "'use strict';\nwindow.offidiaMobile.prepare.then(() => {")
-  .replace(entry, `
+  .replace(entry, () => '\n' + deviceCopy + `
 void window.offidiaMobile.start({
   parse: offidiaParse, demo: bootDoc(), boot, h, modal, toast, tt, setMode,
   // Plugins (src/js/plugins-core.js): the app runs the plugins of the file it opened but does not install or remove them.
@@ -37,7 +38,17 @@ void window.offidiaMobile.start({
   reminders: (doc = S.doc) => remindList(doc),
   gotoReminder(r) { if (ST.cur) ST.cur.close(); gotoReminder(r) },
   repaintSettings() { if (ST.cur) ST.cur.paint() },
-  connectCloud: async () => { if (await cloudConnectFlow(cloudLink())) setMode('edit') },
+  connectCloud: async () => { if (await cloudConnectFlow(cloudLink())) { setMode('edit'); if (!bannerKind()) checkDraft() } },
+  // Copies of cloud and locked documents (device-copy.js), and connecting to the document's cloud file again
+  noteChange: deviceNote, snap: deviceSnap, unlock: deviceUnlock, readCopy: deviceRead, opened: deviceOpened, gate: deviceGate, fileLock: deviceFileLock,
+  copyState: deviceState, connected: () => !!F.handle, locked: encOn,
+  async dropCopy(id) { await draftQueue(() => draftIdbDel(deviceKey(id))) },
+  sweepCopies: deviceSweep,
+  forgetCloud(docId) { linkWrite('offidia:cloud-link:' + docId, null) },
+  resumeCloud() { cloudStartup(false) },
+  retryCloud() { if (cloudOffline) cloudRetry() },
+  async flushCloud() { if (F.handle && dirty() && !F.conflict) await flush() },
+  back: backPress,
   refreshStatus: renderStatus,
   saved(docId, rev) {
     if (S.doc.docId === docId && S.rev === rev) S.savedRev = rev
@@ -48,8 +59,10 @@ void window.offidiaMobile.start({
     const home = newPage('')
     return normalizeDoc({ format: FORMAT, version: 1, docId: uuid(), title: tt('새 문서'), home: home.id, pages: [home] })
   },
-  open(doc, page, keepPosition = false, plugins = null) {
-    const same = S.doc.docId === doc.docId
+  // copy: what readCopy gave with the document. Leave it out for a document that is not kept that way
+  open(doc, page, keepPosition = false, plugins = null, copy = null) {
+    const same = !copy && S.doc.docId === doc.docId
+    if (!same) deviceLeave()
     if (plugins && pluginKey(plugins) !== pluginKey(PLG.list)) { // the opened document's plugins (renderAll below draws their blocks)
       PLG.list = plgListOf(plugins)
       plgSync()
@@ -63,12 +76,15 @@ void window.offidiaMobile.start({
     if (!same) {
       endRun()
       if (F.handle) disconnect(false)
+      encDrop() // the passphrase belongs to the document
+      if (copy && copy.enc) Object.assign(ENC, copy.enc)
       S.undo = []
       S.redo = []
       cloudHome = doc.docId
       NAV.stack.length = 0
       NAV.idx = -1
       NAV.last = null
+      deviceOpened(copy)
     }
     if (same && S.pageId === page && pageById(page)) renderAll()
     else go(page || doc.home, { replace: true })

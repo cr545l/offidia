@@ -214,6 +214,10 @@ and works offline; allow the page in its CORS setting (Ollama: `OLLAMA_ORIGINS=*
 give the model a context length of 32k tokens or more. To use images with a local server, pick a model that reads
 images (a vision model).
 
+In the Android app you can also use your ChatGPT plan instead of an API key: Settings › **AI** › **ChatGPT** ›
+**Sign in with ChatGPT**. AI chat then counts toward the usage limits of your plan. The sign-in is stored encrypted on the
+device. The browser version does not have this, because OpenAI does not let web pages read the answers to such requests.
+
 #### Use another OpenAI-compatible service
 
 Any service or gateway with an OpenAI-compatible Chat Completions API works without a change to Offidia:

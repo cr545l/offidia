@@ -176,7 +176,7 @@ function downloadHtml(data) {
 }
 
 function onDocChanged() {
-  if (window.offidiaMobile && !F.handle) { window.offidiaMobile.changed(); return }
+  if (window.offidiaMobile && !F.handle) { window.offidiaMobile.changed(); return } // 클라우드에 이어져 있으면 아래 renderStatus가 기기 사본도 맞춘다
   if (F.handle) scheduleWrite()
   if (MIRROR.handle) mirrorSchedule() // 클라우드와 함께 이 HTML 파일에도(cloud-mirror.js)
   if (draftWanted()) scheduleDraft()

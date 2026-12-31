@@ -123,9 +123,15 @@ CLOUD.gdrive = {
   },
   /** offidia가 만든 HTML 파일들(최근 것부터). drive.file 범위라 다른 파일은 나오지 않는다 */
   async list() {
-    const q = new URLSearchParams({ q: "trashed=false and mimeType='text/html'", fields: `files(${GD_FIELDS})`, orderBy: 'modifiedTime desc', pageSize: '100', spaces: 'drive' })
-    const j = (await gdCall(GD_API + '/files?' + q, {}, tt('목록', null, 'op'))).json() || {}
-    return (Array.isArray(j.files) ? j.files : []).filter((f) => isObj(f) && !f.trashed).map(gdMeta)
+    const q = new URLSearchParams({ q: "trashed=false and mimeType='text/html'", fields: `nextPageToken,files(${GD_FIELDS})`, orderBy: 'modifiedTime desc', pageSize: '100', spaces: 'drive' })
+    const all = []
+    for (let n = 0; n < 20; n++) { // 한 번에 다 오지 않을 수 있다: 빠지면 이어 둔 파일이 목록에 없어 새 파일을 만들게 된다
+      const j = (await gdCall(GD_API + '/files?' + q, {}, tt('목록', null, 'op'))).json() || {}
+      if (Array.isArray(j.files)) all.push(...j.files)
+      if (!j.nextPageToken) break
+      q.set('pageToken', str(j.nextPageToken))
+    }
+    return all.filter((f) => isObj(f) && !f.trashed).map(gdMeta)
   },
   stat: gdStat,
   /** 내려받은 뒤 버전을 다시 보고, 그 사이 바뀌었으면 한 번 더 받는다(내용과 버전을 맞춘다). onProgress(got, total): 받은 바이트 */

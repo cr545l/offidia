@@ -156,7 +156,8 @@ function stAi(st, repaint) {
       const P = AI_PROVIDERS[r.id], kw = `ai ${r.id}` + (r.id === 'local' ? ' ollama lm studio' : '')
       return { name: P.name, cls: 'ai-prov', data: { provider: r.id }, end: [x.head, x.clear], rows: [
         P.local && { key: `ai-${r.id}-base`, name: tt('서버 주소'), desc: x.info, kw: kw + ' url server', ctl: [x.base, x.verify] },
-        { key: `ai-${r.id}-key`, name: r.id === 'opencode' ? tt('암호') : P.local ? tt('API 키 (선택)') : tt('API 키'), desc: P.local ? null : x.info, kw: kw + ' api key', ctl: P.local ? x.keyBox : [x.keyBox, x.verify] },
+        P.login ? { key: `ai-${r.id}-account`, name: tt('계정'), desc: h('span', null, tt('API 키 없이 내 ChatGPT 요금제의 사용 한도로 AI 채팅을 씁니다. 로그인 정보는 이 기기에 암호화해 둡니다.') + ' ', x.info), kw: kw + ' login sign in account plan subscription', ctl: x.account }
+          : { key: `ai-${r.id}-key`, name: r.id === 'opencode' ? tt('암호') : P.local ? tt('API 키 (선택)') : tt('API 키'), desc: P.local ? null : x.info, kw: kw + ' api key', ctl: P.local ? x.keyBox : [x.keyBox, x.verify] },
         { key: `ai-${r.id}-model`, name: tt('기본 모델'), desc: x.cap, kw: kw + ' model', ctl: x.model },
         ...(r.id === 'opencode' ? [ // OpenCode가 주는 것(읽기 전용)과 셸 · 파일 허용 목록(ai-opencode-access.js)
           { key: 'ai-opencode-mcp', name: tt('MCP 서버'), desc: oc.servers, kw: kw + ' mcp server tools', ctl: oc.refresh },

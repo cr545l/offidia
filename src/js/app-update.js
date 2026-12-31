@@ -461,9 +461,13 @@ async function updWrite(html, onProgress = null) {
 async function updRaiseRemote(handle) {
   if (!mirrorRemote(handle) || F.handle !== handle) return
   const at = (name) => (new RegExp('\\nconst ' + name + " = '([^'\\n]+)'").exec(str(F.shell)) || [])[1] || ''
-  if (at('UPDATE_REPO') !== UPDATE_REPO || verCmp(APP_VERSION, at('APP_VERSION')) <= 0) return
-  F.shell = pristineShell() // 아래에서 바로 쓰지 못해도(오프라인 …) 다음 저장이 새 앱을 담는다
-  try { await updWrite(F.shell) } catch (err) { console.warn('[offidia] 연결된 파일의 앱을 바꾸지 못함', err && err.message) }
+  // 예전 Android 앱은 앱 전용 HTML을 올렸다(viewer.js가 없어 다른 곳에서는 빈 화면): 버전과 상관없이 지금 앱으로 되살린다
+  const broken = /\nwindow\.offidiaMobile\.prepare\.then\(/.test(str(F.shell))
+  if (at('UPDATE_REPO') !== UPDATE_REPO || (!broken && verCmp(APP_VERSION, at('APP_VERSION')) <= 0)) return
+  try {
+    F.shell = pristineShell() // 아래에서 바로 쓰지 못해도(오프라인 …) 다음 저장이 새 앱을 담는다
+    await updWrite(F.shell)
+  } catch (err) { console.warn('[offidia] 연결된 파일의 앱을 바꾸지 못함', err && err.message) }
 }
 /** 연결되지 않은 파일(클라우드에 이어 둔 채 [적용]으로 고른 로컬 파일) 전체를 새 앱 + 지금 문서로 쓴다. 저장 대상은 바꾸지 않는다.
  *  밀린 변경은 먼저 클라우드에 올린다: 다시 열어 클라우드에 이을 때 클라우드 쪽이 이 파일보다 옛것이 되지 않게.

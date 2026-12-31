@@ -343,7 +343,7 @@ function aiPaintModel() {
   AC.p.model.dataset.sig = sig
   AC.p.model.replaceChildren(svgIcon(bad ? 'ban' : 'sparkles'), h('span', null, p ? `${p.name} · ${aiModelOf(p)}` : tt('프로바이더 설정 필요')), svgIcon('chevron-down'))
   AC.p.model.classList.toggle('no-tools', !!bad)
-  AC.p.model.title = tt('프로바이더 · 모델') + (s ? ' · ' + AI_TOOLS_UI[s.tools].text : '') + (p && aiVisionSupport(p.id, aiModelOf(p)) === 'no' ? ' · ' + tt('이미지 못 읽음') : '')
+  AC.p.model.title = tt('프로바이더 · 모델') + (p && aiIsLogin(p.id) ? ' · ' + tt('내 ChatGPT 요금제 사용') : '') + (s ? ' · ' + AI_TOOLS_UI[s.tools].text : '') + (p && aiVisionSupport(p.id, aiModelOf(p)) === 'no' ? ' · ' + tt('이미지 못 읽음') : '')
 }
 /** 허용을 묻는 중에 입력칸에 글이 있으면: 보내기 = 거부하고 그 말을 전하기 */
 const aiFeedbackReady = () => !!(AC.busy && AC.busy.wait && AC.p.input && AC.p.input.value.trim())
@@ -587,7 +587,7 @@ function aiModelMenu(anchor) {
       continue
     }
     const t = aiToolSupport(id, aiModelOf(p)).tools, noImg = aiVisionSupport(id, aiModelOf(p)) === 'no'
-    items.push({ label: `${p.name} · ${aiModelOf(p)}`, hint: (p.model ? tt('설정한 모델') : tt('기본 모델')) + ' · ' + AI_TOOLS_UI[t].short + (noImg ? ' · ' + tt('이미지 못 읽음') : ''), icon: t === 'no' || t === 'nochat' ? 'ban' : 'sparkles', checked: cur && cur.id === id,
+    items.push({ label: `${p.name} · ${aiModelOf(p)}`, hint: (aiIsLogin(id) ? tt('내 ChatGPT 요금제 사용') + ' · ' : '') + (p.model ? tt('설정한 모델') : tt('기본 모델')) + ' · ' + AI_TOOLS_UI[t].short + (noImg ? ' · ' + tt('이미지 못 읽음') : ''), icon: t === 'no' || t === 'nochat' ? 'ban' : 'sparkles', checked: cur && cur.id === id,
       action: () => { aiSaveSettings({ ...s, active: id }); aiPaintModel(); aiPaintAtts(); if (!AC.chat || !AC.chat.messages.length) aiRender() } })
   }
   if (items.length === 1) items.push({ label: tt('설정한 프로바이더가 없습니다'), off: true })

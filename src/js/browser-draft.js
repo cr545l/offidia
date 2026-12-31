@@ -25,7 +25,8 @@ const DRAFT = {
   noBase: false, // 지금 문서가 이 HTML 파일에서 오지 않았다(클라우드 · 다른 파일에 이었다가 끊음): 파일과 견주지 않는다
 }
 let draftTimer = 0
-const draftWanted = () => !F.handle || !!F.handle.save
+const draftWanted = () => !window.offidiaMobile && (!F.handle || !!F.handle.save) // Android 앱은 기기 사본에 남긴다(mobile/device-copy.js)
+const DEVICE_COPY = 'offidia:lib:' // Android 앱의 기기 사본: 같은 IndexedDB를 쓰지만 임시본이 아니다
 const draftBaseKey = (docId) => 'offidia:draft:' + docId
 /** 이 탭이 지금 문서의 임시본을 쓰는 자리. 처음 쓸 때 정한다: 남의(지난번 · 다른 탭) 임시본이 있는 자리는 쓰지 않는다 */
 function draftKey() {
@@ -112,7 +113,7 @@ async function draftIdbGet(key) {
 function draftSweep() {
   if (DRAFT.swept) return
   DRAFT.swept = true
-  const lost = async () => (await draftTx('readonly', (d) => d.getAllKeys())).result.filter((k) => lsGet(k, null) == null)
+  const lost = async () => (await draftTx('readonly', (d) => d.getAllKeys())).result.filter((k) => !String(k).startsWith(DEVICE_COPY) && lsGet(k, null) == null)
   void lost().then((l) => { if (l.length) setTimeout(() => void lost().then((n) => { for (const k of n) if (l.includes(k)) void draftQueue(() => draftIdbDel(k)).catch(() => {}) }).catch(() => {}), 10000) }).catch(() => {})
 }
 

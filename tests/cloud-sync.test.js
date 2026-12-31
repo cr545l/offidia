@@ -284,7 +284,9 @@ function fakeGoogle() {
   eq('connect: uploaded file is a full offidia HTML with this document', [/^<!DOCTYPE html>/i.test(f.content), (docOf(f.content) || {}).docId], [true, homeId])
   const auth = await ls('offidia:cloud-auth:dropbox')
   ok(auth && /^dbx-ref-/.test(auth.refresh) && /^dbx-acc-/.test(auth.access) && auth.account === 'me@example.com', 'connect: tokens and account kept in this browser', auth)
-  eq('connect: link remembered for this file', await ls('offidia:cloud-link:' + homeId), { p: 'dropbox', id: f.id, name: '내 노트.html', path: '/내 노트.html' })
+  const { by, ...linked } = await ls('offidia:cloud-link:' + homeId)
+  ok(!!by && !by.includes('@'), 'connect: which account it was linked with is kept as a hash', by)
+  eq('connect: link remembered for this file', linked, { p: 'dropbox', id: f.id, name: '내 노트.html', path: '/내 노트.html' })
   eq('connect: app key kept in this browser', await ls('offidia:cloud-apps'), { dropbox: { appKey: APP_KEY } })
   ok(/Dropbox · 내 노트\.html/.test(await page.textContent('.status')), 'status: shows "Dropbox · file name"', await page.textContent('.status'))
   ok(/Dropbox · 내 노트\.html에 연결했습니다/.test(await toastText()) && /이 HTML 파일이 아니라 클라우드에 저장됩니다/.test(await toastText()), 'connect: toast says edits now go to the cloud, not this HTML file', await toastText())
@@ -571,11 +573,8 @@ function fakeGoogle() {
   eq('disconnect: link forgotten', await ls('offidia:cloud-link:' + homeId), null)
   ok(!!(await ls('offidia:cloud-auth:dropbox')), 'disconnect: stays logged in (only the file link is dropped)')
   const reloadLinked = async () => {
-    await page.evaluate(([key, link]) => {
-      for (const k of Object.keys(localStorage)) if (k.startsWith(key + ':')) localStorage.removeItem(k) // 이 파일에서 연결을 잊었다는 표시(cloud-core.js의 linkWrite)
-      localStorage.setItem(key, JSON.stringify(link))
-      localStorage.removeItem(key.replace('cloud-link', 'mode'))
-    }, ['offidia:cloud-link:' + homeId, editLink])
+    await ev(`linkWrite(cloudLinkKey(), ${JSON.stringify(editLink)})`) // 이 파일의 기록으로(cloud-core.js)
+    await page.evaluate((key) => localStorage.removeItem(key), 'offidia:mode:' + homeId)
     await page.reload()
     await page.waitForSelector('.banner[data-kind="cloud-ask"]')
   }
@@ -732,7 +731,7 @@ function fakeGoogle() {
   const C = await H.chromium.launch()
   const cctx = await C.newContext({ viewport: { width: 1300, height: 900 } })
   const cp = await cctx.newPage()
-  await cp.goto(H.url(H.copy('fsa.html', 'empty')))
+  await cp.goto(H.url(H.copy('fsa.html', 'empty+hook')))
   await cp.waitForFunction(() => !!window.offidia)
   if (await cp.evaluate(() => typeof window.showOpenFilePicker === 'function')) {
     await cp.click('.mode-btn')
@@ -743,7 +742,7 @@ function fakeGoogle() {
     await cp.keyboard.press('Escape')
     // 이 파일이 클라우드 파일에 이어져 있으면: 같은 연결 안내가 그 파일을 밝히고 "다시 연결"이 기본, 파일 선택 · 연결 없이 편집도 고를 수 있다
     await cp.waitForFunction(() => !document.querySelector('.modal'))
-    await cp.evaluate(() => { localStorage.setItem('offidia:cloud-link:' + window.offidia.doc().docId, JSON.stringify({ p: 'dropbox', id: 'id:x', name: '내 노트.html' })) })
+    await cp.evaluate(() => window.__ev(`linkWrite(cloudLinkKey(), { p: 'dropbox', id: 'id:x', name: '내 노트.html' })`))
     let cloudCalls = 0
     await cctx.route(/^https:\/\/(api|content)\.dropboxapi\.com\//, (r) => { cloudCalls++; return r.abort() })
     await cp.click('.mode-btn')

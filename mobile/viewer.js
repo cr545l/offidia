@@ -1,19 +1,24 @@
 'use strict'
 
 window.offidiaMobile = (() => {
-  const { App, Filesystem, Preferences, CapacitorHttp, OffidiaCredentials, OffidiaUpdate, OffidiaReminders } = window.Capacitor.Plugins
+  const { App, Filesystem, Preferences, CapacitorHttp, OffidiaCredentials, OffidiaUpdate, OffidiaReminders, OffidiaChatGpt } = window.Capacitor.Plugins
   const storage = { directory: 'DATA', encoding: 'utf8' }
   const indexKey = 'offidia-library'
   let state = { documents: [], active: null, settings: {}, auto: true }
   let queue = Promise.resolve()
   let pendingRefresh
   let renderer, picker
-  const active = () => state.documents.find(doc => doc.id === state.active)
+  let held = false // the open document is locked and the user chose "later": the start document is on screen
+  let desktop = null // the HTML that opens in any browser (desktop.html). This page is not: it depends on this file
+  const active = () => held ? undefined : state.documents.find(doc => doc.id === state.active)
   const filePath = (snapshot) => 'library/' + snapshot + '.json'
   // The plugin blocks of a document (as in its HTML file), next to its snapshots: the app runs them and writes them back unchanged
   const pluginPath = (id) => 'library/' + id + '.plugins.json'
   let startupError
-  const prepare = Preferences.get({ key: indexKey }).then(({ value }) => {
+  // Loaded from a file only in the tests, where fetch cannot read it
+  const readDesktop = location.protocol === 'file:' ? null : fetch('desktop.html').then(response => response.ok ? response.text() : null)
+    .then(html => { desktop = html }).catch(() => {})
+  const loaded = Preferences.get({ key: indexKey }).then(({ value }) => {
     if (!value) return
     state = JSON.parse(value)
     for (const [key, setting] of Object.entries(state.settings ?? {})) {
@@ -22,8 +27,47 @@ window.offidiaMobile = (() => {
     }
   }).catch(error => { startupError = error })
 
+  // ---- Sign in with ChatGPT (native side: OffidiaChatGpt.java, which keeps the tokens) ----
+  // requests: the answers under way, by id. The native side sends them as events: head, data (base64) …, then end or error
+  const chatgpt = { account: { signedIn: false, email: '' }, requests: new Map() }
+  if (OffidiaChatGpt) chatgpt.ready = (async () => {
+    await OffidiaChatGpt.addListener('http', event => {
+      const request = chatgpt.requests.get(event.id)
+      if (!request) return
+      if (event.type === 'data') { request.body.enqueue(Uint8Array.from(atob(event.data), char => char.charCodeAt(0))); return }
+      if (event.type === 'head') { request.resolve(new Response(request.stream, { status: event.status, headers: event.contentType ? { 'content-type': event.contentType } : {} })); return }
+      request.finish()
+      if (event.type === 'end') { request.body.close(); return }
+      if (event.code === 'signed_out') chatgpt.account.signedIn = false
+      request.fail(Object.assign(new Error(event.message), { code: event.code }))
+    })
+    chatgpt.account = await OffidiaChatGpt.status()
+  })().catch(() => {}) // the provider then shows as signed out
+  const prepare = Promise.all([loaded, chatgpt.ready])
+
+  /** Like fetch() for the OpenAI API with the ChatGPT sign-in: path is /models or /responses. Resolves with a Response whose body streams */
+  function chatgptFetch(path, { body, signal } = {}) {
+    return new Promise((resolve, reject) => {
+      const aborted = () => new DOMException('Aborted', 'AbortError')
+      if (signal?.aborted) { reject(aborted()); return }
+      const id = crypto.randomUUID()
+      const request = { resolve }
+      const stop = () => { request.finish(); void OffidiaChatGpt.abort({ id }); request.fail(aborted()) }
+      request.stream = new ReadableStream({
+        start(controller) { request.body = controller },
+        cancel() { request.finish(); void OffidiaChatGpt.abort({ id }) },
+      })
+      request.finish = () => { chatgpt.requests.delete(id); signal?.removeEventListener('abort', stop) }
+      request.fail = error => { reject(error); request.body.error(error) } // before the head it rejects, after it the body fails
+      signal?.addEventListener('abort', stop)
+      chatgpt.requests.set(id, request)
+      OffidiaChatGpt.request({ id, path, body }).catch(error => { request.finish(); request.fail(error) })
+    })
+  }
+
   async function commit(next) {
     await Preferences.set({ key: indexKey, value: JSON.stringify(next) })
+    if (next.active !== state.active) held = false
     state = next
   }
 
@@ -43,6 +87,7 @@ window.offidiaMobile = (() => {
   const run = task => mutate(task).catch(showError)
 
   async function read(record) {
+    if (record.store === 'db') return (await renderer.readCopy(record.id)).doc
     const snapshot = await Filesystem.readFile({ ...storage, path: filePath(record.snapshot) })
     return renderer.parse('snapshot.json', snapshot.data)
   }
@@ -62,6 +107,38 @@ window.offidiaMobile = (() => {
 
   async function discard(snapshot) {
     if (snapshot) await Filesystem.deleteFile({ ...storage, path: filePath(snapshot) }).catch(() => {})
+  }
+
+  // ---- Device copies of cloud and locked documents (device-copy.js): record.store === 'db' ----
+  // record.locked: encrypted, the title in the list is the cloud file's name · record.cloud: has a cloud file to connect to again
+  const usesDeviceCopy = () => {
+    const record = active()
+    if (record?.docId === renderer.docId()) return record.store === 'db' || (!record.url && (renderer.connected() || renderer.locked())) || (!!record.url && renderer.connected())
+    return renderer.connected() || renderer.locked()
+  }
+  function keep(id) {
+    return mutate(async () => {
+      if (!id && !usesDeviceCopy()) return
+      const snap = renderer.snap()
+      if (!snap) return
+      const mine = record => record && record.docId === snap.docId && !record.url
+      const old = id ? null : mine(active()) ? active() : state.documents.find(record => record.store === 'db' && mine(record))
+      const record = old || { id: id || crypto.randomUUID(), docId: snap.docId }
+      try {
+        await snap.write(record.id)
+        await writePlugins(record.id, renderer.plugins())
+        const next = { ...record, store: 'db', snapshot: crypto.randomUUID(), page: snap.page, locked: snap.locked, cloud: snap.cloud, pending: undefined,
+          editedLocally: undefined, title: record.customTitle || snap.title || renderer.tt('제목 없음') }
+        held = false
+        await replace(next, true)
+        if (record.store !== 'db') await discard(record.snapshot)
+        remind.live()
+      } catch (error) {
+        snap.failed()
+        throw error
+      }
+      snap.done()
+    }).catch(showError)
   }
 
   // ---- Reminder notifications (native side: OffidiaReminders.java, ReminderReceiver.java) ----
@@ -84,7 +161,9 @@ window.offidiaMobile = (() => {
     // The open document: also edits that are not in a snapshot yet, and confirmed reminders
     live() {
       const record = active()
-      if (record?.snapshot && record.docId === renderer.docId()) remind.push(record, renderer.reminders())
+      if (!record?.snapshot || record.docId !== renderer.docId()) return
+      if (record.locked) remind.drop(record.id) // a notification shows the document's text, and the native side stores it unencrypted
+      else remind.push(record, renderer.reminders())
     },
     async refresh(ask) {
       remind.status = await (ask ? ask() : OffidiaReminders.status())
@@ -98,7 +177,7 @@ window.offidiaMobile = (() => {
       remind.live()
       for (const { id } of state.documents) {
         const record = state.documents.find(doc => doc.id === id)
-        if (!record || remind.sent.has(id) || stamps[id] === record.snapshot + '|' + renderer.lang) continue
+        if (!record || record.locked || remind.sent.has(id) || stamps[id] === record.snapshot + '|' + renderer.lang) continue
         try {
           const doc = await read(record)
           if (state.documents.some(entry => entry.id === id && entry.snapshot === record.snapshot)) remind.push(record, renderer.reminders(doc))
@@ -122,7 +201,7 @@ window.offidiaMobile = (() => {
     if (plugins) await writePlugins(record.id, plugins)
     const snapshot = crypto.randomUUID()
     await Filesystem.writeFile({ ...storage, path: filePath(snapshot), data: JSON.stringify(doc), recursive: true })
-    const next = { ...record, snapshot, title: record.customTitle || doc.title || renderer.tt('제목 없음') }
+    const next = { ...record, snapshot, store: undefined, locked: undefined, cloud: undefined, title: record.customTitle || doc.title || renderer.tt('제목 없음') }
     try {
       await replace(next, select)
     } catch (error) {
@@ -235,6 +314,13 @@ window.offidiaMobile = (() => {
           void run(async () => {
             const text = await file.text()
             const doc = await renderer.parse(file.name, text)
+            const enc = /\.json$/i.test(file.name) ? null : await renderer.fileLock(text)
+            if (enc) { // stays locked on the device
+              if (state.documents.some(record => record.store === 'db' && record.docId === doc.docId)) throw new Error(renderer.tt('이미 연결된 문서입니다.'))
+              renderer.open(doc, null, false, renderer.pluginsOf(text), { enc, dirty: false, base: '', stored: false })
+              void keep(crypto.randomUUID())
+              return
+            }
             await save({ id: crypto.randomUUID(), docId: doc.docId }, doc, true, true, /\.json$/i.test(file.name) ? [] : renderer.pluginsOf(text))
           })
         }
@@ -282,14 +368,23 @@ window.offidiaMobile = (() => {
     } catch (error) { showError(error) }
   }
 
-  function showDocument(id) {
+  async function showDocument(id) {
+    await window.offidiaMobile.finishSave()
+    const target = state.documents.find(doc => doc.id === id)
+    if (target?.store === 'db' && active()?.id === id && target.docId === renderer.docId()) return // already open
+    try {
+      if (target?.store === 'db' && !await renderer.unlock(id, target.title)) return
+    } catch (error) { showError(error); return }
     return run(async () => {
       const record = state.documents.find(doc => doc.id === id)
       if (!record) return
-      const doc = await read(record)
+      const copy = record.store === 'db' ? await renderer.readCopy(id) : null
+      const doc = copy ? copy.doc : await read(record)
       const plugins = await readPlugins(record)
       await commit({ ...state, active: id })
-      renderer.open(doc, record.page, false, plugins)
+      held = false
+      renderer.open(doc, record.page, false, plugins, copy)
+      if (record.cloud) renderer.resumeCloud()
     })
   }
 
@@ -314,6 +409,7 @@ window.offidiaMobile = (() => {
     const label = record.url ? tt('WebDAV 연결 해제') : tt('기기에서 삭제')
     if (!await modal({ title: label, body: record.title,
       actions: [{ label: tt('취소') }, { label, value: true, danger: true }] })) return
+    if (!record.url && active()?.id === id) await renderer.flushCloud().catch(() => {}) // the cloud file stays: give it the last edits
     await run(async () => {
       const current = state.documents.find(doc => doc.id === id)
       if (!current) return
@@ -322,11 +418,14 @@ window.offidiaMobile = (() => {
         if (current.auth) await OffidiaCredentials.remove({ id })
         return
       }
+      if (current.store === 'db') renderer.forgetCloud(current.docId) // first: a leftover link would bring the document back
       await commit({
         ...state, documents: state.documents.filter(doc => doc.id !== id),
         active: state.active === id ? null : state.active,
       })
-      await discard(current.snapshot)
+      if (current.store === 'db') {
+        await renderer.dropCopy(id)
+      } else await discard(current.snapshot)
       await writePlugins(id, [])
       remind.drop(id)
       if (!state.active) renderer.open(renderer.demo, null, false, [])
@@ -335,6 +434,12 @@ window.offidiaMobile = (() => {
 
   return {
     prepare,
+    // For the editor (src/js): the HTML to put in files that leave the app, and the device copy of the open document
+    desktopHtml: () => desktop,
+    noteChange: () => { if (renderer) renderer.noteChange() },
+    usesDeviceCopy,
+    keep: () => keep(),
+    mayResume: () => !active() || !!active().cloud,
     // App updates for src/js/app-update.js (native side: OffidiaUpdate.java). The editor is bundled, so an update installs a newer app.
     // source(): 'play' when Google Play installed the app, else 'apk' · check(): asks Play { available, inProgress, versionCode }
     // start(): saves the open document, then runs Play's in-app update ('ok' · 'canceled' · 'failed', or 'store' when it opened the Play Store page)
@@ -345,6 +450,15 @@ window.offidiaMobile = (() => {
         await window.offidiaMobile.finishSave()
         return (await OffidiaUpdate.start()).result
       },
+    },
+    // Sign in with ChatGPT for src/js/ai-providers.js. account() is known before the editor boots; signIn fails with error.code
+    // ('canceled', 'plan', 'account', …) and signOut tells whether OpenAI confirmed it (revoked)
+    chatgpt: OffidiaChatGpt && {
+      account: () => chatgpt.account,
+      async signIn(options) { return (chatgpt.account = await OffidiaChatGpt.signIn(options)) },
+      cancelSignIn: () => OffidiaChatGpt.cancelSignIn(),
+      async signOut() { return (chatgpt.account = await OffidiaChatGpt.signOut()) },
+      fetch: chatgptFetch,
     },
     // Reminder notifications for src/js/mention-date.js and the settings
     reminders: {
@@ -363,7 +477,7 @@ window.offidiaMobile = (() => {
       },
       openSettings: (page) => OffidiaReminders.openSettings({ page }).catch(showError),
     },
-    storageStatus: () => active()?.pending ? 'pending' : 'saved',
+    storageStatus: () => usesDeviceCopy() ? renderer.copyState() : active()?.pending ? 'pending' : 'saved',
     async enterEdit() {
       const doc = renderer.current()
       if (active()?.docId !== doc.docId) {
@@ -379,6 +493,7 @@ window.offidiaMobile = (() => {
         .then(() => renderer.setMode('edit')).catch(showError)
     },
     changed() {
+      if (usesDeviceCopy()) { renderer.refreshStatus(); return }
       const edit = renderer.current()
       const id = active()?.id
       void run(async () => {
@@ -391,6 +506,11 @@ window.offidiaMobile = (() => {
     },
     async finishSave(notify = false) {
       await queue
+      if (usesDeviceCopy()) {
+        await keep()
+        if (notify && renderer.copyState() !== 'saving') renderer.toast(renderer.tt('저장했습니다'))
+        return
+      }
       if (renderer.current().dirty) {
         this.changed()
         await queue
@@ -398,9 +518,8 @@ window.offidiaMobile = (() => {
       if (notify && !renderer.current().dirty) renderer.toast(renderer.tt('저장했습니다'))
     },
     async downloadCopy() {
-      const response = await fetch('desktop.html')
-      if (!response.ok) throw new Error(renderer.tt('내보낼 HTML을 읽을 수 없습니다.'))
-      const shell = await response.text()
+      if (!desktop) throw new Error(renderer.tt('내보낼 HTML을 읽을 수 없습니다.'))
+      const shell = desktop
       renderer.download(renderer.portable(shell, await renderer.parse('local.json', renderer.current().body), renderer.plugins()))
     },
     documentMenu() {
@@ -409,7 +528,7 @@ window.offidiaMobile = (() => {
       return [
         { section: tt('기기 문서') },
         ...state.documents.map(doc => ({
-          label: doc.title, icon: doc.url ? 'cloud' : 'file-text', checked: doc.id === state.active,
+          label: doc.title, icon: doc.locked ? 'lock' : doc.url || doc.cloud ? 'cloud' : 'file-text', checked: doc.id === record?.id,
           action: () => showDocument(doc.id),
         })),
         record && { label: tt('기기 목록의 이름 바꾸기…'), icon: '✎', action: () => rename(record.id) },
@@ -424,7 +543,7 @@ window.offidiaMobile = (() => {
         { label: 'Dropbox / Google Drive…', icon: 'cloud', action: renderer.connectCloud },
         { label: tt('파일을 새 문서로 열기…'), icon: 'download', action: importFile },
         { label: tt('WebDAV 문서 연결…'), icon: 'cloud', action: () => connect() },
-        record && !record.url && { label: tt('이 문서를 WebDAV에 연결…'), icon: 'cloud', action: () => connect(record.id) },
+        record && !record.url && record.store !== 'db' && { label: tt('이 문서를 WebDAV에 연결…'), icon: 'cloud', action: () => connect(record.id) },
         record?.url && { label: tt('WebDAV 연결 해제'), icon: 'trash-2', action: () => remove(record.id) },
         linked && { section: tt('동기화') },
         linked && { label: tt('지금 동기화'), icon: 'cloud', action: async () => {
@@ -442,33 +561,56 @@ window.offidiaMobile = (() => {
       if (!id) return
       void run(async () => {
         const doc = state.documents.find(entry => entry.id === id)
-        if (doc && doc.page !== page) await replace({ ...doc, page })
+        if (doc && !held && doc.docId === renderer.docId() && doc.page !== page) await replace({ ...doc, page })
       })
     },
     async start(api) {
       renderer = api
 
       document.body.classList.add('mobile-viewer')
-      let snapshot, plugins = []
+      let snapshot, copy = null, plugins = []
+      await readDesktop
       try {
-        if (active()) { snapshot = await read(active()); plugins = await readPlugins(active()) }
+        if (active()?.store === 'db') {
+          copy = await api.gate(state.active) // the lock screen when it is locked
+          held = !copy
+          snapshot = copy?.doc
+        } else if (active()) snapshot = await read(active())
+        if (snapshot) plugins = await readPlugins(active())
       } catch (error) { startupError = error }
       api.boot({ doc: snapshot || renderer.demo, page: snapshot ? active().page : null, plugins: snapshot ? plugins : [] })
+      api.opened(copy)
       if (snapshot) api.restoreMode()
+      // Before copies existed, the link of a cloud document stayed with the start document
+      if (copy ? active().cloud : !snapshot && !held) api.resumeCloud()
+      api.refreshStatus()
+      document.addEventListener('visibilitychange', () => { // after the editor's own listeners, which may add to the version history
+        if (!document.hidden) return
+        if (usesDeviceCopy()) void keep()
+        void api.flushCloud()
+      })
       if (startupError) void run(() => { throw startupError })
       const autoSync = () => {
         if (state.auto && !pendingRefresh && state.documents.some(doc => doc.url)) void refresh().catch(showError)
       }
+      // Back button: closes the topmost dialog or menu first, then goes back through the visited pages
+      await App.addListener('backButton', ({ canGoBack }) => { if (!renderer.back() && canGoBack) history.back() })
       await App.addListener('appStateChange', ({ isActive }) => {
         if (!isActive) return
         autoSync()
+        api.retryCloud()
         void remind.refresh().catch(() => {}) // may have changed in the system settings
       })
       window.addEventListener('online', autoSync)
-      setInterval(() => { if (!document.hidden && navigator.onLine) autoSync() }, 30000)
+      setInterval(() => {
+        if (document.hidden || !navigator.onLine) return
+        autoSync()
+        api.retryCloud() // the 'online' event can come before the network really works
+      }, 30000)
       autoSync()
       await OffidiaReminders.addListener('open', target => { void remind.open(target).catch(showError) })
       void remind.start().catch(showError)
+      void run(() => renderer.sweepCopies(state.documents.map(doc => doc.id)))
     }
   }
 })()

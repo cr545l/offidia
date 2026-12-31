@@ -26,6 +26,8 @@
 .ai-eye:hover{background:var(--hover);color:var(--fg)}
 .ai-eye .icn{width:15px;height:15px}
 .ai-verify.busy{cursor:progress}
+/* ChatGPT 로그인(Android 앱) */
+.ai-account{display:inline-flex;flex-wrap:wrap;gap:6px}
 /* 모델이 도구를 쓰는지(모델 줄의 설명) */
 /* 글 흐름으로 둔다(좁은 창에서도 아이콘이 글 앞에 붙어 있게) */
 .ai-cap{color:var(--muted)}
