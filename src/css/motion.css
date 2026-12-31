@@ -69,6 +69,8 @@ body.side-hidden .sidebar.mo-side-leaving{display:flex;pointer-events:none}
 @keyframes mo-out{to{opacity:0}}
 @keyframes mo-icon-out{to{opacity:0;scale:.5}}
 @keyframes mo-pop-out{to{opacity:0;scale:.98}}
+@keyframes mo-sheet{from{opacity:0;translate:0 100%}}
+@keyframes mo-sheet-out{to{opacity:0;translate:0 100%}}
 @keyframes mo-sink{to{opacity:0;scale:.97}}
 @keyframes mo-toast-out{to{opacity:0;scale:1.03;filter:blur(10px)}}
 @keyframes mo-toast-at-out{to{opacity:0;scale:.96;translate:0 -6px;filter:blur(6px)}}
@@ -78,6 +80,7 @@ body.side-hidden .sidebar.mo-side-leaving{display:flex;pointer-events:none}
 @media (prefers-reduced-motion:no-preference){
   :where(button):not(:disabled):active{scale:.97}
   .menu,.dbpop,.texpop,.menu-filter{transform-origin:var(--mo-ox,50%) var(--mo-oy,0);animation:mo-pop .44s var(--spring-pop) backwards,mo-fade .16s var(--ease-out) backwards}
+  .menu.mobile-sheet,.dbpop.mobile-sheet{transform-origin:50% 100%;animation:mo-sheet .32s var(--ease-out) backwards}
   .menu.mo-in>:is(.item,.sec,.empty){animation:mo-item .22s var(--ease-out) backwards;animation-delay:calc(var(--mo-i,0)*22ms + 30ms)}
   .fmtbar{transform-origin:50% 100%;animation:mo-pop-sm .3s var(--spring-pop) backwards,mo-fade .12s var(--ease-out) backwards}
   .db-ck input{transition:opacity .14s var(--ease-out)}
@@ -91,6 +94,7 @@ body.side-hidden .sidebar.mo-side-leaving{display:flex;pointer-events:none}
   .toast:not([hidden]){animation:mo-toast .6s var(--spring) backwards,mo-fade .2s var(--ease-out) backwards}
   .toast.toast-at:not([hidden]){animation:mo-toast-at .4s var(--spring) backwards,mo-fade .15s var(--ease-out) backwards}
   .mo-out:is(.menu,.dbpop,.texpop,.menu-filter){animation:mo-pop-out .12s var(--ease-out) forwards}
+  .mo-out:is(.menu,.dbpop).mobile-sheet{animation:mo-sheet-out .18s var(--ease-out) forwards}
   .mo-out:is(.fmtbar,.db-selbar){animation:mo-out .1s ease-out forwards}
   .mo-out.modal-back{animation:mo-out .15s var(--ease-out) forwards}
   .mo-out.modal-back .modal{animation:mo-sink .15s var(--ease-out) forwards}
@@ -129,6 +133,7 @@ body.side-hidden .sidebar.mo-side-leaving{display:flex;pointer-events:none}
 /* 움직임 줄이기: 움직이는 것은 투명도로만 */
 @media (prefers-reduced-motion:reduce){
   .menu,.dbpop,.texpop,.menu-filter,.fmtbar,.modal-back,.modal,.peek.center,.peek.side,.toast:not([hidden]),.lightbox,.db-lightbox,.fm-full,.drop-cover,.ch-tip,.banner:not([hidden]),.ai-fab{animation:mo-fade .15s ease-out backwards}
+  .menu.mobile-sheet,.dbpop.mobile-sheet{animation:mo-fade .15s ease-out backwards}
   .mo-ch{animation:none}
   .tnode .tw .icn,.side-label .fold .icn{transition:none}
 }

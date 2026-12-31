@@ -208,7 +208,7 @@ function openRowsPop(anchor, title, rowIds) {
     if (rows.length > 200) box.append(h('div', { class: 'faint pad' }, tt('외 {n}개', { n: rows.length - 200 })))
     if (!rows.length) box.append(h('div', { class: 'faint pad' }, tt('행이 없습니다')))
     return box
-  }, { focus: '.rowlink' })
+  }, { focus: '.rowlink', sheet: true })
 }
 function markInfo(d, cat, onKey) {
   const lines = d.multi ? d.series.filter((s) => cat.cells.has(s.k)).map((s) => ({ fill: s.fill, label: s.label, value: d.fmt(cat.cells.get(s.k).v), on: s.k === onKey }))

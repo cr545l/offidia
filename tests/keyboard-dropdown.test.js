@@ -208,15 +208,17 @@ const H = require('./lib/harness'), { ok } = H
     ok(!(await p.$('body > .menu.epick')), 'desktop: scrolling the page closes the emoji picker')
     await end('desktop scroll')
   }
-  { // 휴대폰: 값을 바꿔 화면이 다시 그려진 뒤 키보드가 떠도 창이 왼쪽 위로 튀지 않는다
+  { // 휴대폰: 속성 드롭다운은 아래 시트로 열리고, 화면이 다시 그려지거나 키보드가 떠도 아래 끝에 붙어 있다
     const { p, end } = await start('#p/p-help-tasks', phone)
     await p.click('.db-tr[data-row="p-help-r1"] .db-td[data-prop="c-help-date"]'); await p.waitForSelector('.dbpop .dq'); await p.waitForTimeout(600)
     const before = await box(p, '.dbpop')
+    const sheet = await p.evaluate(() => { const e = document.querySelector('.dbpop'); const cs = getComputedStyle(e); return { cls: e.classList.contains('mobile-sheet'), radius: cs.borderTopLeftRadius, radiusBottom: cs.borderBottomLeftRadius } })
+    ok(sheet.cls && sheet.radius !== '0px' && sheet.radiusBottom === '0px', 'phone: property popover opens as a bottom sheet with rounded top corners', sheet)
     await p.evaluate(() => __ev('popCommit(() => { curPage().title += "x" })'))
     const gone = await p.evaluate(() => __ev('pop.anchor.isConnected') === false)
     await p.focus('.dbpop input'); await p.setViewportSize({ width: 390, height: 640 }); await p.waitForTimeout(300)
     const after = await box(p, '.dbpop')
-    ok(gone && after && near(after.left, before.left) && near(after.top, before.top), 'popover keeps its place when a re-render replaced its anchor', { gone, before, after })
+    ok(gone && after && near(after.left, before.left) && near(before.bottom, 844) && near(after.bottom, 640), 'bottom sheet stays anchored to the bottom when a re-render replaced its anchor', { gone, before, after })
     await end('replaced anchor')
   }
   { // 휴대폰: 스크롤하면 아이콘 고르기가 아이콘을 따라가고, 다시 누르면 닫힌다

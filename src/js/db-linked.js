@@ -116,7 +116,7 @@ function linkedFromSlash(b, el, empty) {
         if (empty && isRich(blk.type) && !htmlToText(blk.html)) { convertBlock(blk, 'database'); blk.db = src.id; blk.views = views }
         else insertAfter(blk.id, newBlock('database', { db: src.id, views }))
       })
-    } }))], { keyboard: true })
+    } }))], { keyboard: true, sheet: true })
 }
 /** 링크된 보기 블록의 보기들 → 각 보기의 원본 속성(propsOf(원본 id))에 맞춰 정규화한 새 목록. 원본이 블록과 같으면 보기의 db는 뺀다 */
 function normLinkedViews(b, propsOf) {

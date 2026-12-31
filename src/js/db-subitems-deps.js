@@ -332,7 +332,7 @@ function hierRowPanel(box, row, dbp, edit) {
   if (bl.length) box.append(line('blocked', '⛔', tt('차단됨'), [h('span', { class: 'faint' }, tt('끝나지 않은 선행 항목')), bl.map((r) => chip(r))]))
 }
 function subAddFromPage(dbId, parentId, anchor) {
-  promptPop(anchor.getBoundingClientRect(), tt('새 하위 항목 이름'), '', (name) => commit(() => subNewChild(dbId, parentId, name.trim())))
+  promptPop(anchor.getBoundingClientRect(), tt('새 하위 항목 이름'), '', (name) => commit(() => subNewChild(dbId, parentId, name.trim())), true)
 }
 /** 진행률 롤업(하위 항목의 완료 비율)을 만든다(commit 안에서). 완료를 읽을 상태·체크박스 속성이 없으면 체크박스 "완료"를 만든다. */
 function subAddProgress(dbp) {
@@ -424,7 +424,7 @@ function openSubPop(dbId, viewId, anchor) {
     box.append(popBtn(has ? tt('◔ 진행률 롤업이 있습니다') : tt('◔ 진행률 롤업 추가 (하위 항목 완료 비율)'), () => { if (has || dbLockGuard(dbId)) return; popCommit(() => subAddProgress(dbPageOf(dbId))) }, 'wide hier-prog'))
     box.append(hierOffBtns(dbId, 'subitems'))
     return box
-  }, { cls: 'wide' })
+  }, { cls: 'wide', sheet: true })
 }
 function openDepPop(dbId, viewId, anchor) {
   openPop(anchor, () => {
@@ -445,7 +445,7 @@ function openDepPop(dbId, viewId, anchor) {
       + (doneProp(dbp) ? '' : ' ' + tt('상태나 체크박스 속성이 있으면 끝나지 않은 선행 항목이 있는 행에 ⛔를 붙입니다.'))))
     box.append(hierOffBtns(dbId, 'deps'))
     return box
-  }, { cls: 'wide' })
+  }, { cls: 'wide', sheet: true })
 }
 // 종속성 ------------------------------------------------------------------------------------
 /** 후행 방향으로 from에서 to에 닿는가(순환 검사) */

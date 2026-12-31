@@ -10,6 +10,26 @@
   .modal.xp.lib .xp-x,.modal.xp.tasks .xp-x,.modal.search .xp-x,.modal.xp.imp .xp-x{flex:none;display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:8px}
   .modal.xp.lib .xp-x .icn,.modal.xp.tasks .xp-x .icn,.modal.search .xp-x .icn,.modal.xp.imp .xp-x .icn{width:18px;height:18px}
 }
+/* ---- Mobile bottom sheets: database/property dropdowns (db-popovers.js · ui-menu.js) ---- */
+/* .mobile-sheet is added only while sheetMode() is true (narrow viewport or touch device), so desktop is untouched. */
+.dbpop.mobile-sheet,.menu.mobile-sheet{display:block;min-width:0!important;max-width:none!important;border-radius:16px 16px 0 0!important;overflow:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;box-shadow:0 -10px 34px rgba(0,0,0,.22),0 0 0 .5px var(--glass-line)}
+.dbpop.mobile-sheet{padding:12px calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))!important}
+.menu.mobile-sheet{padding:8px env(safe-area-inset-right) calc(8px + env(safe-area-inset-bottom)) env(safe-area-inset-left)!important}
+.dbpop.mobile-sheet::before,.menu.mobile-sheet::before{content:'';display:block;width:36px;height:4px;margin:0 auto 8px;border-radius:999px;background:var(--press)}
+/* 속성 메뉴: 좁은 화면에서는 패널을 아래로 쌓아 시트 하나가 스크롤한다 */
+.dbpop.mobile-sheet .property-panels{flex-wrap:wrap;width:100%}
+.dbpop.mobile-sheet :is(.property-main,.status-options,.status-option-detail,.property-types){width:100%;border-inline-start:0;overflow:visible}
+.dbpop.mobile-sheet :is(.status-options,.status-option-detail,.property-types){border-top:1px solid var(--line)}
+.dbpop.mobile-sheet .property-types{contain:none}
+.dbpop.mobile-sheet .property-types-list{flex:none;max-height:40vh}
+/* 손가락으로 쓰는 화면: 누르기 쉬운 높이와 입력 칸 확대(아이폰 자동 확대) 방지 */
+.dbpop.mobile-sheet .pb{min-height:34px}
+.dbpop.mobile-sheet .oi{min-height:36px}
+.dbpop.mobile-sheet .oi .oe{opacity:1}
+.dbpop.mobile-sheet input[type=text],.dbpop.mobile-sheet input[type=date],.dbpop.mobile-sheet input[type=time],.dbpop.mobile-sheet input[type=datetime-local],.dbpop.mobile-sheet select{font-size:16px;min-height:36px}
+.menu.mobile-sheet .menu-q{padding:8px 12px 6px}
+.menu.mobile-sheet .menu-q .lay-q{font-size:16px;min-height:36px}
+.menu.mobile-sheet .item{block-size:3rem}
 @media print{.sidebar,.topbar,.botbar,.rside,.banner,.gutter{display:none!important}.scroller{overflow:visible}.page{padding:0}}
 @media print{#app{display:block;height:auto;overflow:visible}.page{max-width:none}.page-tools,.menu,.toast,.modal-back,.drop-cover{display:none!important}}
 /* 인쇄 다듬기: 배경색(콜아웃·코드·색 블록·알약)을 그대로 찍고, 떠 있는 창·빈 자리 안내·편집 도구는 뺀다 */

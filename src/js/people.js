@@ -183,7 +183,7 @@ function openPersonPop(dbId, rowId, propId, anchor) {
       else if (e.key === 'Backspace' && !input.value && ids.length) { e.preventDefault(); pick({ id: ids[ids.length - 1] }) }
     })
     return h('div', { class: 'opop ppop' }, curBox, input, h('div', { class: 'sec' }, tt('사람을 고르거나 추가하세요 (여러 명)')), list)
-  }, { focus: '.oq', cls: 'wide' })
+  }, { focus: '.oq', cls: 'wide', sheet: true })
 }
 
 // ---- 다른 문서와 합치기 ----

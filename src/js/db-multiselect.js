@@ -181,7 +181,7 @@ function selRowsMenu(rect) {
     { label: tt('속성 편집'), icon: '✎', action: () => openBulkEdit(anchor) },
     { label: tt('복제'), icon: '⧉', action: duplicateSelRows },
     { label: tt('삭제'), icon: '🗑', danger: true, action: deleteSelRows },
-  ], { keyboard: true })
+  ], { keyboard: true, sheet: true })
 }
 /** 속성 일괄 편집: 속성을 고르고 → 값을 정하면 고른 행 전부에 적용(실행 취소 한 번) */
 function openBulkEdit(anchor) {
@@ -190,7 +190,7 @@ function openBulkEdit(anchor) {
   const rect = anchor.getBoundingClientRect()
   closePop()
   openMenu(rect, [{ section: tt('{n}개 행의 속성 편집', { n: DBSEL.ids.size }) }, ...dbp.db.props.filter(editableProp).map((p) => (
-    { label: p.name, icon: (DB_TYPES[p.type] || {}).icon, action: () => openBulkValue(p.id, rect) }))], { keyboard: true })
+    { label: p.name, icon: (DB_TYPES[p.type] || {}).icon, action: () => openBulkValue(p.id, rect) }))], { keyboard: true, sheet: true })
 }
 /** src: 바꿀 행 — 기본은 고른 행(DBSEL). 표에서 칸 여러 개를 골라 고칠 때는 db-cellsel.js가 그 행들을 넘긴다. */
 function openBulkValue(propId, rect, src = { db: DBSEL.db, rows: selRows }) {
@@ -256,7 +256,7 @@ function openBulkValue(propId, rect, src = { db: DBSEL.db, rows: selRows }) {
     }
     if (p.type !== 'checkbox') box.append(h('div', { class: 'acts' }, popBtn(tt('값 비우기'), () => apply((row, q) => setPropVal(row, q, q.type === 'title' ? '' : null)))))
     return box
-  }, { focus: '.pq, .dq' })
+  }, { focus: '.pq, .dq', sheet: true })
 }
 /** 행(카드·목록 항목·일정) 클릭: 편집 모드에서 Ctrl/⌘/Shift+클릭은 선택, 아니면 열기 */
 function rowClick(e, rowId, el) {

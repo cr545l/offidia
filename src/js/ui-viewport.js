@@ -59,9 +59,43 @@ function syncViewCss() {
   root.setProperty('--vvt', Math.round(v.top) + 'px')
   root.setProperty('--vvl', Math.round(v.left) + 'px')
 }
+// ---- Mobile bottom sheets for database/property popovers and menus ----
+// Popovers/menus opt in with dataset.sheet = '1'. On narrow (mobile) viewports they are anchored to the
+// bottom of the visible viewport, full width, with their height capped so the page above stays visible.
+const SHEET_MAX_WIDTH = 760
+const sheetMode = () => window.innerWidth <= SHEET_MAX_WIDTH || window.matchMedia('(pointer: coarse)').matches || !!window.offidiaMobile
+let sheetRO = null
+const sheetWatched = new WeakSet()
+function watchSheet(el) {
+  if (typeof ResizeObserver === 'undefined') return
+  if (!sheetRO) {
+    sheetRO = new ResizeObserver((list) => {
+      for (const e of list) {
+        const el = e.target
+        if (!el.isConnected) { sheetRO.unobserve(el); continue }
+        if (el.classList.contains('mobile-sheet')) placeSheet(el)
+      }
+    })
+  }
+  if (!sheetWatched.has(el)) { sheetWatched.add(el); sheetRO.observe(el) }
+}
+/** Anchor a fixed floater to the bottom of the visible viewport (layout viewport coordinates). */
+function placeSheet(el) {
+  if (!el || !el.isConnected) return
+  const v = viewBox()
+  const maxH = Math.max(80, Math.min(v.height - 8, Math.round(v.height * 0.85)))
+  el.style.left = Math.round(v.left) + 'px'
+  el.style.top = '0px'
+  el.style.bottom = ''
+  el.style.width = Math.round(v.width) + 'px'
+  el.style.maxHeight = maxH + 'px'
+  const h = Math.min(el.offsetHeight, maxH)
+  el.style.top = Math.round(v.bottom - h) + 'px'
+  watchSheet(el)
+}
 /** Cap size and shift a position:fixed floater so it stays inside the visible viewport. One that already fits is left alone. */
 function clampFloat(el) {
-  if (!el || !el.isConnected) return
+  if (!el || !el.isConnected || el.classList.contains('mobile-sheet')) return
   const v = viewBox()
   const maxH = Math.max(80, v.height - VIEW_PAD * 2)
   const maxW = Math.max(80, v.width - VIEW_PAD * 2)
@@ -84,6 +118,7 @@ function menuAnchorRect() {
 function pinSelMenu() {
   if (typeof selMenu === 'undefined' || !selMenu || !menu || selMenu.m !== menu) return
   const el = menu.el, s = selMenu.s
+  if (el.classList.contains('mobile-sheet')) return
   if (!el.querySelector('.menu-q') || !s || !s.isConnected) return
   const rect = s.getBoundingClientRect()
   const bottom = (parseFloat(el.style.top) || el.offsetTop) + el.offsetHeight

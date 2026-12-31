@@ -257,7 +257,7 @@ function openRepeatMenu(tplId, anchor) {
     { label: tt('사용 안 함'), checked: !rp, action: () => { if (rp) setRepeat(tplId, null) } },
     ...RP_PRESETS.map(([k, name, make]) => ({ label: name, action: () => repeatDialog(tplId, { ...make(start), start }) })),
     rp ? { label: tt('주기 편집…'), icon: 'pencil', hint: rpSummary(rp), action: () => repeatDialog(tplId) } : null,
-  ].filter(Boolean), { keyboard: true })
+  ].filter(Boolean), { keyboard: true, sheet: true })
 }
 const rpTomorrow = () => ymd(plusDays(new Date(), 1))
 function setRepeat(tplId, rp) {

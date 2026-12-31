@@ -94,7 +94,7 @@ function loadMoreRow(cut) {
 function openLoadLimitMenu(dbId, viewId, anchor) {
   const cur = viewLoadLimit(viewOf(dbId, viewId))
   openMenu(anchor.getBoundingClientRect(), [{ section: tt('처음 불러오기에서 보기') },
-    ...LOAD_LIMITS.map((n) => ({ label: tt('{n} 페이지', { n }), checked: n === cur, action: () => setLoadLimit(dbId, viewId, n) }))])
+    ...LOAD_LIMITS.map((n) => ({ label: tt('{n} 페이지', { n }), checked: n === cur, action: () => setLoadLimit(dbId, viewId, n) }))], { sheet: true })
 }
 function setLoadLimit(dbId, viewId, n) {
   loadReset(dbId, viewId)

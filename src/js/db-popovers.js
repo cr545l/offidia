@@ -4,10 +4,11 @@
 let pop = null
 /** build()는 매번 모델에서 새로 그린다(실행 취소로 객체가 바뀌어도 id로 다시 찾는다).
  *  여는 단추를 다시 눌러 닫은 것이면 null(열지 않는다 — ui-menu.js popRepress). */
-function openPop(anchor, build, { focus = null, onClose = null, cls = '' } = {}) {
+function openPop(anchor, build, { focus = null, onClose = null, cls = '', sheet = false } = {}) {
   if (popRepress(anchor.getBoundingClientRect())) { closePop(); closeMenu(); return null }
   closePop(); closeMenu()
   const el = h('div', { class: 'dbpop ' + cls })
+  if (sheet) el.dataset.sheet = '1'
   pop = { el, build, focus, onClose, cls, anchor, rect: snapRect(anchor.getBoundingClientRect()) } // rect: 다시 그려져 anchor가 바뀌어도 쓸 마지막 자리
   el.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); closePop() } })
   const content = build()
@@ -19,7 +20,17 @@ function openPop(anchor, build, { focus = null, onClose = null, cls = '' } = {})
 }
 /** 기준 칸 아래에 둔다. 아래 공간이 모자라면 높이를 줄여 안에서 스크롤(기준 칸을 가리지 않게). 위가 훨씬 넓으면 위로. */
 function placePop(el, rect) {
+  const sheet = el.dataset.sheet === '1' && sheetMode()
+  el.classList.toggle('mobile-sheet', sheet)
+  if (sheet) {
+    mountFloat(el)
+    placeSheet(el)
+    moOrigin(el, rect) // 연 자리에서 펼쳐지게
+    popOpened(el, rect)
+    return
+  }
   el.style.left = '-9999px'; el.style.top = '0px'; el.style.maxHeight = ''
+  el.style.width = ''; el.style.maxWidth = ''; el.style.bottom = ''
   mountFloat(el)
   const v = viewBox()
   const maxH = Math.max(80, v.height - 16)
@@ -52,10 +63,17 @@ function rebuildPop() {
     const now = popScrolls(pop.el, true)
     for (const [key, top] of inner) { const el = now.get(key); if (el) el.scrollTop = top }
   }
-  const r = pop.el.getBoundingClientRect()
-  const v = viewBox()
-  if (r.bottom > v.bottom - 8) pop.el.style.top = Math.max(v.top + 8, v.bottom - 8 - r.height) + 'px'
-  clampFloat(pop.el)
+  const wantSheet = pop.el.dataset.sheet === '1' && sheetMode()
+  if (pop.el.classList.contains('mobile-sheet') !== wantSheet) {
+    placePop(pop.el, liveRect(pop.anchor, pop.rect) || pop.rect)
+  } else if (wantSheet) {
+    placeSheet(pop.el)
+  } else {
+    const r = pop.el.getBoundingClientRect()
+    const v = viewBox()
+    if (r.bottom > v.bottom - 8) pop.el.style.top = Math.max(v.top + 8, v.bottom - 8 - r.height) + 'px'
+    clampFloat(pop.el)
+  }
   focusPop()
 }
 /** 팝오버 안에서 따로 스크롤하는 칸(속성 메뉴의 패널·유형 목록): class와 그 class 안의 차례로 짝지어 다시 그린 뒤에도 자리를 지킨다.
@@ -80,7 +98,7 @@ function closePop() { if (!pop) return; const p = pop; pop = null; p.el.remove()
 /** 단추: '🗑 삭제'처럼 기호로 시작하는 글은 고정 폭 아이콘 칸 + 글로 그린다(ico) */
 const popBtn = (label, onclick, cls = '') => h('button', { class: 'pb ' + cls, type: 'button', onmousedown: (e) => e.preventDefault(), onclick }, ico(label))
 /** 고르기 칸: pairs = [[값, 글, 아이콘?]] — 아이콘(이름이나 기호)은 펼친 목록과 닫힌 칸 왼쪽에 SVG로 보인다(ui-select.js) */
-const popSel = (pairs, value, onchange) => {
+const popSel = (pairs, value, onchange, sheet = true) => {
   const s = h('select', null, pairs.map(([v, l, ic]) => {
     const o = h('option', { value: v }, l)
     const name = iconName(ic)
@@ -88,6 +106,7 @@ const popSel = (pairs, value, onchange) => {
     if (v === value) o.selected = true
     return o
   }))
+  if (sheet) s.classList.add('db-sel')
   selShowIcon(s)
   s.addEventListener('change', () => { selShowIcon(s); onchange(s.value) })
   return s
@@ -199,7 +218,7 @@ function startCellEdit(dbId, rowId, propId, inProps = false) {
  *  입력칸은 그대로 두고 목록만 다시 그린다(한글 조합이 끊기지 않게). 고르면 입력칸을 비운다.
  *  model() → null(대상이 사라짐 — 닫는다) | { multi, hint, cur: [{ name, color, cls, item }], items(q) → [{ item, row: 노드들 }], empty: 글 | (q) → 글 }
  *  pick(item) → true면 열어 둔 채 다시 그리고, 아니면 닫는다. 고른 것의 × 와 빈 칸의 Backspace(multi일 때 마지막 것)도 pick(그 item)이다. */
-function openPickPop(anchor, { placeholder, model, pick, onClose = null }) {
+function openPickPop(anchor, { placeholder, model, pick, onClose = null, sheet = false }) {
   let q = '', active = 0, items = []
   const choose = (item) => {
     if (!item) return
@@ -229,7 +248,7 @@ function openPickPop(anchor, { placeholder, model, pick, onClose = null }) {
       else if (e.key === 'Backspace' && !input.value && m.cur.length && m.multi) { e.preventDefault(); choose(m.cur[m.cur.length - 1].item) }
     })
     return h('div', { class: 'opop' }, curBox, input, h('div', { class: 'sec' }, m.hint), list)
-  }, { focus: '.oq', cls: 'wide', onClose })
+  }, { focus: '.oq', cls: 'wide', onClose, sheet })
 }
 function openOptionPop(dbId, rowId, propId, anchor) {
   const ctx = () => { const dbp = dbPageOf(dbId), row = pageById(rowId), p = dbp && propById(dbp, propId); return dbp && row && p ? { dbp, row, p } : null }
@@ -268,6 +287,7 @@ function openOptionPop(dbId, rowId, propId, anchor) {
       })
       return multi
     },
+    sheet: true,
   })
 }
 /** 옵션 하나: 이름·색·삭제 */
@@ -276,12 +296,13 @@ function openOptionEdit(dbId, propId, optId, anchor) {
   const P = () => { const d = dbPageOf(dbId); return d && propById(d, propId) }
   const back = pop && pop.build
   const backFocus = pop && pop.focus, backCls = pop ? pop.cls : ''
+  const backSheet = !!(pop && pop.el.dataset.sheet === '1')
   const r = anchor.getBoundingClientRect()
   const p0 = P(), o0 = p0 && optOf(p0, optId)
   if (!o0) return
   const items = [
     { section: tt('옵션: {name}', { name: o0.name || ' ' }) },
-    { label: tt('이름 바꾸기'), icon: '✎', action: () => promptPop(r, tt('옵션 이름'), o0.name, (name) => { commit(() => { const o = optOf(P(), optId); if (o && name.trim()) o.name = name.trim() }); reopen() }) },
+    { label: tt('이름 바꾸기'), icon: '✎', action: () => promptPop(r, tt('옵션 이름'), o0.name, (name) => { commit(() => { const o = optOf(P(), optId); if (o && name.trim()) o.name = name.trim() }); reopen() }, true) },
     ...(p0.type === 'status' ? [{
       label: p0.defaultOption === optId ? tt('기본 설정 해제') : tt('기본으로 설정'),
       icon: p0.defaultOption === optId ? '✓' : '',
@@ -295,9 +316,9 @@ function openOptionEdit(dbId, propId, optId, anchor) {
     ...(p0.type === 'status' ? [{ section: tt('그룹') }, ...Object.entries(STATUS_GROUPS).map(([g, name]) => ({ label: name, icon: statusGroup(o0) === g ? '✓' : ' ', action: () => { commit(() => { const o = optOf(P(), optId); if (o) o.group = g }); reopen() } }))] : []),
     { label: tt('옵션 삭제'), icon: '🗑', danger: true, action: () => { commit(() => deleteOption(dbId, propId, optId)); reopen() } },
   ]
-  const reopen = () => { if (back) openPop({ getBoundingClientRect: () => r }, back, { focus: backFocus, cls: backCls }) }
+  const reopen = () => { if (back) openPop({ getBoundingClientRect: () => r }, back, { focus: backFocus, cls: backCls, sheet: backSheet }) }
   closePop()
-  openMenu(r, items, { keyboard: true })
+  openMenu(r, items, { keyboard: true, sheet: true })
 }
 function deleteOption(dbId, propId, optId) {
   const dbp = dbPageOf(dbId), p = dbp && propById(dbp, propId)
@@ -312,7 +333,7 @@ function deleteOption(dbId, propId, optId) {
   for (const v of dbAllViews(dbp)) dbViewFix(dbp.db, v)
 }
 /** 글자 하나 묻기 (작은 팝오버) */
-function promptPop(rect, label, value, onDone) {
+function promptPop(rect, label, value, onDone, sheet = false) {
   const anchor = { getBoundingClientRect: () => rect }
   openPop(anchor, () => {
     const input = h('input', { type: 'text', class: 'pq', value, 'aria-label': label })
@@ -321,7 +342,7 @@ function promptPop(rect, label, value, onDone) {
       if (e.key === 'Enter') { e.preventDefault(); const v = input.value; closePop(); onDone(v) }
     })
     return h('div', null, h('div', { class: 'sec' }, label), input)
-  }, { focus: '.pq' })
+  }, { focus: '.pq', sheet })
 }
 
 function openDatePop(dbId, rowId, propId, anchor) {
@@ -404,7 +425,7 @@ function openDatePop(dbId, rowId, propId, anchor) {
       h('div', { class: 'row' },
         popBtn(tt('오늘'), () => { const end = cur().end; put(nowStr(), end && end >= nowStr() ? end : '') }),
         popBtn(tt('지우기'), () => put(''))))
-  }, { focus: '.dq' })
+  }, { focus: '.dq', sheet: true })
 }
 
 /** 속성 설명 말풍선의 내용: 이름(굵게) 아래 설명(줄바꿈 그대로). 사용자가 쓴 글이라 DOM 노드로 만든다 */
@@ -432,7 +453,7 @@ function openPropMenu(dbId, propId, anchor, viewId) {
     pop.focus = focus
     rebuildPop()
     if (pop) {
-      pop.el.style.left = popX(rect, pop.el.offsetWidth) + 'px'
+      if (!pop.el.classList.contains('mobile-sheet')) pop.el.style.left = popX(rect, pop.el.offsetWidth) + 'px'
       if (focus && pop.el.contains(document.activeElement)) document.activeElement.scrollIntoView({ block: 'nearest' })
     }
   }
@@ -594,7 +615,7 @@ function openPropMenu(dbId, propId, anchor, viewId) {
     }
     box.append(acts)
     return panels
-  }, { focus: '.pname', cls: 'property-pop' })
+  }, { focus: '.pname', cls: 'property-pop', sheet: true })
 }
 function statusOptionPanels(dbId, P, p, selected, select, save, remove) {
   const list = h('div', { class: 'status-options' })
@@ -801,7 +822,7 @@ function openRelationPicker(dbId, rowIds, propId, anchor, bulk = false) {
       })
     }) : null
     return h('div', { class: 'opop' }, curBox, input, h('div', { class: 'sec' }, tt('이을 행을 고르세요 (여러 개)')), list, bulk ? footer : null, clear)
-  }, { focus: '.oq', cls: bulk ? 'bulk-rel' : 'wide' })
+  }, { focus: '.oq', cls: bulk ? 'bulk-rel' : 'wide', sheet: true })
 }
 /** 파일 칸: 올리기(이 파일에 담기) · 링크로 추가 · 이름 바꾸기 · 열기 · 내려받기 · 삭제 */
 function openFilesPop(dbId, rowId, propId, anchor) {
@@ -827,7 +848,7 @@ function openFilesPop(dbId, rowId, propId, anchor) {
       h('div', { class: 'sec' }, tt('링크로 추가 (파일에 담지 않음)')), h('div', { class: 'row' }, link, popBtn(tt('추가'), addLink)),
       h('div', { class: 'faint pad hint' }, tt('담은 파일은 이 HTML 파일의 크기를 키웁니다(파일 하나에 {size}까지). 큰 파일은 링크로 추가하세요.', { size: fmtSize(FILE_MAX) })))
     return box
-  }, { cls: 'wide' })
+  }, { cls: 'wide', sheet: true })
 }
 function insertProp(dbId, refId, after, viewId) {
   closePop()
@@ -955,7 +976,7 @@ function openFilterPop(dbId, viewId, anchor) {
       })
     })))
     return box
-  }, { cls: 'wide fwide' })
+  }, { cls: 'wide fwide', sheet: true })
 }
 function openSortPop(dbId, viewId, anchor) {
   if (viewLockGuard(dbId, viewId)) return
@@ -974,7 +995,7 @@ function openSortPop(dbId, viewId, anchor) {
     const unused = nextProp(dbp, view)
     if (unused) box.append(popBtn(tt('+ 정렬 추가'), () => popCommit(() => { const v = viewOf(dbId, viewId); const u = nextProp(dbPageOf(dbId), v); if (u) v.sorts.push({ prop: u.id, desc: false }) }), 'wide'))
     return box
-  }, { cls: 'wide' })
+  }, { cls: 'wide', sheet: true })
 }
 
 /** 레이아웃 › 처음 불러오기(노션의 Load limit): 10 · 25 · 50 · 100. 고르지 않았으면 레이아웃의 기본값(db-core.js LOAD_DEFAULT)이 골라져 보인다 */
@@ -1110,7 +1131,7 @@ function openViewSettings(dbId, viewId, anchor, initialSection = '') {
     if (S.mode === 'edit') box.append(entry('lock', 'lock', dbp.locked ? tt('데이터베이스 잠금 해제') : tt('데이터베이스 잠금'), '',
       () => { closePop(); setPageLook(dbId, 'locked', !dbp.locked) }, false))
     return box
-  }, { cls: 'view-settings' })
+  }, { cls: 'view-settings', sheet: true })
 }
 function openAddView(dbId, anchor) {
   const lk = lkOf(anchor)
@@ -1123,6 +1144,6 @@ function openAddView(dbId, anchor) {
   }
   openMenu(anchor.getBoundingClientRect(), [{ section: tt('보기 추가') },
     ...Object.entries(VIEW_TYPES).filter(([t]) => t !== 'plugin').map(([t, d]) => ({ label: d.label, icon: d.icon, action: () => add(t) })),
-    ...plgAddViewItems((plugin, kind, name) => add('plugin', { plugin, kind, name }))], { keyboard: true }) // 플러그인 보기는 하나하나 이름으로(plugins-ui.js)
+    ...plgAddViewItems((plugin, kind, name) => add('plugin', { plugin, kind, name }))], { keyboard: true, sheet: true }) // 플러그인 보기는 하나하나 이름으로(plugins-ui.js)
 }
 
