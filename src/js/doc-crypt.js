@@ -72,11 +72,12 @@ async function encSeal(key, u8, ad) {
 const encUnseal = async (key, iv, ct, ad) => new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv, additionalData: encUtf8(ad) }, key, ct))
 /** 이 키를 지금 문서의 암호화로 삼는다(저장이 이 키로 암호화한다). 암호 확인용 암호문도 만들어 둔다(암호 바꾸기 · 풀기에서 지금 암호를 확인) */
 async function encUse(key, salt, iter) {
-  const kid = encKid(salt, iter)
-  ENC_KEYS.set(kid, key)
-  if (ENC.kid !== kid) ENC_ASSETS.clear()
-  Object.assign(ENC, { key, kid, salt, iter, check: await encSeal(key, encUtf8('offidia'), 'offidia-check') })
+  const enc = await encMake(key, salt, iter)
+  ENC_KEYS.set(enc.kid, key)
+  if (ENC.kid !== enc.kid) ENC_ASSETS.clear()
+  Object.assign(ENC, enc)
 }
+const encMake = async (key, salt, iter) => ({ key, kid: encKid(salt, iter), salt, iter, check: await encSeal(key, encUtf8('offidia'), 'offidia-check') })
 function encDrop() { Object.assign(ENC, { key: null, kid: '', salt: null, iter: ENC_ITER, check: null }); ENC_ASSETS.clear() }
 /** 넣은 암호가 지금 문서의 암호인가 */
 async function encCheckPass(pass) {
@@ -249,9 +250,10 @@ async function encAskPass(env, name) {
 }
 
 // ---- 부팅: 잠금 화면 ----
-/** 이 HTML 파일의 문서 블록이 봉투면 잠금 화면을 띄우고, 풀면 opened(문서)를 부른다. 봉투가 아니거나 깨졌으면 false(보통 부팅) */
-function encBootGate(opened) {
-  const env = encEnvelope(BOOT_BLOCK)
+/** 이 HTML 파일의 문서 블록이 봉투면 잠금 화면을 띄우고, 풀면 opened(문서)를 부른다. 봉투가 아니거나 깨졌으면 false(보통 부팅).
+ *  device: Android 앱의 잠긴 기기 사본 { env, open(): 키를 안 뒤 문서를 읽는다, later(): 열지 않고 앱을 연다 } */
+function encBootGate(opened, device = null) {
+  const env = device ? device.env : encEnvelope(BOOT_BLOCK)
   if (!env) return false
   const root = $('#app') || document.body
   document.title = ENC_TITLE
@@ -268,6 +270,14 @@ function encBootGate(opened) {
       const salt = encUnB64(env.salt), key = await encDerive(pass.value, salt, env.iter)
       let text
       try { text = await encOpenDoc(env, key) } catch { throw new Error(tt('암호가 맞지 않습니다')) }
+      if (device) {
+        await encUse(key, salt, env.iter)
+        const got = await device.open()
+        pass.value = ''
+        screen.remove()
+        opened(got)
+        return
+      }
       const assets = {}
       for (const v of Object.values(BOOT_ASSETS)) { const a = await encOpenAsset(v, key); if (a) assets[a.k] = a.v }
       const doc = parseDocText(text, assets)
@@ -292,6 +302,7 @@ function encBootGate(opened) {
   h('h1', null, tt('잠긴 문서')),
   h('p', { class: 'enc-lock-sub' }, tt('이 문서는 암호로 암호화되어 있습니다. 암호를 넣으면 이 탭에서만 풀립니다.')),
   h('div', { class: 'enc-row' }, pass, go), err,
+  device && h('button', { type: 'button', class: 'enc-later', onclick: () => { if (!busy) { screen.remove(); device.later() } } }, tt('나중에')),
   h('p', { class: 'enc-lock-foot' }, 'offidia ' + APP_VERSION))
   const screen = h('div', { class: 'enc-lock' }, form)
   root.append(screen)
@@ -343,7 +354,8 @@ async function encLockNow() {
   if (!encOn()) return
   if (dirty() && F.handle) { try { await flush() } catch { /* 아래에서 남은 변경을 알린다 */ } }
   if (MIRROR.handle) { try { await mirrorFlush() } catch { /* 같다 */ } }
-  if (dirty()) {
+  if (window.offidiaMobile) await window.offidiaMobile.finishSave() // 올리지 못한 변경도 잠긴 기기 사본에 남는다
+  else if (dirty()) {
     const go = await modal({ title: tt('지금 잠그기'), body: tt('저장하지 않은 변경이 있습니다. 잠그면 이 변경은 이 브라우저의 (암호화된) 임시본으로만 남습니다.'),
       actions: [{ label: tt('취소'), value: false }, { label: tt('잠그기'), value: true, primary: true }] })
     if (!go) return

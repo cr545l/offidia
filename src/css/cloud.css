@@ -58,6 +58,7 @@
 .cl-file.new .cl-fname{flex:none}
 .cl-file.new .cl-newname{flex:1;min-width:0}
 .cl-fmeta{flex:none;font-size:12px;color:var(--faint)}
+.cl-fprev{flex:none;font-size:12px;color:var(--accent)}
 /* 다시 잇기 띠(cloud-ui.js): 묻기 · 진행은 안내 색, 실패는 기본(주의) 색 */
 .banner[data-kind="cloud-ask"],.banner[data-kind="cloud-busy"],.banner[data-kind="sync-retry"]{background:rgba(35,131,226,.1);border-bottom-color:rgba(35,131,226,.3)}
 .banner .cl-bar-ic{display:inline-flex;color:var(--accent)}

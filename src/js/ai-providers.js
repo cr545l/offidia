@@ -13,12 +13,29 @@ const AI_KEY = 'offidia:ai-providers'
 // 직접 추가한 프로바이더: [{ id: 'custom-…', name, base, key, model }] (빈 값은 빼고 적는다). AI_KEY에 넣지 않는 까닭:
 // 같은 저장소를 쓰는 예전 버전의 offidia가 AI_KEY를 아는 이름만 남기고 다시 적어 지워 버린다
 const AI_CUSTOM_KEY = 'offidia:ai-custom'
+// ChatGPT 로그인: API 키 대신 사용자의 ChatGPT 요금제로 OpenAI API를 부른다. Android 앱에만 있다. OpenAI가 이 로그인의 응답에는 CORS 머리글을 붙이지 않아
+// (2026-12-30 확인: 사전 요청은 통과하지만 답은 file:// · http 모두 막힌다) 웹 페이지는 답을 읽지 못한다. 로그인 · 토큰 보관 · 요청은 네이티브 쪽(OffidiaChatGpt.java)이 하고
+// 여기는 토큰을 모른다(key는 늘 빈 값). 요청은 aiFetch가 넘긴다. Responses API만 되고(stream 필수), 함수 도구는 namespace로 묶는다.
+const aiLoginApi = () => (window.offidiaMobile && window.offidiaMobile.chatgpt) || null
 const AI_PROVIDERS = {
   openai: { name: 'OpenAI', base: 'https://api.openai.com/v1', keyUrl: 'https://platform.openai.com/api-keys', keyHint: 'sk-…' },
+  ...(aiLoginApi() ? { chatgpt: { name: 'ChatGPT', base: 'https://api.openai.com/v1', login: true, keyHint: '' } } : null),
   openrouter: { name: 'OpenRouter', base: 'https://openrouter.ai/api/v1', keyUrl: 'https://openrouter.ai/settings/keys', keyHint: 'sk-or-…' },
   anthropic: { name: 'Anthropic', base: 'https://api.anthropic.com/v1', keyUrl: 'https://platform.claude.com/settings/keys', keyHint: 'sk-ant-…' },
   local: { name: tt('로컬 모델'), base: '', local: true, keyHint: '', path: '/v1', presets: [{ name: 'Ollama', base: 'http://localhost:11434/v1' }, { name: 'LM Studio', base: 'http://localhost:1234/v1' }] },
   opencode: { name: 'OpenCode', base: '', local: true, keyHint: 'OPENCODE_PASSWORD', path: '', presets: [{ name: 'opencode serve', base: 'http://localhost:4096' }] },
+}
+const AI_USAGE_URL = 'https://chatgpt.com/settings/usage'
+const aiIsLogin = (id) => id === 'chatgpt'
+const aiSignedIn = () => !!(aiLoginApi() && aiLoginApi().account().signedIn)
+/** 프로바이더의 API로 보내는 요청. path: base 뒤의 경로 */
+async function aiFetch(p, path, opt) {
+  if (!aiIsLogin(p.id)) return fetch(p.base + path, opt)
+  try { return await aiLoginApi().fetch(path, opt) } catch (e) {
+    if (!e || e.code !== 'signed_out') throw e
+    window.dispatchEvent(new Event('offidia:ai-login'))
+    throw Object.assign(new Error(tt('ChatGPT 로그인이 끝났습니다. AI 프로바이더 설정에서 다시 로그인하세요')), { status: 401 })
+  }
 }
 const AI_IDS = Object.keys(AI_PROVIDERS) // 기본으로 든 것만. 직접 추가한 것까지는 aiIds()
 const AI_ANTHROPIC_VERSION = '2026-10-21' // anthropic-version 머리글
@@ -31,7 +48,7 @@ const aiIsCustom = (id) => /^custom-/.test(str(id))
 /** 주소를 사용자가 정하는 곳(로컬 · 직접 추가) */
 const aiHasBase = (id) => aiIsLocal(id) || aiIsCustom(id)
 /** 쓸 수 있게 채웠나: 주소를 정하는 곳은 주소(키는 없어도 되는 서버가 있다), 나머지는 키 */
-const aiReady = (id, v) => !!(v && (aiHasBase(id) ? v.base : AI_PROVIDERS[id] && v.key))
+const aiReady = (id, v) => !!(v && (aiIsLogin(id) ? aiSignedIn() : aiHasBase(id) ? v.base : AI_PROVIDERS[id] && v.key))
 const aiHost = (base) => { try { return new URL(base).host } catch { return '' } }
 /** 프로바이더의 정의 { name, base, … } | null(모르는 id). 직접 추가한 것은 저장된 값으로 만들고, 이름이 비면 주소의 호스트를 쓴다 */
 function aiInfo(id) {
@@ -160,7 +177,7 @@ async function aiFetchJson(url, opt = {}) {
 /** 오류 응답의 사람이 읽을 메시지. OpenRouter는 원래 프로바이더의 말을 error.metadata.raw에 담는다(앞부분만 붙인다) */
 function aiErrorMsg(data) {
   const e = data && isObj(data.error) ? data.error : null
-  if (!e) return ''
+  if (!e) return data && typeof data.detail === 'string' ? data.detail : ''
   let m = str(e.message)
   const md = isObj(e.metadata) ? e.metadata : {}
   let raw = typeof md.raw === 'string' ? md.raw : md.raw != null ? JSON.stringify(md.raw) : ''
@@ -169,7 +186,17 @@ function aiErrorMsg(data) {
   if (raw && !m.includes(raw)) m += (m ? ' — ' : '') + (md.provider_name ? str(md.provider_name) + ': ' : '') + (raw.length > 400 ? raw.slice(0, 400) + '…' : raw)
   return m
 }
+/** ChatGPT 요금제로 부를 때의 오류(HTTP 오류와 스트림 도중의 response.failed 모두) → 사람이 읽을 글 | '' */
+function aiPlanErrorText(e) {
+  const code = isObj(e) ? str(e.code) : ''
+  if (code === 'subscription_sharing_usage_limit_exceeded') return tt('ChatGPT 요금제의 사용 한도에 도달했습니다. ChatGPT 설정의 사용량에서 확인하세요') + ` (${AI_USAGE_URL})`
+  if (code === 'subscription_sharing_user_not_eligible') return tt('이 ChatGPT 계정이나 워크스페이스에서는 요금제를 다른 앱에 쓸 수 없습니다')
+  if (code === 'subscription_sharing_usage_unavailable' || code === 'subscription_sharing_user_unavailable') return tt('ChatGPT 요금제의 사용량을 확인하지 못했습니다. 잠시 뒤 다시 해 보세요')
+  return ''
+}
 function aiErrorText(res) {
+  const plan = aiPlanErrorText(res.data && res.data.error)
+  if (plan) return plan
   const m = aiErrorMsg(res.data)
   if (res.status === 401 || res.status === 403) return tt('키가 맞지 않거나 권한이 없습니다') + (m ? ` (${m})` : '')
   if (res.status === 429) return tt('요청이 너무 많거나 한도를 넘었습니다') + (m ? ` (${m})` : '')
@@ -313,11 +340,11 @@ async function aiFetchModels(id, key, base = '') {
   const p = aiInfo(id), local = aiIsLocal(id), custom = aiIsCustom(id), router = id === 'openrouter'
   if (local || custom) base = aiLocalBase(base, id)
   const oc = id === 'opencode' ? await aiOcModels({ id, key, base }) : null
-  const res = oc || await aiFetchJson((local || custom ? base : p.base) + '/models' + (id === 'anthropic' ? '?limit=1000' : ''), !router ? { headers: aiHeaders({ id, key }, false) } : {})
+  const res = oc ? oc : aiIsLogin(id) ? await aiLoginModels() : await aiFetchJson((local || custom ? base : p.base) + '/models' + (id === 'anthropic' ? '?limit=1000' : ''), !router ? { headers: aiHeaders({ id, key }, false) } : {})
   if (!res.ok) return { ...res, ids: [] }
   const data = res.data && Array.isArray(res.data.data) ? res.data.data : custom && Array.isArray(res.data) ? res.data : [] // 목록을 배열 그대로 주는 서비스도 있다
   const list = data.filter((m) => isObj(m) && typeof m.id === 'string' && m.id)
-  const ids = oc ? oc.ids : list.map((m) => m.id).sort()
+  const ids = oc ? oc.ids : aiIsLogin(id) ? list.map((m) => m.id) : list.map((m) => m.id).sort() // ChatGPT는 권하는 차례대로 준다(첫 모델이 기본)
   // OpenRouter는 모델마다 받는 매개변수를 알려 준다(없으면 모른다고 보고 도구를 쓴다고 두지 않는다)
   const caps = oc ? oc.caps : custom ? aiListCaps(list) : router ? { notools: list.filter((m) => !Array.isArray(m.supported_parameters) || !m.supported_parameters.includes('tools')).map((m) => m.id).sort() }
     : local ? await aiLocalCaps(base, key, ids) : {}
@@ -327,6 +354,17 @@ async function aiFetchModels(id, key, base = '') {
   const keep = Object.fromEntries(Object.entries(caps).filter(([, v]) => v.length))
   lsSet(AI_MODELS_KEY, { ...(isObj(all) ? all : null), [id]: { at: Date.now(), ...(local || custom ? { base } : null), ids, ...keep } })
   return { ...res, ids }
+}
+/** 로그인한 ChatGPT 계정이 쓸 수 있는 모델. 모양이 달라({ models: [{ slug, visibility, input_modalities }] }) 다른 곳의 목록처럼 바꾼다 */
+async function aiLoginModels() {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), AI_TIMEOUT)
+  try {
+    const r = await aiFetch({ id: 'chatgpt' }, '/models', { signal: ctl.signal })
+    let data = null
+    try { data = await r.json() } catch { /* 본문이 JSON이 아님 */ }
+    const list = data && Array.isArray(data.models) ? data.models.filter((m) => isObj(m) && m.visibility === 'list') : []
+    return { ok: r.ok, status: r.status, data: r.ok ? { data: list.map((m) => ({ id: m.slug, architecture: { input_modalities: m.input_modalities } })) } : data }
+  } finally { clearTimeout(timer) }
 }
 /** 로컬 서버가 알려 주는 모델 능력 → { tools, notools, nochat, vision, noimage }. Ollama는 모델마다 /api/show의 capabilities,
  *  LM Studio는 /api/v0/models 한 번(type · capabilities). 다른 서버이거나 알 수 없으면 빈 목록(모름 → 직접 확인) */
@@ -427,6 +465,7 @@ function aiVisionSupport(id, model) {
     if (c) for (const m of [model, model.replace(/:[^/]*$/, '')]) if (c.ids.includes(m)) return c.noimage.includes(m) ? 'no' : ''
     return ''
   }
+  if (aiIsLogin(id)) { const c = aiModelCache(id); if (c && c.ids.includes(model)) return c.noimage.includes(model) ? 'no' : 'yes' }
   if (aiHasBase(id)) {
     const c = aiModelCache(id)
     // Ollama는 태그 없이 부르면 ':latest'. 서버가 알려 주지 않은 모델은 이름으로 짐작한다(gpt-oss처럼 이름이 같은 모델)
@@ -453,14 +492,15 @@ async function aiProbeTools(id, key, model, base = '') {
   const p = aiInfo(id), local = aiIsLocal(id), hosted = aiHasBase(id)
   key = str(key).trim(); model = str(model).trim()
   if (hosted) base = aiLocalBase(base, id)
-  if (!p || !(hosted ? base : key) || !model) return { tools: '', msg: hosted ? tt('서버 주소와 모델이 있어야 합니다') : tt('키와 모델이 있어야 합니다') }
+  if (!p || !(aiIsLogin(id) ? aiSignedIn() : hosted ? base : key) || !model) return { tools: '', msg: hosted ? tt('서버 주소와 모델이 있어야 합니다') : tt('키와 모델이 있어야 합니다') }
   if (!hosted && navigator.onLine === false) return { tools: '', msg: tt('오프라인입니다') }
   // 속성이 빈 객체 스키마를 받지 않는 프로바이더가 있어 선택 인자 하나를 둔다
   const fn = { name: 'ping', description: 'Checks that tool calling works.', parameters: { type: 'object', properties: { note: { type: 'string', description: 'Optional.' } } } }
   const learn = (tools, msg) => { aiLearnTools(id, model, tools); return { tools, msg } }
-  let api = id === 'openai' ? 'responses' : id === 'anthropic' ? 'messages' : 'chat'
+  const login = aiIsLogin(id)
+  let api = id === 'openai' || login ? 'responses' : id === 'anthropic' ? 'messages' : 'chat'
   const body = (stream) => JSON.stringify(api === 'responses'
-    ? { model, stream, store: false, input: 'Call the ping tool.', tools: [{ type: 'function', ...fn }] }
+    ? { model, stream, store: false, input: [{ role: 'user', content: 'Call the ping tool.' }], tools: aiResponsesTools(id, [{ type: 'function', ...fn }]) }
     : api === 'messages' ? { model, stream, max_tokens: 256, messages: [{ role: 'user', content: 'Call the ping tool.' }], tools: [{ name: fn.name, description: fn.description, input_schema: fn.parameters }] }
     : { model, stream, messages: [{ role: 'user', content: 'Call the ping tool.' }], tools: [{ type: 'function', function: fn }] })
   const path = { responses: '/responses', messages: '/messages', chat: '/chat/completions' }
@@ -468,15 +508,15 @@ async function aiProbeTools(id, key, model, base = '') {
     const ctl = typeof AbortController === 'function' ? new AbortController() : null
     const timer = ctl && setTimeout(() => ctl.abort(), local ? AI_LOCAL_TIMEOUT : stream ? AI_TIMEOUT : 4 * AI_TIMEOUT)
     try {
-      const r = await fetch((hosted ? base : p.base) + path[api], { method: 'POST', headers: aiHeaders({ id, key }), credentials: 'omit', referrerPolicy: 'no-referrer',
+      const r = await aiFetch({ id, base: hosted ? base : p.base }, path[api], { method: 'POST', headers: aiHeaders({ id, key }), credentials: 'omit', referrerPolicy: 'no-referrer',
         signal: ctl ? ctl.signal : undefined, body: body(stream) })
       if (r.ok) { if (ctl) ctl.abort(); return learn('yes', tt('{model}은(는) 도구를 씁니다', { model })) }
       let data = null
       try { data = await r.json() } catch { /* 본문이 JSON이 아님 */ }
       const m = aiErrorMsg(data)
       if ((r.status === 400 || r.status === 404) && AI_NOTOOLS_RE.test(m)) return learn('no', tt('{model}은(는) 도구를 못 씁니다', { model }) + ` (${m})`)
-      if (stream && r.status === 400 && /stream/i.test(m)) { stream = false; continue } // 스트리밍을 막아 둔 모델
-      if (api === 'responses' && (r.status === 400 || r.status === 404) && AI_NO_RESPONSES_RE.test(m)) { api = 'chat'; continue } // Responses API를 받지 않는 모델
+      if (!login && stream && r.status === 400 && /stream/i.test(m)) { stream = false; continue } // 스트리밍을 막아 둔 모델
+      if (!login && api === 'responses' && (r.status === 400 || r.status === 404) && AI_NO_RESPONSES_RE.test(m)) { api = 'chat'; continue } // Responses API를 받지 않는 모델
       if ((r.status === 400 || r.status === 404) && AI_NOCHAT_RE.test(m)) return learn('nochat', tt('{model}은(는) 채팅에 쓸 수 없는 모델입니다', { model }) + ` (${m})`)
       return { tools: '', msg: aiErrorText({ status: r.status, data }) }
     } catch (e) {
@@ -576,7 +616,7 @@ function aiSettingsPanel(repaint) {
  *  cap(모델이 도구를 쓰는지 + 직접 확인), info(저장 상태 + 알림). 로컬 모델은 서버 주소가 있어야 하고 키는 선택.
  *  직접 추가한 곳도 주소를 넣고, 더해서 titleEl(구획 이름) · name(이름) 칸이 있으며 clear 자리는 삭제 단추(remove) */
 function aiProviderRow(id, cur, onChange, remove) {
-  const p = aiInfo(id), dl = 'ai-models-' + id, local = !!p.local, custom = !!p.custom, hosted = local || custom
+  const p = aiInfo(id), dl = 'ai-models-' + id, local = !!p.local, custom = !!p.custom, hosted = local || custom, login = !!p.login
   let seq = 0, dead = false // seq: 확인 중에 키 · 주소를 바꾸면 늦게 온 결과는 버린다. dead: 설정 창이 닫혔다
   const key = h('input', { type: 'password', class: 'ai-key', value: cur.key, placeholder: p.keyHint, autocomplete: 'off', spellcheck: 'false',
     'aria-label': tt('{name} API 키', { name: p.name }), 'data-lpignore': 'true', 'data-1p-ignore': 'true' })
@@ -594,22 +634,22 @@ function aiProviderRow(id, cur, onChange, remove) {
   const name = custom ? h('input', { type: 'text', class: 'st-in ai-name', value: cur.name || '', placeholder: tt('이름'), maxlength: 60, autocomplete: 'off', spellcheck: 'false', 'aria-label': tt('프로바이더 이름') }) : null
   const title = () => (custom ? name.value.trim() || aiHost(baseNow()) || tt('새 프로바이더') : p.name)
   const titleEl = custom ? h('span', { class: 'mcp-title' }) : null
-  const ready = () => (hosted ? !!baseNow() : !!key.value.trim())
+  const ready = () => (login ? aiSignedIn() : hosted ? !!baseNow() : !!key.value.trim())
   const model = h('input', { type: 'text', class: 'ai-model', value: cur.model, list: dl, autocomplete: 'off', spellcheck: 'false', 'aria-label': tt('{name} 기본 모델', { name: p.name }) })
   const models = h('datalist', { id: dl })
-  const defModel = () => (local ? aiLocalPick(baseNow(), id) : AI_DEFAULT_MODEL[id] || '') // 직접 추가한 곳은 고르지 않는다(수백 개 중 비싼 것이 잡힐 수 있다)
+  const defModel = () => (login ? aiModelOf({ id }) : local ? aiLocalPick(baseNow(), id) : AI_DEFAULT_MODEL[id] || '') // 직접 추가한 곳은 고르지 않는다(수백 개 중 비싼 것이 잡힐 수 있다)
   const changed = () => { if (!dead) onChange(id) }
   // 고르기 목록: 받아 둔 모델마다 도구를 쓰는지 붙인다. 채팅에 못 쓰는 모델(음성 · 임베딩 …)은 뺀다
   const fillModels = () => {
     const c = hosted ? (baseNow() ? aiModelCache(id, baseNow()) : null) : aiModelCache(id)
     models.replaceChildren(...(c ? c.ids : []).map((m) => [m, aiToolSupport(id, m).tools]).filter(([, t]) => t !== 'nochat')
       .map(([m, t]) => h('option', { value: m, label: AI_TOOLS_UI[t].short })))
-    model.placeholder = defModel() ? tt('비워 두면 {model}', { model: defModel() }) : tt('연결 확인 후 목록에서 고르세요')
+    model.placeholder = defModel() ? tt('비워 두면 {model}', { model: defModel() }) : login ? '' : tt('연결 확인 후 목록에서 고르세요')
   }
   // 모델 줄의 설명: 지금 고른(비우면 기본) 모델이 도구를 쓰는지 · 어떻게 알았는지 · 직접 확인
   let pseq = 0
   const cap = h('div', { class: 'ai-cap' })
-  const probe = h('button', { type: 'button', class: 'ai-probe', title: local ? tt('이 모델에 도구를 붙인 짧은 요청을 한 번 보내 봅니다')
+  const probe = h('button', { type: 'button', class: 'ai-probe', title: local || login ? tt('이 모델에 도구를 붙인 짧은 요청을 한 번 보내 봅니다')
     : tt('이 모델에 도구를 붙인 짧은 요청을 한 번 보내 봅니다(요금이 아주 조금 들 수 있습니다)') }, tt('직접 확인'))
   const modelNow = () => model.value.trim() || defModel()
   const paintCap = () => {
@@ -630,6 +670,7 @@ function aiProviderRow(id, cur, onChange, remove) {
   const paint = () => {
     const k = key.value.trim()
     if (custom) titleEl.textContent = title()
+    if (login) { paintLogin(); return }
     if (hosted) {
       const b = baseNow()
       state.textContent = b ? b.replace(/^https?:\/\//, '') : tt('연결 안 함')
@@ -681,21 +722,63 @@ function aiProviderRow(id, cur, onChange, remove) {
     if (local) base.value = ''
     say(''); paint(); fillModels(); paintCap(); changed(); (local ? base : key).focus()
   })
+  // ChatGPT: 키 · 주소 대신 로그인 단추. 로그인은 바깥 브라우저에서 하고, 돌아올 때까지 단추가 "취소"가 된다
+  const other = login && h('button', { type: 'button', class: 'xb st-btn', onclick: () => void signIn(true) }, tt('다른 계정으로 로그인'))
+  const account = login ? h('span', { class: 'ai-account' }, h('button', { type: 'button', class: 'xb st-btn ai-login', onclick: () => {
+    if (signing) void aiLoginApi().cancelSignIn(); else if (aiSignedIn()) void signOut(); else void signIn(false)
+  } }), other) : null
+  let signing = false
+  function paintLogin() {
+    const a = aiLoginApi().account(), b = account.firstChild
+    state.textContent = a.signedIn ? tt('{account}(으)로 로그인함', { account: a.email || 'ChatGPT' }) : tt('로그인하지 않음')
+    state.classList.toggle('on', a.signedIn)
+    b.textContent = signing ? tt('취소') : a.signedIn ? tt('로그아웃') : tt('ChatGPT로 로그인')
+    clear.hidden = true
+    other.hidden = signing || a.signedIn || !a.email // 로그아웃해도 그 계정을 기억하므로 바꿀 길을 따로 둔다
+  }
+  async function signIn(another) {
+    signing = true; say(tt('브라우저에서 로그인을 마치면 이어집니다')); paint()
+    try {
+      await aiLoginApi().signIn({ other: another, waiting: tt('브라우저에서 로그인을 마치면 이어집니다'), done: tt('Offidia로 돌아가면 로그인이 마무리됩니다.'), back: tt('Offidia로 돌아가기') })
+      if (another) model.value = '' // 계정마다 쓸 수 있는 모델이 다르다
+      say(tt('AI 채팅이 이제 내 ChatGPT 요금제의 사용 한도를 씁니다'), 'ok')
+      try { const r = await aiFetchModels(id); if (!r.ok) say(aiErrorText(r), 'err') } catch (e) { say(aiNetText(e), 'err') }
+      changed()
+    } catch (e) {
+      const c = e && e.code
+      say(c === 'canceled' ? tt('로그인을 취소했습니다') : c === 'timeout' ? tt('시간이 지나 로그인을 멈췄습니다')
+        : c === 'plan' ? tt('ChatGPT 요금제 사용을 허용해야 쓸 수 있습니다') : c === 'account' ? tt('저장된 계정이 아닙니다. “다른 계정으로 로그인”을 누르세요')
+          : tt('로그인하지 못했습니다') + ` (${str(e && e.message)})`, c === 'canceled' ? '' : 'err')
+    }
+    signing = false
+    if (!dead) { paint(); fillModels(); paintCap() }
+  }
+  async function signOut() {
+    account.firstChild.disabled = true
+    try {
+      const r = await aiLoginApi().signOut()
+      say(r.revoked ? '' : tt('이 기기에서는 로그아웃했지만 OpenAI에 알리지 못했습니다. ChatGPT 설정에서 연결을 해제하세요'), 'warn')
+    } catch (e) { say(str(e && e.message), 'err') }
+    account.firstChild.disabled = false
+    paint(); paintCap(); changed()
+  }
+  const onLogin = () => { paint(); paintCap() } // 채팅하다가 로그인이 끝난 것을 알았다
+  if (login) window.addEventListener('offidia:ai-login', onLogin)
   // 구획 머리: 클라우드는 키 발급 링크, 로컬은 서버 주소 바로 넣기, 직접 추가한 곳은 없음
   const head = custom ? null : local ? h('span', { class: 'ai-presets' }, p.presets.map((x) => h('button', { type: 'button', class: 'ai-preset', title: x.base,
     onclick: () => { base.value = x.base; onBase(); base.focus() } }, x.name)))
-    : h('a', { href: p.keyUrl, target: '_blank', rel: 'noopener noreferrer', class: 'ai-link' }, tt('키 발급') + ' ', svgIcon('arrow-up-right'))
+    : h('a', { href: login ? AI_USAGE_URL : p.keyUrl, target: '_blank', rel: 'noopener noreferrer', class: 'ai-link' }, (login ? tt('사용량 관리') : tt('키 발급')) + ' ', svgIcon('arrow-up-right'))
   paint(); fillModels(); paintCap()
   // 받아 둔 목록이 없거나 오래되었으면 조용히 다시 받는다(그 프로바이더 주소로만). 로컬 서버는 모델을 자주 받고 지우니 볼 때마다.
   // 설정 창의 AI 분류가 처음 보일 때 한 번 부른다(다른 분류만 보고 닫으면 요청하지 않는다)
   const wake = () => {
     const c = aiModelCache(id), k = key.value.trim(), b = baseNow()
-    const stale = local ? !!b : (custom ? !!b : !!k) && (!c || (custom && c.base !== b) || Date.now() - c.at > AI_MODELS_TTL) && navigator.onLine !== false
+    const stale = local ? !!b : (login ? aiSignedIn() : custom ? !!b : !!k) && (!c || (custom && c.base !== b) || Date.now() - c.at > AI_MODELS_TTL) && navigator.onLine !== false
     if (!stale) return
     const my = seq
     aiFetchModels(id, k, b).then(() => { if (my === seq && !dead) { fillModels(); paintCap() } }, () => { /* 목록은 없어도 된다 */ })
   }
-  return { id, title, parts: { head, clear, keyBox, base, name, titleEl, verify, model: [model, models], cap, info },
+  return { id, title, parts: { head, clear, account, keyBox, base, name, titleEl, verify, model: [model, models], cap, info },
     value: () => ({ ...(custom ? { name: name.value.trim() } : null), key: key.value.trim(), model: model.value.trim(), ...(hosted ? { base: baseNow() } : null) }),
-    ready, focus: () => (custom && !name.value ? name : hosted ? base : key).focus(), focusModel: () => model.focus(), wake, dispose: () => { dead = true; seq++; pseq++ } }
+    ready, focus: () => (login ? account.firstChild : custom && !name.value ? name : hosted ? base : key).focus(), focusModel: () => model.focus(), wake, dispose: () => { dead = true; seq++; pseq++; window.removeEventListener('offidia:ai-login', onLogin) } }
 }

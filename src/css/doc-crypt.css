@@ -9,6 +9,7 @@
 .enc-in{flex:1;min-width:0;font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);outline:none}
 .enc-in:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--sel)}
 .enc-go{flex:none;font:inherit;font-size:14px;padding:0 16px;border:0;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer}
+.enc-later{margin-top:6px;padding:8px 14px;border:0;background:none;color:var(--muted);font:inherit;font-size:14px;cursor:pointer}
 .enc-go:disabled{opacity:.6;cursor:default}
 .enc-err{margin:4px 0 0;color:var(--danger);font-size:13px}
 .enc-err[hidden]{display:none}

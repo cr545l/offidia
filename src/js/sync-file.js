@@ -55,6 +55,7 @@ function syncingNow() {
 }
 function renderStatus() {
   if (!ui.status) return
+  window.offidiaMobile?.noteChange() // Android 앱: 고쳤거나 클라우드와 맞췄으면 기기 사본도 다시 쓴다(mobile/device-copy.js)
   let cls = '', text
   const unsaved = () => { cls = DRAFT.state ? 'bad' : 'warn'; text += ' · ' + (DRAFT.state ? tt('저장 안 된 변경 · 임시 보관 실패 (Ctrl+S)') : tt('저장 안 된 변경 (Ctrl+S)')) } // DRAFT: browser-draft.js
   // 진행은 모두 여기(상단 바) 한 곳에 보인다: 동기화 → 오래 걸리는 일(busyJob — 앱 업데이트 · 담기 · 로그인 · 플러그인) → 저장 · 내려받기 순
@@ -63,8 +64,9 @@ function renderStatus() {
   else if (job) { cls = 'busy'; const b = job.brief(); text = job.text + (b ? ' ' + b : '') }
   else if (!F.handle && window.offidiaMobile) {
     const linked = window.offidiaMobile.storageStatus()
-    cls = dirty() || linked === 'pending' ? 'busy' : 'ok'
-    text = dirty() ? tt('저장 중…') : linked === 'pending'
+    const saving = linked === 'saving' || (linked !== 'queued' && dirty()), waiting = linked === 'pending' || linked === 'queued'
+    cls = saving || waiting ? 'busy' : 'ok'
+    text = saving ? tt('저장 중…') : waiting
       ? tt('기기에 저장됨 · 동기화 대기') : tt('저장됨')
   } else if (!F.handle && P2P.code) { // 기기 간 동기화 방: 파일 대신 방의 기기들과 맞춘다(sync-p2p.js). 이어진 기기가 없을 때만 저장 안 된 변경을 알린다
     const n = p2pReadyPeers().length

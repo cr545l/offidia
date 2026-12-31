@@ -287,7 +287,8 @@ async function plgAiComplete(src, o) {
   if ((host.aiBusy || 0) >= 2) throw new Error('two AI requests are already running for this plugin')
   host.aiBusy = (host.aiBusy || 0) + 1
   try {
-    const r = await aiChatStream(p, p.model, msgs, { onDelta: () => {} })
-    return { text: str(r.text), model: p.name + ' · ' + p.model }
+    const model = aiModelOf(p)
+    const r = await aiChatStream(p, model, msgs, { onDelta: () => {} })
+    return { text: str(r.text), model: p.name + ' · ' + model }
   } finally { host.aiBusy-- }
 }

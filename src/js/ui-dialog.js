@@ -24,6 +24,20 @@ function modal({ title, body, actions = [{ label: tt('확인'), value: true, pri
     if (onOpen) onOpen({ el: back, close: finish })
   })
 }
+/** Android 앱의 백 버튼(mobile/viewer.js): 맨 위에 뜬 것 하나를 닫는다. 떠 있는 것이 없으면 false(페이지 기록의 뒤로 간다).
+ *  창은 저마다 Esc 를 받아 닫으므로 Esc 를 보낸다: 설정의 분류 쪽지는 분류 목록으로, 닫을 수 없는 창(진행 중)은 그대로 있다 */
+function backPress() {
+  if (menu) { closeMenu(); return true }
+  const top = $$('.modal-back, .lightbox, .db-lightbox, .fm-full').pop()
+  // 팝오버에서 띄운 창이 있으면 창이 먼저
+  if (pop && !(top && pop.el.compareDocumentPosition(top) & Node.DOCUMENT_POSITION_FOLLOWING)) { closePop(); return true }
+  if (!top) return false
+  const a = document.activeElement
+  const e = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+  ;(top.contains(a) ? a : top).dispatchEvent(e)
+  if (top.matches('.db-lightbox') && top.isConnected) top.click() // 누르면 닫히는 그림(Esc 를 받지 않는다)
+  return true
+}
 let toastEl = null, toastTimer = 0
 /** 알림: 한 일의 결과 · 안내. 진행(…하는 중 · 비율)은 알림이 아니라 상단 바의 상태 표시에 보인다(sync-progress.js의 busyJob).
  *  o.anchor: 화면 아래가 아니라 그 요소 바로 밑에 띄운다(누른 단추의 결과) */

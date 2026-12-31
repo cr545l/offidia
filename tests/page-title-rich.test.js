@@ -17,7 +17,7 @@ const DOC = { format: 'offidia/notes', version: 1, docId: 'title-rich', title: '
   { id: 'r1', title: 'Alpha row', titleHtml: '<a href="#p/pA" data-page="pA">Alpha</a> row', icon: '', parent: 'pDB', blocks: [], props: {} },
   { id: 'r2', title: 'Plain row', icon: '', parent: 'pDB', blocks: [], props: {} },
   { id: 'pH', title: 'Host', icon: '', parent: null, blocks: [{ id: 'h1', type: 'database', db: 'pDB' }] },
-], trash: [{ id: 't0', at: '2026-12-01T00:00:00.000Z', root: 'pT', pages: [{ id: 'pT', title: 'Gone', titleHtml: 'Not <b>it</b>', icon: '', parent: null, blocks: [] }] }] }
+], trash: [{ id: 't0', at: new Date().toISOString() /* 고정 날짜면 30일 뒤 자동 정리로 사라진다 */, root: 'pT', pages: [{ id: 'pT', title: 'Gone', titleHtml: 'Not <b>it</b>', icon: '', parent: null, blocks: [] }] }] }
 ;(async () => {
   const { page, errs } = await H.open({ kind: 'empty+hook', edit: true })
   const ev = (s) => page.evaluate((x) => window.__ev(x), s)

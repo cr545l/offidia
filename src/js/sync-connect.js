@@ -43,7 +43,9 @@ async function ensureWrite(handle, interactive) {
 // 다른 폴더의 파일(같은 배포본에서 나온 사본, 시작 문서 그대로인 다른 빌드)이 기억돼 있을 수 있다. 그 파일에 이으면 그 문서가
 // 화면을 덮고 편집이 그 파일에 저장된다. 그래서 기억한 핸들은 이 글과 같은 파일일 때만 쓴다(adopt의 own).
 let ownBody = null
-const isOwnBlock = (b) => b != null && (normBlock(b) === normBlock(encBootPlain ?? BOOT_BLOCK) || (ownBody != null && normBlock(b) === normBlock(ownBody))) // 잠근 문서는 푼 글로(doc-crypt.js)
+let ownHash = '' // Android 앱: 기기 사본을 마지막으로 클라우드와 맞췄을 때 그 문서 블록의 지문(mobile/device-copy.js)
+const blockHash = (b) => cyrb53(normBlock(b)).toString(36)
+const isOwnBlock = (b) => b != null && (normBlock(b) === normBlock(encBootPlain ?? BOOT_BLOCK) || (ownBody != null && normBlock(b) === normBlock(ownBody)) || (!!ownHash && blockHash(b) === ownHash)) // 잠근 문서는 푼 글로(doc-crypt.js)
 /**
  * 핸들을 이 문서의 저장 대상으로 삼는다. 저장 대상을 정하는 일과 내용을 맞추는 일을 나눠서 한다:
  *  1. 파일을 읽어 지금 화면과 견준다.
@@ -103,9 +105,11 @@ async function adopt(handle, interactive, trusted = false, own = false) {
   F.size = file.size || 0
   F.own = !handle.cloud && !handle.davTarget && isOwnBlock(block) // 주소로 이은 WebDAV 파일은 같은 문서여도 이 페이지 자신의 파일이 아니다
   if (action === 'load') {
+    const other = disk.docId !== S.doc.docId
     applyDisk(disk, r, file)
+    if (other && window.offidiaMobile) { S.undo = []; S.redo = [] } // 앱은 문서마다 기기에 따로 둔다: 실행 취소로 앞 문서가 이 클라우드 파일에 쓰이지 않게
     // 서버(sync-dav.js)의 파일은 이 페이지 자신의 파일이다: 서버 쪽이 더 새로웠을 뿐 다른 곳에서 이어 온 문서가 아니다
-    S.carried = !interactive && !handle.dav && !isOwnBlock(block) ? { from: handle.cloud ? CLOUD[handle.cloud].name : handle.name, cloud: !!handle.cloud } : null
+    S.carried = !interactive && !window.offidiaMobile && !handle.dav && !isOwnBlock(block) ? { from: handle.cloud ? CLOUD[handle.cloud].name : handle.name, cloud: !!handle.cloud } : null
   }
   if (action === 'overwrite') S.savedRev = -1
   if (edited) mirrorFileSettled(action === 'overwrite')
@@ -295,13 +299,14 @@ function connectAlt(why) {
 }
 /** 연결 안내의 클라우드 단추: 이 파일이 이어 둔 클라우드 파일이 있으면 그 파일에 다시 잇는 단추(어디인지 밝힌다), 없으면 클라우드 연결 대화상자를 여는 단추 */
 function connectCloudAction(primary = false) {
-  const link = cloudLink()
+  const link = cloudLinkBorrowed() ? null : cloudLink() // 다른 HTML 파일의 기록이면 "다시 연결"이 아니다: 파일 목록에서 고른다
   return { label: link ? tt('{service}에 다시 연결', { service: CLOUD[link.p].name }) : tt('클라우드…'), value: 'cloud', primary }
 }
 /** 연결 안내의 한 줄: 이어 둔 클라우드 파일이 있으면 어디인지, 이 파일의 내용은 예전 것일 수 있다는 것(편집은 클라우드에만 저장됐다), 다시 이으면 무슨 일이 일어나는지. 없으면 null */
 function connectCloudNote() {
   const link = cloudLink()
   if (!link) return null
+  if (cloudLinkBorrowed()) return h('p', { class: 'sc-lead sc-cloud' }, cloudLentText(link))
   // 이 HTML 파일에도 함께 저장해 왔으면(cloud-mirror.js) 이 파일은 이 기기에서 고친 데까지는 최신이다
   if (mirrorLinked(link)) return h('p', { class: 'sc-lead sc-cloud' }, ttParts('이 파일은 {target}에 이어져 있고, 편집 내용을 이 파일에도 함께 저장합니다. 연결하면 다른 기기에서 고친 내용도 불러옵니다.', { target: h('b', null, cloudTarget(link)) }))
   return h('p', { class: 'sc-lead sc-cloud' }, ttParts('이 파일은 {target}에 이어져 있습니다. 편집 내용은 클라우드에만 저장되므로 지금 보이는 이 파일의 내용은 최신이 아닐 수 있습니다. 다시 연결하면 화면이 클라우드의 최신 내용으로 바뀝니다.', { target: h('b', null, cloudTarget(link)) }))
@@ -309,7 +314,7 @@ function connectCloudNote() {
 /** 연결 안내에서 클라우드를 골랐다: 이어 둔 파일이 있으면 다시 잇고(띠에 진행 상황과 [중단]), 없으면 클라우드 연결 대화상자. true 연결됨 · null 못 이음 · 중단 · 취소 */
 async function connectCloud() {
   const link = cloudLink()
-  const ok = link && !F.handle && !cloudDraftPending() ? await cloudResume(true) : await cloudConnectFlow(link)
+  const ok = link && !cloudLinkBorrowed() && !F.handle && !cloudDraftPending() ? await cloudResume(true) : await cloudConnectFlow(link)
   return ok ? true : null
 }
 /** 파일에 직접 쓸 수 없는 브라우저인데 이 파일이 클라우드 파일에 이어져 있다: 다시 이을지, 다른 길(연결 없이 편집)로 갈지 고른다 */

@@ -28,7 +28,13 @@ function retitle(html, title) {
 }
 let pristineHtml = ''
 /** 부팅 때 복제한 셸(PRISTINE)을 문서 블록이 빈 HTML 글로. 파일 핸들 없이 저장할 때 여기에 문서를 넣는다. 셸은 바뀌지 않으므로 한 번만 만든다 */
+// Android 앱의 화면은 앱 전용 HTML(mobile/build.mjs가 viewer.js에 기대게 바꾼 것)이라 다른 곳에서 열리지 않는다: 함께 담아 둔 데스크톱 HTML을 쓴다
 function pristineShell() {
+  if (!pristineHtml && window.offidiaMobile) {
+    const html = window.offidiaMobile.desktopHtml()
+    if (!html) throw new Error(tt('내보낼 HTML을 읽을 수 없습니다.'))
+    pristineHtml = splitDocHtml(html).shell
+  }
   if (!pristineHtml) {
     const clone = PRISTINE.cloneNode(true)
     for (const el of clone.querySelectorAll('[data-transient]')) el.remove()

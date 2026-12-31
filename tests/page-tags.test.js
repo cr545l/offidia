@@ -9,7 +9,7 @@ const DOC = { format: 'offidia/notes', version: 1, docId: 'tags-doc', title: 'T'
   { id: 'pL', title: 'Locked', icon: '', parent: null, locked: true, tags: ['work'], blocks: [] },
   { id: 'pE', title: 'Empty', icon: '', parent: null, tags: [], blocks: [] },
   { id: 'pF', title: 'NotArray', icon: '', parent: null, tags: 'work', blocks: [] },
-], trash: [{ id: 't0', at: '2026-12-01T00:00:00.000Z', root: 'pT', pages: [{ id: 'pT', title: 'Trashed', icon: '', parent: null, tags: [' #Old ', 'old'], blocks: [] }] }] }
+], trash: [{ id: 't0', at: new Date().toISOString() /* 고정 날짜면 30일 뒤 자동 정리로 사라진다 */, root: 'pT', pages: [{ id: 'pT', title: 'Trashed', icon: '', parent: null, tags: [' #Old ', 'old'], blocks: [] }] }] }
 ;(async () => {
   const { page, errs } = await H.open({ kind: 'empty+hook', edit: true })
   const ev = (s) => page.evaluate((x) => window.__ev(x), s)

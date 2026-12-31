@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(OffidiaCredentials.class);
         registerPlugin(OffidiaUpdate.class);
         registerPlugin(OffidiaReminders.class);
+        registerPlugin(OffidiaChatGpt.class);
         super.onCreate(savedInstanceState);
     }
 }
