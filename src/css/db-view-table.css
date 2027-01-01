@@ -67,7 +67,10 @@ body.db-resizing,body.db-resizing *{cursor:col-resize!important;user-select:none
 @media screen{.db-table .db-tr[data-row]{content-visibility:auto;contain-intrinsic-height:auto 36px}.db-table .db-tr[data-row]>.db-td{height:36px}}
 /* 열 맞춤(fitCol)으로 잴 때만 잠시 모든 행을 배치한다: 건너뛴 행을 칸마다 따로 깨우면 3000행에서 7초가 걸린다 */
 @media screen{.db-table.db-fitting .db-tr[data-row]{content-visibility:visible}}
-.db-table.has-wrap .db-tr[data-row]>.db-td{height:auto}
+.db-table.has-wrap .db-tr[data-row]>.db-td,.db-table .db-tr[data-row]:has(.db-lines,textarea.db-cell-input)>.db-td{height:auto}
+.db-lines{white-space:pre-wrap}
+.db-td:not(.wrapped)>.db-lines{white-space:pre}
+textarea.db-cell-input{display:block;resize:none}
 .db-td.wrapped{white-space:normal;overflow-wrap:anywhere}
 .db-td.wrapped :is(.pills,.db-files){flex-wrap:wrap}
 .db-table .frozen{position:sticky;inset-inline-start:calc(26px + var(--freeze-left));z-index:2;background:var(--bg)}

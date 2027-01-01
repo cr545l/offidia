@@ -122,7 +122,9 @@ function editCell(dbId, rowId, propId, cell) {
     return
   }
   const old = String(c.p.type === 'number' ? (propVal(c.row, c.p) ?? '') : str(propVal(c.row, c.p)))
-  const input = h('input', { type: 'text', class: 'db-cell-input', value: old, spellcheck: 'false', inputmode: c.p.type === 'number' ? 'decimal' : null })
+  const multiline = c.p.type === 'text'
+  const input = h(multiline ? 'textarea' : 'input', { class: 'db-cell-input', rows: multiline ? '1' : null, spellcheck: 'false', inputmode: c.p.type === 'number' ? 'decimal' : null })
+  input.value = old
   const tableKey = cell.closest('.db-table') && cell.closest('.db') ? cselKeyOf(cell.closest('.db')) : null
   for (const t of ['pointerdown', 'mousedown', 'click', 'dblclick']) input.addEventListener(t, (e) => e.stopPropagation())
   // 제목 칸(표 · 타임라인)의 [열기]: 고치는 동안에도 칸 오른쪽에 남긴다. 평소에는 숨었다가 마우스가 오른쪽 끝으로 오면 입력 칸 위에 뜬다.
@@ -137,6 +139,11 @@ function editCell(dbId, rowId, propId, cell) {
     } }, tt('열기'))
   cell.classList.add('editing-cell')
   cell.replaceChildren(input)
+  if (multiline) {
+    const fit = () => { input.style.height = 'auto'; input.style.height = input.scrollHeight + 'px' }
+    fit()
+    input.addEventListener('input', fit)
+  }
   if (opener) {
     cell.append(opener)
     cell.addEventListener('pointermove', (e) => { const b = opener.getBoundingClientRect(); cell.classList.toggle('open-near', e.clientX >= b.left - 32) })
@@ -161,14 +168,14 @@ function editCell(dbId, rowId, propId, cell) {
     if (save && val !== old) {
       dbCommit(() => {
         const x = ctx()
-        if (x) setPropVal(x.row, x.p, x.p.type === 'number' ? parseNum(val, x.p.format) : x.p.type === 'title' ? val : val.trim())
+        if (x) setPropVal(x.row, x.p, x.p.type === 'number' ? parseNum(val, x.p.format) : x.p.type === 'title' || multiline ? val : val.trim())
       })
     } else renderAll()
     if (next) startCellEdit(dbId, next.row, next.prop, next.props)
   }
   input.addEventListener('keydown', (e) => {
     if (e.isComposing || e.keyCode === 229) return
-    if (e.key === 'Enter') { e.preventDefault(); finish(true) }
+    if (e.key === 'Enter' && !(multiline && e.shiftKey)) { e.preventDefault(); finish(true) }
     else if (e.key === 'Escape') {
       e.preventDefault(); e.stopPropagation()
       finish(false)

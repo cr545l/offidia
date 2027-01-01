@@ -77,6 +77,7 @@ calendar, timeline** (day to year), **chart** (bar, line, donut), **form** or **
 - Properties: text, number, select, multi-select, status, date and date ranges, checkbox, URL, email,
   phone, files, person, created and edited time, created and edited by, auto ID, **formula**, **relation**,
   **rollup** and **button**.
+- In a text cell, press **Shift+Enter** for a new line or **Enter** to save. Table, board and list views keep line breaks in text, formulas and rollups.
 - Formulas follow Notion's formula 2.0: `let`, list functions such as `map`, `filter` and `sort`, `formatDate`
   with Moment-style tokens, `style` and more. The formula editor lists every function and previews the result on a row.
 - Buttons run steps: add a page, edit properties, open a page, ask to confirm. A button block can run the same steps.
