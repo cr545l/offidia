@@ -10,6 +10,7 @@ function setStatusBar(where) {
   lsSet(SB_KEY, where === 'bottom' ? 'bottom' : null)
   statusBarPlace()
   statusBarPaint()
+  fmtBarPlace()
 }
 /** 설정대로 자리를 잡는다(buildShell과 설정을 바꿀 때) */
 function statusBarPlace() {

@@ -124,8 +124,10 @@ function repositionOpenFloats() {
   }
   placeBlockCmd()
   if (typeof fmtEl !== 'undefined' && fmtEl && fmtEl.isConnected) {
-    if (typeof fmtLink !== 'undefined' && fmtLink) clampFloat(fmtEl)
-    else if (typeof updateFmt === 'function') updateFmt()
+    if (typeof fmtLink !== 'undefined' && fmtLink) {
+      if (fmtEl.classList.contains('fmt-dock')) fmtBarPlace()
+      else clampFloat(fmtEl)
+    } else if (typeof updateFmt === 'function') updateFmt()
   }
   if (typeof LP !== 'undefined' && LP.edit && LP.edit.box && LP.edit.box.isConnected) {
     const { box, a, dy } = LP.edit
@@ -136,6 +138,7 @@ function repositionOpenFloats() {
 /** Viewport changed because of the keyboard (or a similar visual shift): keep focused input dropdowns open. */
 function onViewChange() {
   syncViewCss()
+  if (typeof fmtBarPlace === 'function') fmtBarPlace() // 키보드가 닫힐 때도 붙인 도구는 보이는 화면 아래로 되돌린다
   if (!floatHasTextFocus()) return false
   if (viewFrame) cancelAnimationFrame(viewFrame)
   viewFrame = requestAnimationFrame(() => { viewFrame = 0; repositionOpenFloats() })
@@ -144,6 +147,7 @@ function onViewChange() {
 }
 function viewInit() {
   syncViewCss()
+  if (typeof fmtDockObserve === 'function') fmtDockObserve()
   const on = () => { onViewChange() }
   window.addEventListener('resize', on)
   if (window.visualViewport) {

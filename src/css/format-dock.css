@@ -1,0 +1,16 @@
+/* 터치 기기에서 안드로이드 시스템 선택 메뉴에 가리지 않도록 서식 도구를 화면 아래에 붙인다 */
+.fmtbar.fmt-dock{box-sizing:border-box;border-radius:0;border-top:1px solid var(--line);
+  padding:4px 8px calc(4px + env(safe-area-inset-bottom));overflow-x:auto;overflow-y:hidden;
+  overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;white-space:nowrap;animation:none}
+.fmtbar.fmt-dock::-webkit-scrollbar{display:none}
+/* 링크 입력칸이 열리면 아래로 펼쳐지는 페이지 추천이 잘리지 않도록 위로 띄운다 */
+.fmtbar.fmt-dock:has(.fmt-sug){overflow:visible}
+.fmtbar.fmt-dock .fmt-sug{top:auto;bottom:calc(100% + 6px)}
+.fmtbar.fmt-dock button,.fmtbar.fmt-dock .sep{flex:none}
+body.fmt-mobile-dock .ai-fab{bottom:calc(52px + env(safe-area-inset-bottom))}
+body.fmt-mobile-dock.botbar-on .ai-fab{bottom:calc(92px + env(safe-area-inset-bottom))}
+body.fmt-mobile-dock .ai-panel.ai-float{bottom:calc(62px + env(safe-area-inset-bottom));max-height:calc(var(--vvh,100vh) - 110px)}
+body.fmt-mobile-dock.botbar-on .ai-panel.ai-float{bottom:calc(92px + env(safe-area-inset-bottom));max-height:calc(var(--vvh,100vh) - 140px)}
+body.fmt-mobile-dock .toast:not(.toast-at){bottom:calc(64px + env(safe-area-inset-bottom))}
+body.fmt-mobile-dock.botbar-on .toast:not(.toast-at){bottom:calc(92px + env(safe-area-inset-bottom))}
+@media (max-width:760px){body:not(.side-hidden) .fmtbar.fmt-dock{display:none}}
