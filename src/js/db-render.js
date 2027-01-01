@@ -235,7 +235,7 @@ function renderValue(row, p, opt) {
     case 'date': { const dy = dynDateOf(row, p); if (dy) return h('span', { class: 'db-date dyn', title: DYN_DATE_HINTS[dy] }, svgIcon('repeat'), DYN_DATE_NAMES[dy]); return v ? h('span', { class: 'db-date' }, valText(row, p)) : '' } // 템플릿의 오늘 · 지금(template-dyn-dates.js)
     case 'text': {
       if (p.type === 'rollup') { const el = rollupPills(row, p); if (el) return el }
-      if (p.type === 'formula') { const el = fxNode(formulaRaw(row, p)); if (el) return el } // 페이지 · 사람 · 꾸민 글자
+      if (p.type === 'formula') { const el = fxNode(formulaRaw(row, p)); if (el) { if (el.textContent.includes('\n')) el.classList.add('db-lines'); return el } } // 페이지 · 사람 · 꾸민 글자
       const text = valText(row, p)
       return text.includes('\n') ? h('span', { class: 'db-lines' }, text) : text
     }

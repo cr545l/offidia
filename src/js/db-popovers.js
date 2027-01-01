@@ -168,7 +168,7 @@ function editCell(dbId, rowId, propId, cell) {
     if (save && val !== old) {
       dbCommit(() => {
         const x = ctx()
-        if (x) setPropVal(x.row, x.p, x.p.type === 'number' ? parseNum(val, x.p.format) : x.p.type === 'title' || multiline ? val : val.trim())
+        if (x) setPropVal(x.row, x.p, x.p.type === 'number' ? parseNum(val, x.p.format) : x.p.type === 'title' ? val : val.trim())
       })
     } else renderAll()
     if (next) startCellEdit(dbId, next.row, next.prop, next.props)
