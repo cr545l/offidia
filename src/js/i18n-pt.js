@@ -704,6 +704,9 @@ I18N.pt = {
   '글자 색 · 배경 색': 'Cor do texto · Cor de fundo',
   '링크 주소 또는 페이지 검색 (비우면 링크 제거)': 'Cole um link ou pesquise páginas (deixe vazio para remover o link)',
 
+  // ui-format-dock.js
+  '슬래시 명령': 'Comandos de barra',
+
   // ui-color.js
   '회색': 'Cinza',
   '갈색': 'Marrom',
@@ -809,7 +812,6 @@ I18N.pt = {
   'AI 채팅 열기/닫기': 'Abrir/fechar chat de IA',
   'keys::블록': 'Blocos',
   '블록 명령(전환 · 색 · 삭제…) 걸러 고르기': 'Filtrar comandos de bloco (transformar em · cor · excluir…)',
-  '슬래시 명령': 'Comandos de barra',
   '[[ 또는 @': '[[ ou @',
   '색 바꾸기': 'Mudar cor',
   '/빨강 · /파랑 배경 · /기본': '/vermelho · /fundo azul · /padrão',
@@ -3468,6 +3470,10 @@ I18N.pt = {
   '저장 상태와 플러그인이 보이는 상태를 둘 곳입니다. 화면 아래에 두면 지금 페이지의 단어 수도 함께 보입니다.': 'Onde ficam o status de salvamento e os status dos plugins. Na parte inferior da janela, também aparece o número de palavras da página atual.',
   '상단 바': 'Barra superior',
   '화면 아래': 'Parte inferior da janela',
+  '서식 도구 위치': 'Posição da barra de formatação',
+  '서식 도구를 둘 곳입니다. 자동은 데스크톱에서 고른 글 근처, 터치 기기에서는 시스템 선택 메뉴에 가리지 않도록 아래에 둡니다. 위·아래에 고정하면 편집 모드 내내 머물고 슬래시 명령(/) 단추가 추가됩니다.': 'Onde colocar a barra de formatação. «Automático» coloca-a perto da seleção no desktop e embaixo em dispositivos de toque, para que o menu de seleção do sistema não a cubra. Fixada no topo ou embaixo, permanece visível durante todo o modo de edição e adiciona um botão de comandos de barra (/).',
+  '위에 고정': 'Fixada no topo',
+  '아래에 고정': 'Fixada embaixo',
   '방향 컨트롤 항상 보이기': 'Sempre mostrar controles de direção',
   '블록 메뉴(⋮⋮)에 “글 방향”을 보여 줍니다. 아랍어 · 히브리어 화면에서는 늘 보입니다.': 'Mostra “Direção do texto” no menu do bloco (⋮⋮). Sempre aparece quando a interface está em árabe ou hebraico.',
   '블록 메뉴(⋮⋮)에 “글 방향”을 늘 보여 줍니다. 끄면 방향을 정해 둔 블록에서만 보입니다. 아랍어 · 히브리어 글은 켜지 않아도 첫 글자를 보고 오른쪽에서 왼쪽으로 씁니다.': 'Sempre mostra “Direção do texto” no menu do bloco (⋮⋮). Se desativado, aparece somente nos blocos com direção definida. Textos em árabe e hebraico continuam sendo escritos da direita para a esquerda com base na primeira letra.',

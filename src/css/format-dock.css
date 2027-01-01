@@ -1,0 +1,24 @@
+/* 화면 아래(터치) 또는 위(데스크톱)에 붙이는 서식 도구(설정 › 모양 › 서식 도구 위치) */
+.fmtbar.fmt-dock{box-sizing:border-box;border-radius:0;border-top:1px solid var(--line);
+  padding:4px 8px calc(4px + env(safe-area-inset-bottom));overflow-x:auto;overflow-y:hidden;
+  overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;white-space:nowrap;animation:none}
+.fmtbar.fmt-dock.fmt-top{border-top:0;border-bottom:1px solid var(--line);padding-block:4px}
+.fmtbar.fmt-dock::-webkit-scrollbar{display:none}
+/* 링크 입력칸이 열리면 아래로 펼쳐지는 페이지 추천이 잘리지 않도록 위로 띄운다 */
+.fmtbar.fmt-dock:has(.fmt-sug){overflow:visible}
+.fmtbar.fmt-dock .fmt-sug{top:auto;bottom:calc(100% + 6px)}
+.fmtbar.fmt-dock.fmt-top .fmt-sug{top:calc(100% + 6px);bottom:auto}
+.fmtbar.fmt-dock button,.fmtbar.fmt-dock .sep{flex:none}
+.fmtbar.fmt-dock .fmt-slash{font-weight:700;font-size:16px;font-family:var(--mono)}
+/* 아래에 붙일 때만 본문 여백을 늘리고, AI 단추 · 대화상자 · 알림을 도구 위로 올린다(가리지 않게) */
+body.fmt-dock-bottom .page{padding-bottom:calc(40vh + 48px)}
+body.fmt-dock-bottom .ai-fab{bottom:calc(52px + env(safe-area-inset-bottom))}
+body.fmt-dock-bottom.botbar-on .ai-fab{bottom:calc(92px + env(safe-area-inset-bottom))}
+body.fmt-dock-bottom .ai-panel.ai-float{bottom:calc(62px + env(safe-area-inset-bottom));max-height:calc(var(--vvh,100vh) - 110px)}
+body.fmt-dock-bottom.botbar-on .ai-panel.ai-float{bottom:calc(92px + env(safe-area-inset-bottom));max-height:calc(var(--vvh,100vh) - 140px)}
+body.fmt-dock-bottom .toast:not(.toast-at){bottom:calc(64px + env(safe-area-inset-bottom))}
+body.fmt-dock-bottom.botbar-on .toast:not(.toast-at){bottom:calc(92px + env(safe-area-inset-bottom))}
+body.fmt-dock-top .scroller > .page{padding-top:calc(64px + 44px)}
+/* 좁은 화면에서 사이드바를 열거나, 데스크톱 엿보기 사이드바가 뜨면 그 아래로 숨는다 */
+@media (max-width:760px){body:not(.side-hidden) .fmtbar.fmt-dock{display:none}}
+body.side-peek .fmtbar.fmt-dock{display:none}

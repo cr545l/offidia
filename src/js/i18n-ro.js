@@ -705,6 +705,9 @@ I18N.ro = {
   '글자 색 · 배경 색': 'Culoarea textului · Culoarea fundalului',
   '링크 주소 또는 페이지 검색 (비우면 링크 제거)': 'Lipiți un link sau căutați o pagină (lăsați gol pentru a elimina linkul)',
 
+  // ui-format-dock.js
+  '슬래시 명령': 'Comenzi cu bară oblică',
+
   // ui-color.js
   '회색': 'Gri',
   '갈색': 'Maro',
@@ -810,7 +813,6 @@ I18N.ro = {
   'AI 채팅 열기/닫기': 'Deschide/închide Chat AI',
   'keys::블록': 'Blocuri',
   '블록 명령(전환 · 색 · 삭제…) 걸러 고르기': 'Filtrează comenzile blocului (transformare · culoare · ștergere…)',
-  '슬래시 명령': 'Comenzi cu bară oblică',
   '[[ 또는 @': '[[ sau @',
   '색 바꾸기': 'Schimbă culoarea',
   '/빨강 · /파랑 배경 · /기본': '/roșu · /fundal albastru · /implicit',
@@ -3469,6 +3471,10 @@ I18N.ro = {
   '저장 상태와 플러그인이 보이는 상태를 둘 곳입니다. 화면 아래에 두면 지금 페이지의 단어 수도 함께 보입니다.': 'Locul în care apar starea salvării și stările afișate de pluginuri. În partea de jos a ferestrei se afișează și numărul de cuvinte din pagina curentă.',
   '상단 바': 'Bara de sus',
   '화면 아래': 'Partea de jos a ferestrei',
+  '서식 도구 위치': 'Poziția barei de formatare',
+  '서식 도구를 둘 곳입니다. 자동은 데스크톱에서 고른 글 근처, 터치 기기에서는 시스템 선택 메뉴에 가리지 않도록 아래에 둡니다. 위·아래에 고정하면 편집 모드 내내 머물고 슬래시 명령(/) 단추가 추가됩니다.': 'Unde se amplasează bara de formatare. „Automat” o plasează lângă selecție pe desktop și jos pe dispozitivele tactile, ca să nu fie acoperită de meniul de selecție al sistemului. Fixată sus sau jos, rămâne vizibilă pe tot parcursul modului de editare și adaugă un buton pentru comenzile cu bară oblică (/).',
+  '위에 고정': 'Fixată sus',
+  '아래에 고정': 'Fixată jos',
   '방향 컨트롤 항상 보이기': 'Afișează mereu opțiunile de direcție',
   '블록 메뉴(⋮⋮)에 “글 방향”을 보여 줍니다. 아랍어 · 히브리어 화면에서는 늘 보입니다.': 'Afișează „Direcția textului” în meniul blocului (⋮⋮). Apare întotdeauna când interfața este în arabă sau ebraică.',
   '블록 메뉴(⋮⋮)에 “글 방향”을 늘 보여 줍니다. 끄면 방향을 정해 둔 블록에서만 보입니다. 아랍어 · 히브리어 글은 켜지 않아도 첫 글자를 보고 오른쪽에서 왼쪽으로 씁니다.': 'Afișează mereu „Direcția textului” în meniul blocului (⋮⋮). Dacă opțiunea este dezactivată, apare doar la blocurile cu o direcție stabilită. Textul în arabă și ebraică se scrie oricum de la dreapta la stânga, în funcție de prima literă.',

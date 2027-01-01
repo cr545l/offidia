@@ -704,6 +704,9 @@ I18N.de = {
   '글자 색 · 배경 색': 'Textfarbe · Hintergrundfarbe',
   '링크 주소 또는 페이지 검색 (비우면 링크 제거)': 'Link einfügen oder Seiten suchen (leer lassen, um den Link zu entfernen)',
 
+  // ui-format-dock.js
+  '슬래시 명령': 'Slash-Befehle',
+
   // ui-color.js
   '회색': 'Grau',
   '갈색': 'Braun',
@@ -809,7 +812,6 @@ I18N.de = {
   'AI 채팅 열기/닫기': 'KI-Chat öffnen/schließen',
   'keys::블록': 'Blöcke',
   '블록 명령(전환 · 색 · 삭제…) 걸러 고르기': 'Blockbefehle filtern (Umwandeln · Farbe · Löschen…)',
-  '슬래시 명령': 'Slash-Befehle',
   '[[ 또는 @': '[[ oder @',
   '색 바꾸기': 'Farbe ändern',
   '/빨강 · /파랑 배경 · /기본': '/rot · /blau hintergrund · /standard',
@@ -3468,6 +3470,10 @@ I18N.de = {
   '저장 상태와 플러그인이 보이는 상태를 둘 곳입니다. 화면 아래에 두면 지금 페이지의 단어 수도 함께 보입니다.': 'Hier erscheinen der Speicherstatus und die Statusanzeigen von Plugins. Am unteren Fensterrand wird auch die Wortzahl der aktuellen Seite angezeigt.',
   '상단 바': 'Obere Leiste',
   '화면 아래': 'Unterer Fensterrand',
+  '서식 도구 위치': 'Position der Formatierungsleiste',
+  '서식 도구를 둘 곳입니다. 자동은 데스크톱에서 고른 글 근처, 터치 기기에서는 시스템 선택 메뉴에 가리지 않도록 아래에 둡니다. 위·아래에 고정하면 편집 모드 내내 머물고 슬래시 명령(/) 단추가 추가됩니다.': 'Wo die Formatierungsleiste platziert wird. „Automatisch“ zeigt sie auf Desktop nahe der Auswahl und auf Touch-Geräten unten, damit das System-Auswahlmenü sie nicht verdeckt. Oben oder unten angedockt bleibt sie während des gesamten Bearbeitungsmodus sichtbar und fügt eine Schaltfläche für Slash-Befehle (/) hinzu.',
+  '위에 고정': 'Oben angedockt',
+  '아래에 고정': 'Unten angedockt',
   '방향 컨트롤 항상 보이기': 'Richtungsoptionen immer anzeigen',
   '블록 메뉴(⋮⋮)에 “글 방향”을 보여 줍니다. 아랍어 · 히브리어 화면에서는 늘 보입니다.': 'Zeigt „Textrichtung“ im Blockmenü (⋮⋮). Bei arabischer oder hebräischer Oberfläche immer sichtbar.',
   '블록 메뉴(⋮⋮)에 “글 방향”을 늘 보여 줍니다. 끄면 방향을 정해 둔 블록에서만 보입니다. 아랍어 · 히브리어 글은 켜지 않아도 첫 글자를 보고 오른쪽에서 왼쪽으로 씁니다.': 'Zeigt „Textrichtung“ immer im Blockmenü (⋮⋮). Wenn deaktiviert, erscheint sie nur bei Blöcken mit festgelegter Richtung. Arabischer und hebräischer Text wird anhand des ersten Buchstabens trotzdem von rechts nach links geschrieben.',

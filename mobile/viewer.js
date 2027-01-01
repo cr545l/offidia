@@ -553,7 +553,7 @@ window.offidiaMobile = (() => {
       ]
     },
     rememberSetting(key, value) {
-      if (!renderer || !/^offidia:(theme$|lang$|viewer-zoom$|mode:|side-|expanded:|recent:|plugins:|plugin-secrets:)/.test(key)) return
+      if (!renderer || !/^offidia:(theme$|lang$|viewer-zoom$|mode:|side-|expanded:|recent:|plugins:|plugin-secrets:|fmt-dock$)/.test(key)) return
       return run(() => commit({ ...state, settings: { ...state.settings, [key]: value ?? null } }))
     },
     visit(page) {

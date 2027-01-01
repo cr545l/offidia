@@ -69,6 +69,7 @@ ui-select.js
 ui-datetime.js
 ui-slash.js
 ui-format-toolbar.js
+ui-format-dock.js
 ui-color.js
 ui-gutter.js
 select-blocks.js

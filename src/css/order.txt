@@ -18,6 +18,7 @@ block-toc-breadcrumb.css
 block-equation.css
 block-meeting.css
 popups.css
+format-dock.css
 icon-cover.css
 search.css
 library.css

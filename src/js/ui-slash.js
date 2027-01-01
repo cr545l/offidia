@@ -41,8 +41,8 @@ const DB_SLASH = [
 const SLASH_MEDIA = new Set(['image', 'bookmark', 'video', 'audio', 'file', 'pdf', 'embed'])
 const SLASH_ADV = new Set(['button', 'synced', 'template'])
 let slash = null // { el, id, start, miss }
-function openSlash(el, id, start, fromPlus = false) {
-  const ctx = { el, id, start, miss: 0 }
+function openSlash(el, id, start, fromPlus = false, free = false) {
+  const ctx = { el, id, start, miss: 0, free } // free: '/' 글자 없이 단추로 연 경우(아래 고정 서식 도구)
   openMenu(caretRect() || el.getBoundingClientRect(), slashItems('', ctx), { keyboard: true, cls: 'menu-slash', onClose: () => {
     if (slash === ctx) slash = null
     // ＋로 연 메뉴를 고르지 않고 닫으면 임시로 넣은 "/"를 지운다
@@ -76,8 +76,8 @@ function updateSlash() {
   const ctx = slash
   if (!ctx || !document.contains(ctx.el)) return closeMenu()
   const off = caretOffset(ctx.el), text = ctx.el.textContent
-  if (off <= ctx.start || text[ctx.start] !== '/') return closeMenu()
-  const q = text.slice(ctx.start + 1, off)
+  if (off <= ctx.start || (!ctx.free && text[ctx.start] !== '/')) return closeMenu()
+  const q = text.slice(ctx.start + (ctx.free ? 0 : 1), off)
   if (q.length > 24) return closeMenu()
   const items = slashItems(q, ctx)
   ctx.miss = items.length ? 0 : ctx.miss + 1
@@ -87,7 +87,7 @@ function updateSlash() {
 function applySlash(t, ctx) {
   const b = blockById(ctx.id), el = ctx.el
   if (!b || !document.contains(el)) return
-  const end = Math.max(caretOffset(el), ctx.start + 1)
+  const end = Math.max(caretOffset(el), ctx.start + (ctx.free ? 0 : 1))
   rangeOf(el, ctx.start, end).deleteContents()
   const more = MORE_SLASH.find((it) => it.t === t)
   if (b.type === 'callout' && t !== 'link' && !(more && more.run)) { calloutSlash(t, b, el); return }

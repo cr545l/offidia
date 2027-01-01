@@ -705,6 +705,9 @@ I18N.es = {
   '글자 색 · 배경 색': 'Color de texto · Color de fondo',
   '링크 주소 또는 페이지 검색 (비우면 링크 제거)': 'Pega un enlace o busca páginas (déjalo vacío para quitar el enlace)',
 
+  // ui-format-dock.js
+  '슬래시 명령': 'Comandos de barra',
+
   // ui-color.js
   '회색': 'Gris',
   '갈색': 'Marrón',
@@ -810,7 +813,6 @@ I18N.es = {
   'AI 채팅 열기/닫기': 'Abrir/cerrar el chat de IA',
   'keys::블록': 'Bloques',
   '블록 명령(전환 · 색 · 삭제…) 걸러 고르기': 'Filtrar comandos de bloque (convertir en · color · eliminar…)',
-  '슬래시 명령': 'Comandos de barra',
   '[[ 또는 @': '[[ o @',
   '색 바꾸기': 'Cambiar color',
   '/빨강 · /파랑 배경 · /기본': '/rojo · /azul fondo · /predeterminado',
@@ -3469,6 +3471,10 @@ I18N.es = {
   '저장 상태와 플러그인이 보이는 상태를 둘 곳입니다. 화면 아래에 두면 지금 페이지의 단어 수도 함께 보입니다.': 'Dónde se muestran el estado de guardado y los elementos de estado de los plugins. En la parte inferior de la ventana también se muestra el número de palabras de la página actual.',
   '상단 바': 'Barra superior',
   '화면 아래': 'Parte inferior de la ventana',
+  '서식 도구 위치': 'Posición de la barra de formato',
+  '서식 도구를 둘 곳입니다. 자동은 데스크톱에서 고른 글 근처, 터치 기기에서는 시스템 선택 메뉴에 가리지 않도록 아래에 둡니다. 위·아래에 고정하면 편집 모드 내내 머물고 슬래시 명령(/) 단추가 추가됩니다.': 'Dónde colocar la barra de formato. «Automático» la sitúa cerca de la selección en escritorio y abajo en dispositivos táctiles para que no la tape el menú de selección del sistema. Fijarla arriba o abajo la mantiene visible durante todo el modo de edición y añade un botón de comandos de barra (/).',
+  '위에 고정': 'Fijada arriba',
+  '아래에 고정': 'Fijada abajo',
   '방향 컨트롤 항상 보이기': 'Mostrar siempre los controles de dirección',
   '블록 메뉴(⋮⋮)에 “글 방향”을 보여 줍니다. 아랍어 · 히브리어 화면에서는 늘 보입니다.': 'Muestra «Dirección del texto» en el menú del bloque (⋮⋮). Con la interfaz en árabe o hebreo se muestra siempre.',
   '블록 메뉴(⋮⋮)에 “글 방향”을 늘 보여 줍니다. 끄면 방향을 정해 둔 블록에서만 보입니다. 아랍어 · 히브리어 글은 켜지 않아도 첫 글자를 보고 오른쪽에서 왼쪽으로 씁니다.': 'Muestra siempre «Dirección del texto» en el menú del bloque (⋮⋮). Si está desactivado, solo aparece en los bloques con una dirección fijada. El texto en árabe o hebreo se escribe igualmente de derecha a izquierda según su primera letra.',
