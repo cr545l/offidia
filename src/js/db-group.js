@@ -344,6 +344,6 @@ function openGroupPop(dbId, viewId, anchor) {
       if (cp) box.append(line(tt('계산'), popSel(calcsFor(cp).map((id) => [id, CALCS[id].label]), cc.fn, (fn) => popCommit(() => { const v = V(); if (v.colCalc) v.colCalc.fn = fn }))))
     }
     return box
-  }, { cls: 'wide' })
+  }, { cls: 'wide', sheet: true })
 }
 

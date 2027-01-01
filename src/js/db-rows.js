@@ -100,7 +100,7 @@ function rowMenu(rowId, anchor, rect = anchor.getBoundingClientRect()) {
     { label: tt('복제'), icon: '⧉', action: () => duplicateRow(rowId) },
     ...subRowMenu(rowId, anchor),
     { label: tt('삭제'), icon: '🗑', danger: true, action: () => deleteRow(rowId) },
-  ], { keyboard: true })
+  ], { keyboard: true, sheet: true })
 }
 /** 카드·목록 항목·피드 카드의 ⋯ 단추(편집 모드에서 마우스를 올리면 보인다). 누르면 행 메뉴. */
 function rowMoreBtn(rowId) {

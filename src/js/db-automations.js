@@ -144,7 +144,7 @@ function openAutomations(dbId, anchor) {
       openAutoEdit(dbId, a.id, anchor)
     })))
     return box
-  }, { cls: 'wide' })
+  }, { cls: 'wide', sheet: true })
 }
 const autoById = (dbId, id) => autoList(dbPageOf(dbId)).find((a) => a.id === id) || null
 function autoDefaultAction(p) {
@@ -197,7 +197,7 @@ function openAutoEdit(dbId, autoId, anchor) {
       popBtn(tt('+ 동작 추가'), () => up((y) => { const used = new Set(y.actions.map((q) => q.prop)); const p = actProps.find((q) => !used.has(q.id)) || actProps[0]; if (p) y.actions.push(autoDefaultAction(p)) })),
       popBtn(tt('← 자동화 목록'), () => openAutomations(dbId, anchor))))
     return box
-  }, { cls: 'wide', focus: a0Name(dbId, autoId) })
+  }, { cls: 'wide', focus: a0Name(dbId, autoId), sheet: true })
 }
 const a0Name = (dbId, autoId) => ((autoById(dbId, autoId) || {}).name ? null : '.auto-name')
 /** 동작의 값 고르기: 유형마다 다른 입력 */

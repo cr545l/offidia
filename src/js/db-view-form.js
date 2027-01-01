@@ -222,7 +222,7 @@ function openFormAdd(dbId, viewId, anchor) {
       const a = document.querySelector(`${dbRootSel(dbId, viewId)} .fm-q[data-prop="${CSS.escape(np.id)}"] .fm-qp`)
       if (a) { a.scrollIntoView({ block: 'nearest' }); openPropMenu(dbId, np.id, a, null); const n = pop && pop.el.querySelector('.pname'); if (n) n.select() }
     } },
-  ], { keyboard: true })
+  ], { keyboard: true, sheet: true })
 }
 function onFormGrip(e, dbId, viewId, propId, el) {
   const list = el.parentElement

@@ -63,12 +63,13 @@ function openSelMenu(s) {
     input = laySearch((q) => {
       if (!menu || menu !== m) return
       fillMenu(q ? items.filter((it) => !it.section && it.label.toLowerCase().includes(q)) : items)
+      if (menu.el.classList.contains('mobile-sheet')) placeSheet(menu.el)
       if (!q) toCur()
     })
     input.addEventListener('focus', () => { inHead = true })
   }
   const rect = s.getBoundingClientRect()
-  const m = openMenu(rect, items, { keyboard: true, cls: 'menu-sel', minWidth: s.offsetWidth, head: input && h('div', { class: 'menu-q' }, input),
+  const m = openMenu(rect, items, { keyboard: true, cls: 'menu-sel', minWidth: s.offsetWidth, sheet: s.classList.contains('db-sel'), head: input && h('div', { class: 'menu-q' }, input),
     onClose: () => {
       if (selMenu && selMenu.m === m) selMenu = null
       if (inHead && s.isConnected && document.activeElement === document.body) s.focus({ preventScroll: true }) // 키보드로 이어서 쓸 수 있게

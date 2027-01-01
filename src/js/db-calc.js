@@ -107,7 +107,7 @@ function openCalcMenu(dbId, viewId, propId, anchor) {
     if (CALCS[id].sec !== sec) { sec = CALCS[id].sec; items.push({ section: sec }) }
     items.push({ label: CALCS[id].label, icon: cur === id ? '✓' : '', action: () => set(id) })
   }
-  openMenu(anchor.getBoundingClientRect(), items, { keyboard: true })
+  openMenu(anchor.getBoundingClientRect(), items, { keyboard: true, sheet: true })
 }
 /** 보기의 필터·그룹·계산이 가리키는 속성·옵션이 없어졌거나 유형이 바뀌었으면 정리한다(commit 안이나 정규화에서 부른다) */
 function dbViewFix(db, v) {

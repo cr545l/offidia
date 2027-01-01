@@ -77,7 +77,7 @@ function openTimeMenu(inp) {
   for (let m = 0; m < 24 * 60; m += 15) times.push(pad2(Math.floor(m / 60)) + ':' + pad2(m % 60))
   if (cur && !times.includes(cur)) { times.push(cur); times.sort() }
   const items = times.map((t) => ({ label: timeLabel(t), checked: t === cur, action: () => dtSet(inp, t) }))
-  const m = openMenu(inp.getBoundingClientRect(), items, { keyboard: true, cls: 'menu-sel menu-time', minWidth: inp.offsetWidth,
+  const m = openMenu(inp.getBoundingClientRect(), items, { keyboard: true, cls: 'menu-sel menu-time', minWidth: inp.offsetWidth, sheet: !!inp.closest('.dbpop.mobile-sheet'),
     onClose: () => { if (selMenu && selMenu.m === m) selMenu = null } })
   selMenu = { s: inp, m } // 키보드(↑↓ · Enter · Esc)와 바깥에서 값이 바뀌면 닫기는 고르기 칸과 같이(ui-select.js)
   // 지금 값(없으면 9시 가까이)을 가운데에
@@ -94,6 +94,7 @@ function openCalendar(inp) {
   const v = /^\d{4}-\d{2}-\d{2}$/.test(inp.value) ? inp.value : ''
   const base = v ? isoToDate(v) : new Date()
   const el = h('div', { class: 'menu menu-cal', role: 'dialog', 'aria-label': tt('날짜 고르기'), onmousedown: (e) => e.preventDefault() }) // 캐럿은 칸에 둔다
+  if (inp.closest('.dbpop.mobile-sheet')) el.dataset.sheet = '1'
   const m = { el, items: [], active: 0, keyboard: false, onClose: () => { if (dtMenu && dtMenu.m === m) dtMenu = null } }
   menu = m
   dtMenu = { inp, m, view: new Date(base.getFullYear(), base.getMonth(), 1), at: v || ymd(new Date()) }

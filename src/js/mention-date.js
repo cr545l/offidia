@@ -192,7 +192,7 @@ function openDateChipPop(chip) {
       grid,
       h('label', { class: 'row' }, ck, ' ' + tt('시간 포함'), ti),
       h('label', { class: 'row' }, h('span', { class: 'lb' }, ico(tt('🔔 알림'))),
-        popSel([['', tt('없음')], ...(time ? REMIND_TIME : REMIND_DAY)], rm || '', (v) => { apply(cur() || iso, v || null); if (v) window.offidiaMobile?.reminders?.ask() })),
+        popSel([['', tt('없음')], ...(time ? REMIND_TIME : REMIND_DAY)], rm || '', (v) => { apply(cur() || iso, v || null); if (v) window.offidiaMobile?.reminders?.ask() }, false)),
       rm && canNotify ? popBtn(tt('브라우저 알림도 받기…'), () => { Promise.resolve(Notification.requestPermission()).then(() => { rebuildPop(); checkReminders() }, () => {}) }, 'wide') : null,
       h('div', { class: 'acts' },
         popBtn(tt('오늘로'), () => { view = null; apply(withTime(today), rm) }),

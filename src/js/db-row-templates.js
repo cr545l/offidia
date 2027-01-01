@@ -56,7 +56,7 @@ function openTemplateMenu(dbId, viewId, anchor) {
       popBtn(tt('📄 빈 페이지'), () => { closePop(); addRow(dbId, viewId, { tpl: 'none', open: true, soft: barPreset(dbId, viewId) }) }),
       popBtn(tt('+ 새 템플릿'), () => newTemplate(dbId, viewId))))
     return box
-  }, { cls: 'wide' })
+  }, { cls: 'wide', sheet: true })
 }
 function templateActions(dbId, viewId, tplId, r, back) {
   if (dbLockGuard(dbId)) return
@@ -90,7 +90,7 @@ function templateActions(dbId, viewId, tplId, r, back) {
       })
       reopen()
     } },
-  ], { keyboard: true })
+  ], { keyboard: true, sheet: true })
 }
 function newTemplate(dbId, viewId) {
   if (dbLockGuard(dbId)) return

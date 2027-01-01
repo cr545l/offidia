@@ -105,7 +105,7 @@ function openNewDbDialog() {
         pg.blocks = [newBlock('database', { db: src.id, views: [makeView('table', src.db.props)] })]
         commit(() => S.doc.pages.push(pg), { render: false })
         go(pg.id, { focusTitle: 'select' })
-      } }))], { keyboard: true, cls: 'menu-over' }) // 창 위로
+      } }))], { keyboard: true, cls: 'menu-over', sheet: true }) // 창 위로
   }
   const customize = (t, step, state = null) => {
     state = state || { feat: new Set(t.features.filter((f) => f[2]).map((f) => f[0])), views: new Set(t.views.filter((v) => v[3]).map((v) => v[0])), show: '' }

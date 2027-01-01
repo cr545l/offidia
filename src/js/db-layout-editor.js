@@ -149,7 +149,7 @@ function layTop(dbp) {
       h('span', { class: 'lay-apply-wrap' },
         h('button', { type: 'button', class: 'lay-apply', onclick: () => layApply() }, svgIcon('check'), h('span', null, tt('모든 페이지에 적용'))),
         h('button', { type: 'button', class: 'lay-apply-more', title: tt('적용 옵션'), 'aria-label': tt('적용 옵션'),
-          onclick: (e) => openMenu(e.currentTarget.getBoundingClientRect(), [{ label: tt('원래 페이지 레이아웃으로 되돌리기'), icon: 'undo-2', hint: tt('속성은 삭제되지 않습니다'), action: layResetAll }], { minWidth: 260 }) },
+          onclick: (e) => openMenu(e.currentTarget.getBoundingClientRect(), [{ label: tt('원래 페이지 레이아웃으로 되돌리기'), icon: 'undo-2', hint: tt('속성은 삭제되지 않습니다'), action: layResetAll }], { minWidth: 260, sheet: true }) },
         svgIcon('chevron-down')))))
 }
 /** 미리 볼 페이지 고르기 */
@@ -165,6 +165,7 @@ function layPickPreview(anchor) {
           .map((r) => ({ item: r.id, row: [h('span', { class: 'oi-ic' }, pageIcon(r)), h('span', null, titleOf(r)), r.id === LAY.rowId ? svgIcon('check') : null] })) }
     },
     pick: (id) => { if (LAY) { LAY.rowId = id; layRender() } return false },
+    sheet: true,
   })
 }
 
@@ -290,10 +291,10 @@ function laySelect(key, box) {
   for (const m of document.querySelectorAll('#lay-ed .lay-mod')) m.classList.toggle('sel', m === box)
   // 닫히면 고른 표시를 지운다(같은 모듈을 다시 눌러 새로 여는 중이면 그대로 — 열기가 끝난 뒤에 본다)
   const at = layBeside(box), onClose = () => setTimeout(() => { if (LAY && LAY.sel === key && !pop && !menu) { LAY.sel = ''; const b = layFind(`.lay-mod[data-mod="${CSS.escape(key)}"]`); if (b) b.classList.remove('sel') } })
-  if (key === 'head') return openPop(at, layHeadPop, { focus: '.lay-q', cls: 'lay-pop', onClose })
-  if (key === LAY_GROUP) return openPop(at, layGroupPop, { focus: LAY.secEdit ? '.lay-sec-name' : '.lay-q', cls: 'lay-pop', onClose })
-  if (key === 'discuss' || key === 'content') { closePop(); return openMenu(at.getBoundingClientRect(), layBottomItems(key), { onClose, minWidth: 220 }) }
-  return openPop(at, () => (layIsPlg(key) ? layPlgPop(key) : layPropPop(key)), { cls: 'lay-pop', onClose })
+  if (key === 'head') return openPop(at, layHeadPop, { focus: '.lay-q', cls: 'lay-pop', onClose, sheet: true })
+  if (key === LAY_GROUP) return openPop(at, layGroupPop, { focus: LAY.secEdit ? '.lay-sec-name' : '.lay-q', cls: 'lay-pop', onClose, sheet: true })
+  if (key === 'discuss' || key === 'content') { closePop(); return openMenu(at.getBoundingClientRect(), layBottomItems(key), { onClose, minWidth: 220, sheet: true }) }
+  return openPop(at, () => (layIsPlg(key) ? layPlgPop(key) : layPropPop(key)), { cls: 'lay-pop', onClose, sheet: true })
 }
 /** 검색 칸(목록만 다시 그린다 — 한글 조합이 끊기지 않게) */
 function laySearch(paint, placeholder = tt('속성 검색…')) {
@@ -321,7 +322,7 @@ function layHeadPop() {
     if (!pins.length) pinBox.append(h('div', { class: 'lay-empty faint' }, tt('고정한 속성은 제목 바로 아래에 보입니다')))
     list.replaceChildren(
       h('div', { class: 'lay-sec' }, tt('고정된 속성'), h('span', { class: 'faint' }, ` ${pins.length}/${LAYOUT_PIN_MAX}`)), pinBox,
-      pins.length < LAYOUT_PIN_MAX ? popBtn(tt('+ 속성 추가'), (e) => { const r = e.currentTarget.getBoundingClientRect(); openMenu(r, layTypeItems((id) => { layDo((x) => layPin(x, id, true)); layAfterNew(id) })) }, 'lay-add') : null,
+      pins.length < LAYOUT_PIN_MAX ? popBtn(tt('+ 속성 추가'), (e) => { const r = e.currentTarget.getBoundingClientRect(); openMenu(r, layTypeItems((id) => { layDo((x) => layPin(x, id, true)); layAfterNew(id) }), { sheet: true }) }, 'lay-add') : null,
       h('div', { class: 'lay-sec' }, tt('고정 해제된 속성')),
       h('div', { class: 'lay-list' }, others.filter((p) => layMatch(p, q)).map((p) => layPropRow(p, null, layIcBtn('pin', tt('제목 아래 고정'), () => layDo((x) => layPin(x, p.id, true))))),
         others.length ? null : h('div', { class: 'lay-empty faint' }, tt('속성 없음'))),
@@ -341,7 +342,7 @@ function layGroupPop() {
   const visIcon = (id) => { const v = (LAY.draft.hide || {})[id] || ''; return (ROW_VIS.find((x) => x[0] === v) || ROW_VIS[0])[2] }
   const eye = (p) => layIcBtn(visIcon(p.id), tt('페이지에서 표시'), (e) => {
     const cur = (LAY.draft.hide || {})[p.id] || ''
-    openMenu(e.currentTarget.getBoundingClientRect(), ROW_VIS.map(([v, label, icon]) => ({ label, icon, checked: v === cur, action: () => layDo((x) => layVis(x, p.id, v)) })))
+    openMenu(e.currentTarget.getBoundingClientRect(), ROW_VIS.map(([v, label, icon]) => ({ label, icon, checked: v === cur, action: () => layDo((x) => layVis(x, p.id, v)) })), { sheet: true })
   }, 'lay-eye' + ((LAY.draft.hide || {})[p.id] ? ' on' : ''))
   const allBoxes = () => Array.from(lists.querySelectorAll('.lay-list[data-sec]'))
   const row = (p, q) => layPropRow(p, q ? null : h('span', { class: 'lay-grip', title: tt('끌어서 옮기기'),
@@ -368,7 +369,7 @@ function layGroupPop() {
       popBtn(tt('+ 속성 추가'), (e) => openMenu(e.currentTarget.getBoundingClientRect(), layTypeItems((id) => {
         layDo((x) => { const last = (x.sections || [])[(x.sections || []).length - 1]; if (last) last.props.push(id) })
         layAfterNew(id)
-      })), 'lay-add'),
+      }), { sheet: true }), 'lay-add'),
       h('div', { class: 'lay-sep' }),
       layAct(inSide ? tt('← 페이지로 옮기기') : tt('→ 패널로 옮기기'), () => layDo((x) => layModMove(x, LAY_GROUP, inSide ? 'page' : 'side', Infinity)), false, 'lay-move'))
   }
@@ -396,7 +397,7 @@ function laySecMenu(anchor, id, k, n) {
       const [s] = a.splice(i, 1), to = a[i - 1] || a[i] // 속성은 바로 위(없으면 아래) 섹션으로, 섹션이 다 없어지면 그룹에 그대로
       if (to) to.props.push(...s.props)
     }) },
-  ])
+  ], { sheet: true })
 }
 /** 팝오버 안 동작 단추(off면 누를 수 없다) */
 const layAct = (label, fn, off = false, cls = '') => { const b = popBtn(label, fn, 'lay-act' + (cls ? ' ' + cls : '')); b.disabled = !!off; return b }
@@ -417,7 +418,7 @@ function layPropPop(id) {
     layAct(inSide ? tt('← 페이지로 옮기기') : tt('→ 패널로 옮기기'), () => layDo((x) => layModMove(x, id, inSide ? 'page' : 'side', Infinity))),
     layAct(tt('▤ 속성 그룹에 추가'), (e) => {
       if (!secs.length) { layDo((x) => layModRemove(x, id)); closePop(); return }
-      openMenu(e.currentTarget.getBoundingClientRect(), secs.map((s) => ({ label: s.name || tt('새 섹션'), icon: 'folder', action: () => { layDo((x) => layModRemove(x, id, s.id)); closePop() } })))
+      openMenu(e.currentTarget.getBoundingClientRect(), secs.map((s) => ({ label: s.name || tt('새 섹션'), icon: 'folder', action: () => { layDo((x) => layModRemove(x, id, s.id)); closePop() } })), { sheet: true })
     }),
     layAct(tt('🗑 레이아웃에서 제거'), () => { layDo((x) => layModRemove(x, id, ((x.sections || [])[0] || {}).id || '')); closePop() }, false, 'danger'))
 }
@@ -471,7 +472,7 @@ function layAddPop(anchor, zone, index) {
     paint()
     box.append(h('div', { class: 'lay-pop-hd' }, h('b', null, zone === 'side' ? tt('패널에 추가') : tt('페이지에 추가'))), q, lists)
     return box
-  }, { focus: '.lay-q', cls: 'lay-pop' })
+  }, { focus: '.lay-q', cls: 'lay-pop', sheet: true })
 }
 
 // ---- 탭 ----------------------------------------------------------------------------------------
@@ -496,7 +497,7 @@ function layTabPop(anchor, tabId) {
       h('div', { class: 'lay-sep' }),
       layAct(tt('🗑 탭 삭제'), () => { closePop(); layDo((x) => { x.tabs = (x.tabs || []).filter((z) => z.id !== t.id) }); LAY.tab = ''; layRender() }, false, 'danger'))
     return box
-  }, { focus: '.pname', cls: 'lay-pop' })
+  }, { focus: '.pname', cls: 'lay-pop', sheet: true })
 }
 /** 관계형 고르기: 걸러 보지 않음 · 원본 DB에서 이 DB를 가리키는 관계형 · 새 관계형 추가 */
 function layRelSel(src, dbp, value, onchange) {
@@ -515,6 +516,7 @@ function layAddTabPop(anchor) {
           .map((p) => ({ item: p.id, row: [h('span', { class: 'oi-ic' }, pageIcon(p)), h('span', null, titleOf(p))] })) }
     },
     pick: (id) => { setTimeout(() => layTabForm(at, id), 0); return false },
+    sheet: true,
   })
 }
 function layTabForm(at, srcId) {
@@ -540,7 +542,7 @@ function layTabForm(at, srcId) {
       h('div', { class: 'lay-field' }, h('label', null, tt('보기 옵션')), h('button', { type: 'button', class: 'lay-src lay-src-btn', onclick: () => layAddTabPop(at) }, h('span', { class: 'lay-db-ic' }, pageIcon(src)), titleOf(src), svgIcon('chevron-right'))),
       h('div', { class: 'lay-field' }, h('label', null, tt('이 페이지와 이어진 행만')), layRelSel(src, dbp, rel, (v) => { rel = v })),
       h('button', { type: 'button', class: 'lay-go', onclick: go }, tt('보기 추가')))
-  }, { focus: '.pname', cls: 'lay-pop' })
+  }, { focus: '.pname', cls: 'lay-pop', sheet: true })
 }
 
 // ---- 끌어서 옮기기 --------------------------------------------------------------------------------
